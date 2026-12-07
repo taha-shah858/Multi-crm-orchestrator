@@ -774,9 +774,6 @@ export default function OperationsPage() {
               <div className="rounded-xl border border-dashed border-crm-border-strong px-6 py-14 text-center">
                 <Sparkles className="mx-auto h-5 w-5 text-blue-600" />
                 <p className="mt-3 text-sm font-semibold">Start with a closed deal</p>
-                <p className="mx-auto mt-1 max-w-sm text-xs text-crm-text-muted">
-                  Mark a CRM deal Closed Won to create its commission automatically, or add an off-platform sale manually.
-                </p>
                 <button onClick={openDeal} className="mt-4 text-xs font-semibold text-blue-600 hover:underline cursor-pointer">
                   Add first deal
                 </button>

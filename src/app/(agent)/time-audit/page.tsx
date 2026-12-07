@@ -92,22 +92,18 @@ export default function TimeAuditPage() {
         <label className="grid gap-1 text-sm">Currency<input className={`${field} w-24`} maxLength={3} pattern="[A-Za-z]{3}" required value={currency} onChange={event => setCurrency(event.target.value.toUpperCase())} /></label>
         <button className={button} disabled={saving || !isClientAccountReady || rateClientId !== activeClientAccount.id}>{saving ? "Saving…" : "Save client hourly rate"}</button>
       </div>
-      <p className="mt-3 text-xs text-crm-text-muted">This rate belongs to the selected client only. Expected pay = client hourly rate × seconds worked ÷ 3,600. Changing it recalculates this client&apos;s logs; estimates do not record actual payments.</p>
     </form>
     <section className="flex flex-wrap items-end gap-3" aria-label="Report filters">
       <label className="grid gap-1 text-sm">Client view<select className={field} value={allClients ? "ALL" : "CURRENT"} onChange={event => { setAllClients(event.target.value === "ALL"); setPage(1); }}><option value="CURRENT">Current client: {activeClientAccount.name}</option><option value="ALL">All assigned clients</option></select></label>
       <label className="grid gap-1 text-sm">From (UTC)<input className={field} type="date" value={from} onChange={event => { setFrom(event.target.value); setPage(1); }} /></label>
       <label className="grid gap-1 text-sm">To (UTC)<input className={field} type="date" value={to} onChange={event => { setTo(event.target.value); setPage(1); }} /></label>
-      <span className="pb-2 text-xs text-crm-text-muted">Leave dates empty for all time. CSV includes every assigned client and every matching log.</span>
     </section>
     <div className="grid gap-4 md:grid-cols-3">
       {[ ["Client view", scope], ["Time spent", visibleReport ? formatTrackedTime(visibleReport.totalSeconds) : unavailable], ["Expected pay", visibleReport ? visibleReport.expectedPayByCurrency.map(total => money(total.expectedPayCents, total.currency)).join(" + ") || "Set client hourly rate" : unavailable] ].map(([label, value]) => <div key={label} className="rounded-xl border border-crm-border bg-crm-card p-5"><p className="text-sm text-crm-text-muted">{label}</p><p className="mt-2 text-xl font-semibold">{value}</p></div>)}
     </div>
     <section className="overflow-x-auto rounded-xl border border-crm-border bg-crm-card p-5">
-      {!!visibleReport?.unratedClientCount && <p className="mb-3 text-sm text-amber-700">{visibleReport.unratedClientCount} client(s) with logged time have no hourly rate. Their time is included; expected pay includes only clients with a saved rate.</p>}
       <h2 className="mb-3 font-semibold">Time per client</h2>
       <table className="w-full text-left text-sm"><thead className="text-crm-text-muted"><tr><th className="p-2">Client</th><th className="p-2">Time (minutes:seconds)</th><th className="p-2">Hours</th><th className="p-2">Hourly rate</th><th className="p-2">Expected pay</th><th className="p-2">Logs</th></tr></thead><tbody>{visibleReport?.summaries.map(client => <tr key={client.id} className="border-t border-crm-border"><td className="p-2">{client.name}</td><td className="p-2 font-mono">{formatTrackedTime(client.seconds)}</td><td className="p-2">{(client.seconds / 3600).toFixed(4)}</td><td className="p-2">{money(client.hourlyRateCents, client.hourlyRateCurrency)}</td><td className="p-2">{money(client.expectedPayCents, client.hourlyRateCurrency)}</td><td className="p-2">{client.logCount}</td></tr>)}</tbody></table>
-      <p className="mt-3 text-xs text-crm-text-muted">Saved seconds, including manual logs and corrections. The top timer shows the current client&apos;s all-time total and pauses while you work on another client. Active seconds are saved at each heartbeat or pause.</p>
     </section>
     <section className="overflow-x-auto rounded-xl border border-crm-border bg-crm-card p-5">
       <div className="mb-3 flex items-center justify-between gap-3"><h2 className="font-semibold">Time ledger · {visibleReport?.logCount ?? 0} logs</h2><button type="button" className={button} disabled={!isClientAccountReady} onClick={() => { setEditingLog(null); setLedgerOpen(true); }}>Add manual time log</button></div>

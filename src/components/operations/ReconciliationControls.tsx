@@ -37,6 +37,5 @@ export function ReconciliationControls({ dates, onChange, children }: { dates: R
       {(dates.from || dates.to) && <button type="button" onClick={() => onChange({ from: "", to: "" })} className="px-3 py-2 text-xs text-primary-cyan">All dates</button>}
       {children}
     </div>
-    <p className="text-xs text-crm-text-muted">Current balances for deals closed in this period. Totals and exports include every matching record, grouped by currency.</p>
   </div>;
 }

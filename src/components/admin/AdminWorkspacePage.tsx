@@ -32,15 +32,15 @@ import { effectiveTimeSeconds, formatTrackedTime } from "@/lib/operations/time-t
 
 export type AdminView = "dashboard" | "agents" | "clients" | "assignments" | "operations" | "commissions" | "analytics" | "integrations" | "audit";
 
-const headings: Record<AdminView, { title: string; description: string }> = {
-  dashboard: { title: "Company Command Center", description: "A live company-wide view of team coverage, revenue operations, integrations, and risk." },
-  agents: { title: "Agents & Team", description: "Manage company users, roles, status, and operating access." },
-  clients: { title: "Client Accounts", description: "Manage the client portfolio that agents work on behalf of." },
+const headings: Record<AdminView, { title: string; description?: string }> = {
+  dashboard: { title: "Company Command Center" },
+  agents: { title: "Agents & Team" },
+  clients: { title: "Client Accounts" },
   assignments: { title: "Client Assignments", description: "Control exactly which client accounts each sales agent can access." },
-  operations: { title: "Company Sales Operations", description: "Review time and account coverage across the entire company." },
-  commissions: { title: "Commissions & Reconciliation", description: "Compare expected, received, and pending compensation company-wide." },
-  analytics: { title: "Business Analytics", description: "Company-level sales activity, client coverage, and operational performance." },
-  integrations: { title: "Integrations & Sync Health", description: "Monitor CRM connections and recent synchronization outcomes across clients." },
+  operations: { title: "Company Sales Operations" },
+  commissions: { title: "Commissions & Reconciliation" },
+  analytics: { title: "Business Analytics" },
+  integrations: { title: "Integrations & Sync Health" },
   audit: { title: "Audit Logs", description: "Review security, administration, synchronization, and manual-override activity." },
 };
 
@@ -100,13 +100,7 @@ export default function AdminWorkspacePage({ view }: { view: AdminView }) {
             <ShieldCheck className="h-5 w-5 text-blue-600" />
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">{heading.title}</h1>
           </div>
-          <p className="mt-1.5 max-w-3xl text-xs font-normal leading-relaxed text-slate-600">{heading.description}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <MultiCrmTag variant={user.role === "ADMIN" ? "magenta" : "cyan"}>{user.role} ACCESS</MultiCrmTag>
-          <button onClick={refresh} className="rounded-lg border border-slate-300 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer shadow-2xs" title="Refresh company data">
-            <RefreshCw className="h-4 w-4" />
-          </button>
+          {heading.description && <p className="mt-1.5 max-w-3xl text-xs font-normal leading-relaxed text-slate-600">{heading.description}</p>}
         </div>
       </header>
 
@@ -146,7 +140,7 @@ function DashboardView({ dashboard }: { dashboard: AdminDashboardData }) {
         <div className="space-y-2">{dashboard.agents.slice(0, 8).map((agent) => <AgentCard key={agent.id} agent={agent} />)}</div>
       </MultiCrmCard>
       <MultiCrmCard className="space-y-4 xl:col-span-5 bg-white border border-slate-200 shadow-xs rounded-xl p-6">
-        <SectionTitle icon={Network} title="Latest sync health" detail="Most recent provider activity" />
+        <SectionTitle icon={Network} title="Latest sync health" />
         <div className="space-y-2">{dashboard.syncRuns.slice(0, 8).map((run) => <SyncRunCard key={run.id} run={run} />)}{dashboard.syncRuns.length === 0 && <Empty text="No synchronization runs recorded." />}</div>
       </MultiCrmCard>
     </div>
@@ -213,9 +207,6 @@ function AgentsView({ dashboard, canManage, mutate }: AdminManageProps) {
             <Users className="h-5 w-5 text-blue-600" />
             <h2 className="text-base font-bold text-slate-900 font-sans">Company Members & Access Control</h2>
           </div>
-          <p className="mt-1 text-xs text-slate-500 font-sans">
-            Manage active members, roles, client account permissions, and outgoing email invitations.
-          </p>
         </div>
         <div className="flex items-center gap-2.5">
           {canManage && (
@@ -259,7 +250,7 @@ function AgentsView({ dashboard, canManage, mutate }: AdminManageProps) {
       </div>
 
       {loadingInvites && <p role="status" className="text-xs text-slate-500">Loading invitations…</p>}
-      {/* Members & Invitations Table (Salesforce / Zoho Standard) */}
+      {/* Members & Invitations Table */}
       <MultiCrmCard className="bg-white border border-slate-200 shadow-xs rounded-xl overflow-hidden p-0">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-sans">
@@ -588,7 +579,7 @@ function InviteMemberModal({
 function ClientsView({ dashboard, canManage, mutate }: AdminManageProps) {
   return <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
     <MultiCrmCard className="space-y-4 xl:col-span-8 bg-white border border-slate-200 shadow-xs rounded-xl p-6">
-      <SectionTitle icon={Building2} title="Client portfolio" detail="Tenant-scoped accounts owned by this company" />
+      <SectionTitle icon={Building2} title="Client portfolio" />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{dashboard.clients.map((client) => <MultiCrmInnerPanel key={client.id} className="space-y-3 bg-slate-50 border border-slate-200 rounded-lg p-4">
         <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-bold text-slate-900">{client.name}</p><p className="mt-0.5 text-xs text-slate-500 font-sans">{client.brandName}</p></div><MultiCrmTag variant={client.status === "ACTIVE" ? "cyan" : "magenta"}>{client.status}</MultiCrmTag></div>
         <div className="grid grid-cols-2 gap-2 text-xs font-sans text-slate-600"><span>{client._count.contacts} contacts</span><span>{client._count.agentAssignments} assignments</span><span>{client.integrationConnections.length} integrations</span><span>{client.communicationIdentity || "No comms identity"}</span></div>
@@ -596,7 +587,7 @@ function ClientsView({ dashboard, canManage, mutate }: AdminManageProps) {
       </MultiCrmInnerPanel>)}</div>
     </MultiCrmCard>
     <MultiCrmCard className="space-y-4 xl:col-span-4 bg-white border border-slate-200 shadow-xs rounded-xl p-6">
-      <SectionTitle icon={Building2} title={canManage ? "Add client account" : "Portfolio governance"} detail={canManage ? "Create a tenant boundary for a client company" : "Only Administrators can create or change clients"} />
+      <SectionTitle icon={Building2} title={canManage ? "Add client account" : "Portfolio governance"} detail={canManage ? undefined : "Only Administrators can create or change clients"} />
       {canManage ? <NewClientForm mutate={mutate} /> : <ReadOnlyNotice />}
     </MultiCrmCard>
   </div>;
@@ -605,7 +596,7 @@ function ClientsView({ dashboard, canManage, mutate }: AdminManageProps) {
 function AssignmentsView({ dashboard, canManage, mutate }: AdminManageProps) {
   const assignable = dashboard.agents.filter((agent) => agent.role === "AGENT");
   return <MultiCrmCard className="space-y-4 bg-white border border-slate-200 shadow-xs rounded-xl p-6">
-    <SectionTitle icon={CheckCircle2} title="Agent-to-client access matrix" detail="Unchecked clients are rejected by the server even if an Agent alters browser state" />
+    <SectionTitle icon={CheckCircle2} title="Agent-to-client access matrix" />
     <div className="space-y-3">{assignable.map((agent) => <AssignmentRow key={agent.id} agent={agent} clients={dashboard.clients} canManage={canManage} mutate={mutate} />)}{assignable.length === 0 && <Empty text="No sales agents have been created." />}</div>
   </MultiCrmCard>;
 }
@@ -759,9 +750,9 @@ function Metrics({ dashboard }: { dashboard: AdminDashboardData }) {
 }
 
 function Metric({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: string }) { return <MultiCrmCard className="p-5 bg-white border border-slate-200 shadow-xs rounded-xl"><div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-wider text-slate-500 font-sans">{label}</p><div className="p-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-600"><Icon className="h-4 w-4" /></div></div><p className="mt-3 text-3xl font-extrabold text-slate-900 tracking-tight font-sans tabular-nums">{value}</p></MultiCrmCard>; }
-function SectionTitle({ icon: Icon, title, detail }: { icon: typeof Users; title: string; detail: string }) { return <div className="flex items-start gap-3 border-b border-slate-200 pb-3"><div className="p-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-600"><Icon className="h-4 w-4" /></div><div><h2 className="text-sm font-bold text-slate-900 font-sans">{title}</h2><p className="mt-0.5 text-xs font-normal text-slate-500 font-sans">{detail}</p></div></div>; }
+function SectionTitle({ icon: Icon, title, detail }: { icon: typeof Users; title: string; detail?: string }) { return <div className="flex items-start gap-3 border-b border-slate-200 pb-3"><div className="p-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-600"><Icon className="h-4 w-4" /></div><div><h2 className="text-sm font-bold text-slate-900 font-sans">{title}</h2>{detail && <p className="mt-0.5 text-xs font-normal text-slate-500 font-sans">{detail}</p>}</div></div>; }
 function AgentCard({ agent }: { agent: AdminDashboardData["agents"][number] }) { return <MultiCrmInnerPanel className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between bg-slate-50 border border-slate-200 rounded-lg p-3"><div><div className="flex items-center gap-2"><p className="text-xs font-bold text-slate-900">{agent.name}</p><MultiCrmTag variant={agent.role === "AGENT" ? "cyan" : "magenta"}>{agent.role}</MultiCrmTag></div><p className="mt-0.5 text-xs text-slate-600 font-sans">{agent.email} · {agent.clientAccess.map((access) => access.clientAccount.name).join(", ") || "No assigned clients"}</p></div><span className="text-xs font-medium text-slate-500 font-sans">{agent._count.commissionRecords} commissions · {agent._count.timeLogs} logs</span></MultiCrmInnerPanel>; }
-function SyncRunCard({ run }: { run: AdminDashboardData["syncRuns"][number] }) { const categories = run.categoryCounts && typeof run.categoryCounts === "object" ? Object.entries(run.categoryCounts as Record<string, { read?: number; created?: number; updated?: number; failed?: number }>) : []; return <MultiCrmInnerPanel className="space-y-2 bg-slate-50 border border-slate-200 rounded-lg p-3"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold text-slate-900">{run.clientAccount.name}</p><p className="mt-0.5 text-xs text-slate-500 font-sans">{run.provider} · {dateTime(run.startedAt)}</p></div><MultiCrmTag variant={run.status === "COMPLETED" ? "cyan" : "magenta"}>{run.status}</MultiCrmTag></div><p className="text-xs text-slate-600 font-sans">Read {run.recordsRead} · Created {run.recordsCreated} · Updated {run.recordsUpdated} · Failed {run.recordsFailed}</p>{categories.length > 0 && <div className="flex flex-wrap gap-1.5">{categories.map(([name, count]) => <span key={name} className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-600">{name}: {count.read ?? 0} read · {count.failed ?? 0} failed</span>)}</div>}{run.errorMessage && <p className="text-xs font-medium text-red-600">{run.errorMessage}</p>}</MultiCrmInnerPanel>; }
+function SyncRunCard({ run }: { run: AdminDashboardData["syncRuns"][number] }) { const categories = run.categoryCounts && typeof run.categoryCounts === "object" ? Object.entries(run.categoryCounts as Record<string, { read?: number; created?: number; updated?: number; failed?: number }>) : []; return <MultiCrmInnerPanel className="space-y-2 bg-slate-50 border border-slate-200 rounded-lg p-3"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold text-slate-900">{run.clientAccount.name}</p><p className="mt-0.5 text-xs text-slate-500 font-sans">{["SALESFORCE", "PIPEDRIVE"].includes(run.provider) ? "Legacy CRM" : run.provider} · {dateTime(run.startedAt)}</p></div><MultiCrmTag variant={run.status === "COMPLETED" ? "cyan" : "magenta"}>{run.status}</MultiCrmTag></div><p className="text-xs text-slate-600 font-sans">Read {run.recordsRead} · Created {run.recordsCreated} · Updated {run.recordsUpdated} · Failed {run.recordsFailed}</p>{categories.length > 0 && <div className="flex flex-wrap gap-1.5">{categories.map(([name, count]) => <span key={name} className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-600">{name}: {count.read ?? 0} read · {count.failed ?? 0} failed</span>)}</div>}{run.errorMessage && <p className="text-xs font-medium text-red-600">{run.errorMessage}</p>}</MultiCrmInnerPanel>; }
 function AuditRows({ audits }: { audits: AdminDashboardData["audits"] }) { return <div className="space-y-2">{audits.map((audit) => <MultiCrmInnerPanel key={audit.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between bg-slate-50 border border-slate-200 rounded-lg p-3"><div><p className="text-xs font-bold text-slate-900">{audit.action.replaceAll("_", " ")}</p><p className="mt-0.5 text-xs text-slate-600 font-sans">{audit.user?.name ?? "System"} · {audit.clientAccount?.name ?? "Company"} · {audit.source}</p></div><span className="text-xs font-medium text-slate-500 font-sans">{dateTime(audit.createdAt)}</span></MultiCrmInnerPanel>)}{audits.length === 0 && <Empty text="No audit activity recorded." />}</div>; }
 function DataTable({ headers, rows }: { headers: string[]; rows: string[][] }) { return <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-xs font-sans"><thead><tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">{headers.map((header) => <th key={header} className="px-3.5 py-3 font-semibold">{header}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map((row, index) => <tr key={`${row[0]}-${index}`} className="hover:bg-slate-50/80 transition-colors">{row.map((cell, cellIndex) => <td key={`${cell}-${cellIndex}`} className="px-3.5 py-3 text-slate-600 first:font-medium first:text-slate-900">{cell}</td>)}</tr>)}</tbody></table>{rows.length === 0 && <Empty text="No records are available." />}</div>; }
 function AdminInput({ label, value, onChange, type = "text", required = true }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean }) {

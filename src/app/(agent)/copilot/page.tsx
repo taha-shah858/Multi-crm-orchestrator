@@ -129,7 +129,7 @@ export default function CopilotPage() {
     event.target.value = "";
   };
 
-  const analyze = async (engine: "GEMINI" | "RULES_ENGINE" = "GEMINI") => {
+  const analyze = async () => {
     if (!transcript.trim() || isAnalyzing || isLoading || !isClientAccountReady) return;
     const version = requestVersion.current;
     const clientAccountId = activeClientAccount.id;
@@ -138,7 +138,7 @@ export default function CopilotPage() {
     const timer = setTimeout(() => controller.abort(), 28000);
     setIsAnalyzing(true); setMessage(null);
     try {
-      const response = await fetch("/api/lead-analyses", { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal, body: JSON.stringify({ engine, transcript, contactId: contactId || undefined, interactionId: interactionId || undefined }) });
+      const response = await fetch("/api/lead-analyses", { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal, body: JSON.stringify({ engine: "GEMINI", transcript, contactId: contactId || undefined, interactionId: interactionId || undefined }) });
       const data = await readApiJson<{ success: true; analysis: Analysis }>(response);
       if (version !== requestVersion.current || currentClientAccountId.current !== clientAccountId) return;
       const created = data.analysis as Analysis;
@@ -256,8 +256,6 @@ export default function CopilotPage() {
             <Sparkles className={`w-4 h-4 ${isAnalyzing ? "animate-spin" : ""}`} />
             {isAnalyzing ? "Analyzing…" : "Analyze with Gemini"}
           </button>
-          <button type="button" onClick={() => void analyze("RULES_ENGINE")} disabled={isLoading || !isClientAccountReady || isAnalyzing || !transcript.trim()} className="text-sm text-slate-600 underline disabled:opacity-50">Use basic analysis instead</button>
-          <p className="text-xs text-slate-500">Gemini failures are shown explicitly. Basic analysis uses keyword rules and runs only when you choose it.</p>
         </MultiCrmCard>
 
         {/* RIGHT — Qualification Assessment */}

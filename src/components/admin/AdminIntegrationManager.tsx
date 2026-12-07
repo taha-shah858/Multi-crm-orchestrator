@@ -128,11 +128,6 @@ export function AdminIntegrationManager({ clients }: { clients: Array<{ id: stri
                 {targetProvider === "ZOHO" ? "Connect Zoho CRM (Client CRM)" : "Connect HubSpot (Agency CRM)"}
               </h2>
             </div>
-            <p className="mt-1 text-xs font-normal text-slate-500 font-sans leading-relaxed">
-              {targetProvider === "ZOHO"
-                ? "Authorize downstream client operations and deal handoffs for the selected client account."
-                : "Authorize company-wide sales CRM, unified leads, deals, and pipelines."}
-            </p>
           </div>
 
           <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 font-sans">
@@ -218,9 +213,6 @@ export function AdminIntegrationManager({ clients }: { clients: Array<{ id: stri
                 <Building2 className="h-4 w-4 text-blue-600" />
                 Managed Connections
               </h2>
-              <p className="mt-1 text-xs font-normal text-slate-500 font-sans leading-relaxed">
-                Agency CRM (HubSpot) and Client CRM Providers (Zoho). Secrets remain encrypted server-side.
-              </p>
             </div>
             <button
               onClick={() => void load()}
@@ -231,7 +223,7 @@ export function AdminIntegrationManager({ clients }: { clients: Array<{ id: stri
           </div>
 
           <div className="space-y-3">
-            {connections.map((connection) => {
+            {connections.filter(connection => !["SALESFORCE", "PIPEDRIVE"].includes(connection.provider)).map((connection) => {
               const isAgencyCrm = connection.provider === "HUBSPOT";
               const isClientCrm = connection.provider === "ZOHO";
               return (

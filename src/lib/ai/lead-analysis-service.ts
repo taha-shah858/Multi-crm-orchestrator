@@ -168,12 +168,12 @@ export function leadAnalysisFailure(error: unknown) {
     "Gemini could not complete this analysis.";
   // Log only classification, never provider bodies, transcripts or credentials.
   console.warn(JSON.stringify({ event: "lead_analysis_failed", status: status ?? null, timeout }));
-  return new AppError("EXTERNAL_SERVICE_ERROR", timeout ? 504 : 502, "Gemini analysis failed.", `${reason} Your text is retained. Retry Gemini or explicitly choose basic analysis.`);
+  return new AppError("EXTERNAL_SERVICE_ERROR", timeout ? 504 : 502, "Gemini analysis failed.", `${reason} Your text is retained. Retry Gemini.`);
 }
 
 async function analyzeTranscript(transcript: string, engine: "GEMINI" | "RULES_ENGINE"): Promise<{ result: AnalysisResult; provider: "GEMINI" | "RULES_ENGINE" }> {
   if (engine === "RULES_ENGINE") return { result: rulesEngineAnalyze(transcript), provider: "RULES_ENGINE" };
-  if (!process.env.GEMINI_API_KEY?.trim()) throw new AppError("INTEGRATION_CONFIGURATION_ERROR", 503, "Gemini key missing.", "GEMINI_API_KEY is not configured on the server. Configure it or choose basic analysis.");
+  if (!process.env.GEMINI_API_KEY?.trim()) throw new AppError("INTEGRATION_CONFIGURATION_ERROR", 503, "Gemini key missing.", "GEMINI_API_KEY is not configured on the server. Configure it and retry.");
   try {
     return { result: await geminiAnalyze(transcript), provider: "GEMINI" };
   } catch (error) {

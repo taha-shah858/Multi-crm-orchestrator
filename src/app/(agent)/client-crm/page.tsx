@@ -647,9 +647,6 @@ export default function ClientCrmPage() {
               <p className="text-sm font-bold text-slate-900 font-sans">
                 Contacts for {activeClientAccount.name}
               </p>
-              <p className="font-sans text-xs text-slate-500 leading-relaxed mt-1">
-                Company and brand matches from the Unified Lead Directory. Refresh updates this list; closing and handing off a deal sends it to Zoho.
-              </p>
             </div>
           </div>
         </div>

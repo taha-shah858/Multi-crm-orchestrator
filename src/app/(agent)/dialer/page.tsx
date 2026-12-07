@@ -174,7 +174,7 @@ export default function SmartDialerPage() {
                 <span className="text-xs tabular-nums text-slate-500">{contact.phone || "No phone"}</span>
               </button>)}
               {isLoading && <p className="py-10 text-center text-sm text-slate-500">Loading contacts…</p>}
-              {!isLoading && !matchingContacts.length && <div className="py-10 text-center"><p className="text-sm font-medium">{contactSearch ? "No matching contacts" : "No contacts available yet"}</p><p className="mt-1 text-xs text-slate-500">{contactSearch ? "Try another name or use the dialpad." : "You can still call a number using the dialpad."}</p></div>}
+              {!isLoading && !matchingContacts.length && <div className="py-10 text-center"><p className="text-sm font-medium">{contactSearch ? "No matching contacts" : "No contacts available yet"}</p></div>}
             </div>
           </section>
         </div>
@@ -185,7 +185,7 @@ export default function SmartDialerPage() {
           <input ref={numberInput} id="dial-number" type="tel" autoComplete="tel" value={phoneNumber}
             onChange={event => { setPhoneNumber(event.target.value); setContactId(""); }} placeholder="+92 300 1234567"
             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 text-center text-2xl font-medium tracking-wide tabular-nums outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
-          <div className="mb-4 mt-2 flex items-center justify-between gap-2 text-xs text-slate-500"><span>Include + and country code</span><button type="button" onClick={() => { setPhoneNumber(""); setContactId(""); numberInput.current?.focus(); }} className="rounded px-1 py-1 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500">Clear</button></div>
+          <div className="mb-4 mt-2 flex justify-end text-xs text-slate-500"><button type="button" onClick={() => { setPhoneNumber(""); setContactId(""); numberInput.current?.focus(); }} className="rounded px-1 py-1 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500">Clear</button></div>
           <div className="mb-5 grid grid-cols-3 gap-2" aria-label="Dialpad">
             {[["1", ""], ["2", "ABC"], ["3", "DEF"], ["4", "GHI"], ["5", "JKL"], ["6", "MNO"], ["7", "PQRS"], ["8", "TUV"], ["9", "WXYZ"], ["+", ""], ["0", ""], ["delete", ""]].map(([key, letters]) =>
               <button type="button" key={key} aria-label={key === "delete" ? "Delete previous digit" : key === "+" ? "Plus country code prefix" : key}

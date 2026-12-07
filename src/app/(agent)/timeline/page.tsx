@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { GitCommit, Filter, Clock, Sparkles, PhoneCall, Layers, Search, Calendar, User, RefreshCw, Radio, Code2, X, Database, Activity, Zap, Copy, Check, ChevronRight } from "lucide-react";
+import { GitCommit, Filter, Clock, Sparkles, PhoneCall, Layers, Search, Calendar, User, RefreshCw, Radio, X, Database, Activity, Zap, ChevronRight } from "lucide-react";
 
 import { MultiCrmCard, MultiCrmTag } from "@/components/ui/MultiCrmCard";
 import { useClientAccount } from "@/context/ClientAccountContext";
@@ -20,10 +20,8 @@ export interface TimelineEvent {
   title: string;
   description: string;
   source:
-    | "Salesforce"
     | "HubSpot"
     | "Zoho"
-    | "Pipedrive"
     | "Twilio"
     | "AI Copilot"
     | "Manual"
@@ -33,7 +31,6 @@ export interface TimelineEvent {
   icon: any;
   iconColor: string;
   entity: string;
-  entityId: string;
   entityEmail?: string;
   entityCompany?: string;
   syncStatus: "success" | "warning" | "error";
@@ -41,7 +38,6 @@ export interface TimelineEvent {
   diffs?: FieldDiff[];
   aiReasoning?: string;
   transcript?: string;
-  payload: Record<string, any>;
 }
 
 type InteractionType = "CALL" | "SMS" | "EMAIL" | "MEETING" | "NOTE" | "TASK" | "CRM_ACTIVITY";
@@ -79,15 +75,11 @@ export default function TimelinePage() {
   const [filterType, setFilterType] = useState("All");
   const [filterStatus, setFilterStatus] = useState("All");
 
-  const [isLiveIngestion, setIsLiveIngestion] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [selectedPayloadEvent, setSelectedPayloadEvent] =
-    useState<TimelineEvent | null>(null);
   const [drawerEvent, setDrawerEvent] = useState<TimelineEvent | null>(null);
-  const [drawerTab, setDrawerTab] = useState<"overview" | "diffs" | "raw">(
+  const [drawerTab, setDrawerTab] = useState<"overview" | "diffs">(
     "overview"
   );
-  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
   const [isLoadingContacts, setIsLoadingContacts] = useState(false);
   const [contacts, setContacts] = useState<ContactOption[]>([]);
@@ -113,7 +105,7 @@ export default function TimelinePage() {
       setEvents([]);
       setContacts([]);
       setIsLogModalOpen(false);
-      setSelectedPayloadEvent(null);
+
       setDrawerEvent(null);
       setIsSavingInteraction(false);
     }
@@ -142,7 +134,7 @@ export default function TimelinePage() {
               : interaction.type === "MEETING"
               ? Calendar
               : interaction.type === "NOTE"
-              ? Code2
+              ? Zap
               : interaction.type === "EMAIL"
               ? Activity
               : interaction.type === "SMS"
@@ -150,7 +142,7 @@ export default function TimelinePage() {
               : Layers;
           const contactName = interaction.contact
             ? `${interaction.contact.firstName} ${interaction.contact.lastName}`
-            : interaction.companyLinks[0]?.company.name || interaction.dealLinks[0]?.deal.title || "Client activity";
+            : interaction.companyLinks[0]?.company.name || interaction.dealLinks[0]?.deal.title || "";
           return {
             id: interaction.id,
             time: new Date(interaction.occurredAt).toLocaleString(),
@@ -163,17 +155,10 @@ export default function TimelinePage() {
             icon,
             iconColor: "text-blue-600",
             entity: contactName,
-            entityId: interaction.contact?.id || interaction.companyLinks[0]?.company.id || interaction.dealLinks[0]?.deal.id || activeClientAccount.id,
             entityEmail: interaction.contact?.email || undefined,
             entityCompany: interaction.contact?.company || interaction.companyLinks[0]?.company.name || undefined,
             syncStatus: "success",
             latencyMs: 0,
-            payload: {
-              direction: interaction.direction,
-              source: interaction.source,
-              companies: interaction.companyLinks.map((link) => link.company),
-              deals: interaction.dealLinks.map((link) => link.deal),
-            },
           } as TimelineEvent;
         }
       )
@@ -260,18 +245,6 @@ export default function TimelinePage() {
     setIsRefreshing(false);
   };
 
-  const handleCopyId = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    navigator.clipboard.writeText(id);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 1500);
-  };
-
-  const handleInspectPayloadClick = (evt: TimelineEvent, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setSelectedPayloadEvent(evt);
-  };
-
   const filteredEvents = events.filter((evt) => {
     const matchesSearch =
       evt.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -323,22 +296,6 @@ export default function TimelinePage() {
 
         {/* Live Controls */}
         <div className="flex items-center gap-3 text-xs font-medium">
-          <button
-            onClick={() => setIsLiveIngestion(!isLiveIngestion)}
-            className={`px-3 py-1.5 rounded-lg border transition-all flex items-center gap-2 cursor-pointer ${
-              isLiveIngestion
-                ? "bg-emerald-50 border-emerald-300 text-emerald-800"
-                : "bg-slate-100 border-slate-200 text-slate-500"
-            }`}
-          >
-            <Radio
-              className={`w-3.5 h-3.5 ${
-                isLiveIngestion ? "animate-pulse text-emerald-600" : ""
-              }`}
-            />
-            {isLiveIngestion ? "Feed: Active" : "Feed Paused"}
-          </button>
-
           <button
             onClick={() => void openManualLog()}
             className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm shadow-xs transition-colors cursor-pointer"
@@ -443,10 +400,8 @@ export default function TimelinePage() {
             </span>
             {[
               "All",
-              "Salesforce",
               "HubSpot",
               "Zoho",
-              "Pipedrive",
               "Twilio",
               "AI Copilot",
             ].map((src) => (
@@ -557,41 +512,14 @@ export default function TimelinePage() {
                     {evt.description}
                   </p>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                    <div className="flex items-center gap-2">
+                  {evt.entity && (
+                    <div className="flex items-center gap-2 border-t border-slate-100 pt-2 text-xs">
                       <User className="w-3.5 h-3.5 text-slate-400" />
-                      <span className="text-xs text-slate-900 font-semibold">
-                        {evt.entity}{" "}
-                        {evt.entityCompany ? `(${evt.entityCompany})` : ""}
-                      </span>
-                      <span className="text-xs text-slate-400">
-                        ({evt.entityId})
+                      <span className="font-semibold text-slate-900">
+                        {evt.entity}{evt.entityCompany && evt.entityCompany !== evt.entity ? ` (${evt.entityCompany})` : ""}
                       </span>
                     </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={(e) => handleCopyId(evt.id, e)}
-                        className="px-2 py-1 rounded bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 text-xs flex items-center gap-1 border border-slate-200 transition-colors cursor-pointer"
-                        title="Copy Event ID"
-                      >
-                        {copiedId === evt.id ? (
-                          <Check className="w-3 h-3 text-emerald-600" />
-                        ) : (
-                          <Copy className="w-3 h-3" />
-                        )}
-                        {evt.id}
-                      </button>
-
-                      <button
-                        onClick={(e) => handleInspectPayloadClick(evt, e)}
-                        className="px-3 py-1 rounded-lg bg-white hover:bg-slate-50 text-blue-600 hover:text-blue-700 border border-slate-300 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
-                      >
-                        <Code2 className="w-3.5 h-3.5 text-blue-600" /> Inspect
-                        Payload
-                      </button>
-                    </div>
-                  </div>
+                  )}
                 </div>
               </div>
             );
@@ -629,9 +557,6 @@ export default function TimelinePage() {
                   <MultiCrmTag variant={drawerEvent.variant}>
                     {drawerEvent.source}
                   </MultiCrmTag>
-                  <span className="text-xs text-slate-500">
-                    {drawerEvent.id}
-                  </span>
                 </div>
                 <h2 className="text-base font-bold text-slate-900">
                   {drawerEvent.title}
@@ -672,16 +597,6 @@ export default function TimelinePage() {
                 </button>
               )}
 
-              <button
-                onClick={() => setDrawerTab("raw")}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                  drawerTab === "raw"
-                    ? "bg-slate-900 text-white font-semibold"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                Raw JSON
-              </button>
             </div>
 
             {/* TAB CONTENT: OVERVIEW */}
@@ -715,14 +630,6 @@ export default function TimelinePage() {
                       </span>
                       <span className="text-blue-600 font-medium">
                         {drawerEvent.entityEmail || "N/A"}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 block text-xs">
-                        System Entity ID
-                      </span>
-                      <span className="text-slate-600">
-                        {drawerEvent.entityId}
                       </span>
                     </div>
                   </div>
@@ -816,18 +723,6 @@ export default function TimelinePage() {
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {/* TAB CONTENT: RAW PAYLOAD */}
-            {drawerTab === "raw" && (
-              <div className="space-y-3 text-xs">
-                <span className="text-slate-500 text-xs block">
-                  Inbound Webhook / API Payload
-                </span>
-                <pre className="p-4 bg-slate-900 rounded-lg text-slate-100 text-xs font-mono overflow-x-auto max-h-80 scrollbar-thin">
-                  {JSON.stringify(drawerEvent.payload, null, 2)}
-                </pre>
               </div>
             )}
 
@@ -1056,74 +951,6 @@ export default function TimelinePage() {
         </div>
       )}
 
-      {/* RAW PAYLOAD INSPECTOR MODAL */}
-      {selectedPayloadEvent && (
-        <div className="dashboard-overlay bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <MultiCrmCard className="w-full max-w-xl p-6 space-y-4 relative border border-slate-200 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2">
-                <Code2 className="w-4 h-4 text-blue-600" />
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Payload Metadata Inspector — {selectedPayloadEvent.id}
-                </h3>
-              </div>
-              <button
-                onClick={() => setSelectedPayloadEvent(null)}
-                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-3 gap-2">
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                  <span className="text-slate-500 block text-[10px] uppercase font-semibold">
-                    Source CRM
-                  </span>
-                  <span className="text-slate-900 font-semibold text-xs">
-                    {selectedPayloadEvent.source}
-                  </span>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                  <span className="text-slate-500 block text-[10px] uppercase font-semibold">
-                    Execution Latency
-                  </span>
-                  <span className="text-emerald-700 font-semibold text-xs">
-                    {selectedPayloadEvent.latencyMs} ms
-                  </span>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                  <span className="text-slate-500 block text-[10px] uppercase font-semibold">
-                    Entity Reference
-                  </span>
-                  <span className="text-blue-600 font-semibold text-xs">
-                    {selectedPayloadEvent.entityId}
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-slate-700 text-xs font-semibold block mb-1">
-                  JSON Payload & Diff Data
-                </span>
-                <pre className="p-3 bg-slate-900 rounded-lg text-slate-100 text-xs font-mono overflow-x-auto max-h-60 scrollbar-thin">
-                  {JSON.stringify(selectedPayloadEvent.payload, null, 2)}
-                </pre>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-2 border-t border-slate-200 text-xs">
-              <button
-                onClick={() => setSelectedPayloadEvent(null)}
-                className="px-4 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium shadow-xs transition-colors cursor-pointer"
-              >
-                Close Inspector
-              </button>
-            </div>
-          </MultiCrmCard>
-        </div>
-      )}
     </div>
   );
 }

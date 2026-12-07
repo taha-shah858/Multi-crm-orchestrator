@@ -115,7 +115,6 @@ export default function AdminWorkspaceShell({ user, children }: { user: Authenti
                 <BarChart3 className="h-5 w-5 text-blue-600" />
                 <div>
                   <p className="text-sm font-semibold text-slate-900">Admin Workspace</p>
-                  <p className="text-[10px] text-slate-500 font-sans font-medium uppercase tracking-wide">Company-wide governance & operations</p>
                 </div>
               </div>
               <button

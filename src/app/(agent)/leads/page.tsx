@@ -16,8 +16,8 @@ interface Lead {
   phone: string;
   mobile: string;
   leadSource: string;
-  crmSource: "Salesforce" | "HubSpot" | "Mock CRM" | "Zoho" | "Pipedrive";
-  pulledFrom: string; // e.g. "Salesforce REST API v58.0"
+  crmSource: "HubSpot" | "Mock CRM" | "Zoho" | "Legacy CRM";
+  pulledFrom: string;
   pulledAt: string; // e.g. "2026-08-11 09:30 AM"
   syncStatus: "Synced" | "Pending" | "Conflict";
   leadOwner: string;
@@ -48,7 +48,7 @@ interface PersistedContact {
   email: string | null;
   phone: string | null;
   company: string | null;
-  sourceCrm: Lead["crmSource"];
+  sourceCrm: Lead["crmSource"] | "Salesforce" | "Pipedrive";
   createdAt: string;
   updatedAt: string;
   crmOwner: { id: string; displayName: string; email: string | null } | null;
@@ -128,6 +128,7 @@ export default function LeadsPage() {
 
   const mapPersistedContactToLead = useCallback((contact: PersistedContact, analysis?: PersistedLeadAnalysis): Lead => {
     const fullName = `${contact.firstName} ${contact.lastName}`.trim() || "Unnamed Contact";
+    const displaySource = contact.sourceCrm === "Salesforce" || contact.sourceCrm === "Pipedrive" ? "Legacy CRM" : contact.sourceCrm;
     return {
       id: contact.id,
       name: fullName,
@@ -144,8 +145,8 @@ export default function LeadsPage() {
       email: contact.email || "no-email@crm.invalid",
       phone: contact.phone || "N/A",
       mobile: "N/A",
-      leadSource: `${contact.sourceCrm} Sync Import`,
-      crmSource: contact.sourceCrm,
+      leadSource: `${displaySource} Sync Import`,
+      crmSource: displaySource,
       pulledFrom: "Agency HubSpot sync",
       pulledAt: new Date(contact.updatedAt).toLocaleString(),
       syncStatus: "Synced",
@@ -157,7 +158,7 @@ export default function LeadsPage() {
       annualRevenue: "N/A",
       website: contact.companyDetails?.website || (contact.companyDetails?.domain ? `https://${contact.companyDetails.domain}` : ""),
       address: [contact.companyDetails?.address, contact.companyDetails?.city, contact.companyDetails?.state, contact.companyDetails?.country].filter(Boolean).join(", ") || "Not provided",
-      description: `Imported from Agency HubSpot Contact ID #${contact.externalId}`,
+      description: "Imported from Agency HubSpot",
       variant: "neutral",
     };
   }, []);
@@ -502,7 +503,7 @@ export default function LeadsPage() {
     phone: "",
     mobile: "",
     leadSource: "Cold Call",
-    crmSource: "Salesforce" as Lead["crmSource"],
+    crmSource: "HubSpot" as Lead["crmSource"],
     leadOwner: "Muhammad Kashif",
     status: "Attempted to Contact",
     rating: "Warm" as Lead["rating"],
@@ -518,11 +519,10 @@ export default function LeadsPage() {
     if (!newLead.name) return;
 
     const variantMap: Record<Lead["crmSource"], Lead["variant"]> = {
-      Salesforce: "cyan",
       HubSpot: "neutral",
       "Mock CRM": "magenta",
       Zoho: "purple",
-      Pipedrive: "magenta",
+      "Legacy CRM": "magenta",
     };
 
     const created: Lead = {
@@ -560,7 +560,7 @@ export default function LeadsPage() {
       phone: "",
       mobile: "",
       leadSource: "Cold Call",
-      crmSource: "Salesforce",
+      crmSource: "HubSpot",
       leadOwner: "Muhammad Kashif",
       status: "Attempted to Contact",
       rating: "Warm",
@@ -603,9 +603,6 @@ export default function LeadsPage() {
                   Agency Sales Pipeline • HubSpot CRM
                 </span>
               </div>
-              <p className="text-sm font-normal text-slate-600 mt-1">
-                Agency-wide unified sales pipeline across all clients and agents. Backed by Agency CRM (HubSpot).
-              </p>
             </div>
 
             <div className="flex items-center gap-3">
@@ -668,9 +665,6 @@ export default function LeadsPage() {
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-2">
                 <Settings2 className="w-4 h-4 text-blue-600" /> Lead
                 Customization & Control Hub
-              </span>
-              <span className="text-xs text-slate-500">
-                Slide right → to explore additional pipeline controls
               </span>
             </div>
 
@@ -790,9 +784,6 @@ export default function LeadsPage() {
                       <td className="py-4 px-4">
                         <div className="font-semibold text-blue-600 group-hover:underline flex items-center gap-2">
                           {lead.name}
-                          <span className="text-xs text-slate-400 font-normal">
-                            {lead.id}
-                          </span>
                         </div>
                         <div className="text-slate-500 text-xs flex items-center gap-1 mt-0.5">
                           <Building2 className="w-3.5 h-3.5 text-slate-400" />{" "}
@@ -1036,9 +1027,6 @@ export default function LeadsPage() {
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
                   Complete Lead Profile
                 </h3>
-                <span className="text-xs text-slate-500 font-medium">
-                  ID: {selectedLead.id}
-                </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-6 text-xs font-sans">
@@ -1386,10 +1374,8 @@ export default function LeadsPage() {
                       }
                       className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs"
                     >
-                      <option value="Salesforce">Salesforce</option>
                       <option value="HubSpot">HubSpot</option>
                       <option value="Zoho">Zoho</option>
-                      <option value="Pipedrive">Pipedrive</option>
                     </select>
                   </div>
                   <div>

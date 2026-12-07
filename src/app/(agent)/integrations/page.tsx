@@ -138,9 +138,6 @@ export default function IntegrationsAppCenter() {
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{activeClientAccount.name}</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Integration Hub</h1>
-          <p className="mt-1 max-w-2xl text-sm font-normal text-slate-600">
-            Agency CRM (HubSpot sales source of truth) and Client CRM Providers (Zoho downstream handoffs).
-          </p>
         </div>
         <button
           onClick={() => void loadConnections()}
@@ -179,9 +176,6 @@ export default function IntegrationsAppCenter() {
                 <Building2 className="h-4 w-4 text-orange-500" />
                 HubSpot Sales CRM
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Agency leads, deals, pipelines, activities, and unified sales data.
-              </p>
             </div>
             {hubSpot && (
               <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${statusTone(hubSpot.status)}`}>
@@ -195,7 +189,7 @@ export default function IntegrationsAppCenter() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <Metric
                   label="Connected account"
-                  value={hubSpot.providerAccountName || hubSpot.providerAccountId || "HubSpot account"}
+                  value={hubSpot.providerAccountName || "HubSpot account"}
                 />
                 <Metric label="Connected" value={formatDate(hubSpot.connectedAt)} />
                 <Metric label="Last sales sync" value={formatDate(hubSpot.lastSyncAt)} />
@@ -267,9 +261,6 @@ export default function IntegrationsAppCenter() {
                 <Briefcase className="h-4 w-4 text-emerald-600" />
                 Zoho CRM
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Configured per client account ({activeClientAccount.name}) for closed deal operations.
-              </p>
             </div>
             {zoho ? (
               <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${statusTone(zoho.status)}`}>
@@ -287,7 +278,7 @@ export default function IntegrationsAppCenter() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <Metric
                   label="Client Connection"
-                  value={zoho.providerAccountName || zoho.providerAccountId || "Zoho Account"}
+                  value={zoho.providerAccountName || "Zoho Account"}
                 />
                 <Metric label="Connected" value={formatDate(zoho.connectedAt)} />
                 <Metric label="Last sync" value={formatDate(zoho.lastSyncAt)} />

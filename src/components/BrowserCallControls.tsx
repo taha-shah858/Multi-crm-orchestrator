@@ -6,7 +6,7 @@ import { BrowserCallController, preloadBrowserVoice, type BrowserCallInput, type
 
 export default function BrowserCallControls({ input, destination, disabled }: { input: BrowserCallInput; destination: string; disabled: boolean }) {
   const controller = useRef<BrowserCallController | null>(null);
-  const [state, setState] = useState<BrowserCallState>({ phase: "idle", muted: false, message: "Use your laptop microphone and speakers/headset. Allow microphone access when prompted." });
+  const [state, setState] = useState<BrowserCallState>({ phase: "idle", muted: false, message: "" });
   const busy = ["preparing", "connecting", "ringing", "connected"].includes(state.phase);
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function BrowserCallControls({ input, destination, disabled }: { 
   return <div className="space-y-3">
     <p className="text-xs text-slate-500">Destination: <span className="text-slate-900 font-semibold">{busy ? state.to ?? destination : destination || "Choose a contact or enter a number"}</span></p>
     {state.from && busy && <p className="text-xs text-slate-500">Calling from <span className="font-semibold">{state.from}</span></p>}
-    <p role="status" aria-live="polite" className={`text-sm ${state.phase === "error" ? "text-red-700" : "text-slate-600"}`}>{state.message}</p>
+    {state.message && <p role="status" aria-live="polite" className={`text-sm ${state.phase === "error" ? "text-red-700" : "text-slate-600"}`}>{state.message}</p>}
     <div className="flex flex-wrap gap-3">
       {!busy ? <button type="button" onClick={() => void controller.current?.start(input)} disabled={disabled}
         className="flex-1 py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm disabled:opacity-50 cursor-pointer">
