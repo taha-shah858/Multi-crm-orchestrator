@@ -394,7 +394,6 @@ export default function OperationsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <MultiCrmTag variant="cyan">{activeClientAccount.name}</MultiCrmTag>
           <button
             onClick={exportCsv}
             disabled={!summary.recordCount || isLoading}

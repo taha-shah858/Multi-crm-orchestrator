@@ -129,7 +129,6 @@ export default function SmartDialerPage() {
     <div className="mx-auto max-w-6xl space-y-6 text-slate-900">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="mb-1 text-xs font-medium tracking-wide text-slate-500">{activeClientAccount.name}</p>
           <h1 className="text-3xl font-semibold tracking-tight">Smart Dialer</h1>
           <p className="mt-2 text-sm text-slate-500">Choose a contact or dial a number. Talk through your laptop.</p>
         </div>

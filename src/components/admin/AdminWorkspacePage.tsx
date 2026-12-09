@@ -27,6 +27,8 @@ import { MultiCrmCard, MultiCrmInnerPanel, MultiCrmTag } from "@/components/ui/M
 import { useAdminWorkspaceUser } from "@/components/admin/AdminWorkspaceShell";
 import { readApiJson } from "@/lib/http/client-api";
 import { AdminIntegrationManager } from "@/components/admin/AdminIntegrationManager";
+import { ClientScoringRulesEditor } from "@/components/admin/ClientScoringRulesEditor";
+import TwilioSetup from "@/components/admin/TwilioSetup";
 import { ReconciliationControls, currencySummary, downloadCommissionReport, reportQuery, type ReportDates } from "@/components/operations/ReconciliationControls";
 import { effectiveTimeSeconds, formatTrackedTime } from "@/lib/operations/time-tracking-policy";
 
@@ -36,7 +38,7 @@ const headings: Record<AdminView, { title: string; description?: string }> = {
   dashboard: { title: "Company Command Center" },
   agents: { title: "Agents & Team" },
   clients: { title: "Client Accounts" },
-  assignments: { title: "Client Assignments", description: "Control exactly which client accounts each sales agent can access." },
+  assignments: { title: "Client Assignments" },
   operations: { title: "Company Sales Operations" },
   commissions: { title: "Commissions & Reconciliation" },
   analytics: { title: "Business Analytics" },
@@ -124,7 +126,7 @@ function ViewContent({ view, dashboard, canManage, mutate }: { view: AdminView; 
   if (view === "clients") return <ClientsView dashboard={dashboard} canManage={canManage} mutate={mutate} />;
   if (view === "assignments") return <AssignmentsView dashboard={dashboard} canManage={canManage} mutate={mutate} />;
   if (view === "operations") return <OperationsView dashboard={dashboard} />;
-  if (view === "commissions") return <CommissionsView dashboard={dashboard} />;
+  if (view === "commissions") return <CommissionsView dashboard={dashboard} canManage={canManage} mutate={mutate} />;
   if (view === "analytics") return <AnalyticsView dashboard={dashboard} />;
   if (view === "integrations") return <IntegrationsView dashboard={dashboard} />;
   if (view === "audit") return <AuditView dashboard={dashboard} />;
@@ -583,7 +585,7 @@ function ClientsView({ dashboard, canManage, mutate }: AdminManageProps) {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{dashboard.clients.map((client) => <MultiCrmInnerPanel key={client.id} className="space-y-3 bg-slate-50 border border-slate-200 rounded-lg p-4">
         <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-bold text-slate-900">{client.name}</p><p className="mt-0.5 text-xs text-slate-500 font-sans">{client.brandName}</p></div><MultiCrmTag variant={client.status === "ACTIVE" ? "cyan" : "magenta"}>{client.status}</MultiCrmTag></div>
         <div className="grid grid-cols-2 gap-2 text-xs font-sans text-slate-600"><span>{client._count.contacts} contacts</span><span>{client._count.agentAssignments} assignments</span><span>{client.integrationConnections.length} integrations</span><span>{client.communicationIdentity || "No comms identity"}</span></div>
-        {canManage && <div className="space-y-2"><select aria-label={`Status for ${client.name}`} value={client.status} onChange={(event) => void mutate(`/api/admin/clients/${client.id}`, "PATCH", { status: event.target.value }, `${client.name} status updated.`)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 shadow-2xs focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none"><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="ARCHIVED">Archived</option></select><label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-sans text-slate-700 cursor-pointer"><input type="checkbox" checked={client.allowAgentIntegrationManagement} onChange={(event) => void mutate(`/api/admin/clients/${client.id}`, "PATCH", { allowAgentIntegrationManagement: event.target.checked }, `${client.name} integration permission updated.`)} />Allow assigned agents to connect client integrations</label></div>}
+        {canManage && <div className="space-y-2"><select aria-label={`Status for ${client.name}`} value={client.status} onChange={(event) => void mutate(`/api/admin/clients/${client.id}`, "PATCH", { status: event.target.value }, `${client.name} status updated.`)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 shadow-2xs focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none"><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="ARCHIVED">Archived</option></select><label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-sans text-slate-700 cursor-pointer"><input type="checkbox" checked={client.allowAgentIntegrationManagement} onChange={(event) => void mutate(`/api/admin/clients/${client.id}`, "PATCH", { allowAgentIntegrationManagement: event.target.checked }, `${client.name} integration permission updated.`)} />Allow assigned agents to connect client integrations</label><ClientScoringRulesEditor clientId={client.id} clientName={client.name} initialConfig={client.leadScoringConfig} mutate={mutate} /></div>}
       </MultiCrmInnerPanel>)}</div>
     </MultiCrmCard>
     <MultiCrmCard className="space-y-4 xl:col-span-4 bg-white border border-slate-200 shadow-xs rounded-xl p-6">
@@ -613,8 +615,158 @@ function OperationsView({ dashboard }: { dashboard: AdminDashboardData }) {
   </div>;
 }
 
-function CommissionsView({ dashboard }: { dashboard: AdminDashboardData }) {
-  return <div className="space-y-6"><Metrics dashboard={dashboard} /><MultiCrmCard className="space-y-4"><SectionTitle icon={CircleDollarSign} title="Company commission ledger" detail={`Showing ${dashboard.commissions.length} of ${dashboard.summary.recordCount} records. Totals and CSV export include every matching commission.`} /><DataTable headers={["Agent", "Client", "Deal", "Deal value", "Rate", "Source", "Expected", "Received", "Status"]} rows={dashboard.commissions.map((record) => [record.user?.name ?? "Unassigned", record.clientAccount.name, record.deal?.title ?? "Manual commission", money(record.deal?.valueCents ?? 0, record.currency), record.deal?.commissionRate == null ? "—" : `${record.deal.commissionRate}%`, record.source === "CRM" ? "CRM Closed Won" : "Manual", money(record.expectedCents, record.currency), money(record.receivedCents, record.currency), record.status])} /></MultiCrmCard></div>;
+function CommissionsView({ dashboard, canManage, mutate }: AdminManageProps) {
+  const agents = useMemo(
+    () => dashboard.agents.filter((agent) => agent.role === "AGENT" && agent.clientAccess.length > 0),
+    [dashboard.agents],
+  );
+  const [selectedAgentId, setSelectedAgentId] = useState(agents[0]?.id ?? "");
+  const activeAgent = agents.find((agent) => agent.id === selectedAgentId) ?? agents[0] ?? null;
+
+  return (
+    <div className="space-y-6">
+      <Metrics dashboard={dashboard} />
+      <MultiCrmCard className="space-y-4 bg-white border border-slate-200 shadow-xs rounded-xl p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-600">
+              <CircleDollarSign className="h-4 w-4" />
+            </div>
+            <h2 className="text-sm font-bold text-slate-900 font-sans">Agent commission rates</h2>
+          </div>
+          {agents.length > 0 && (
+            <select
+              aria-label="Select agent"
+              value={activeAgent?.id ?? ""}
+              onChange={(event) => setSelectedAgentId(event.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 shadow-2xs focus:border-blue-600 focus:outline-none"
+            >
+              {agents.map((agent) => (
+                <option key={agent.id} value={agent.id}>
+                  {agent.name} ({agent.clientAccess.length})
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        {!activeAgent ? (
+          <Empty text="No agent-to-client assignments yet. Assign agents to clients first." />
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {activeAgent.clientAccess.map((access) => (
+              <CommissionRateRow
+                key={`${activeAgent.id}:${access.clientAccount.id}`}
+                agent={activeAgent}
+                access={access}
+                canManage={canManage}
+                mutate={mutate}
+              />
+            ))}
+          </div>
+        )}
+      </MultiCrmCard>
+      <MultiCrmCard className="space-y-4">
+        <SectionTitle
+          icon={CircleDollarSign}
+          title="Company commission ledger"
+          detail={`Showing ${dashboard.commissions.length} of ${dashboard.summary.recordCount} records. Totals and CSV export include every matching commission.`}
+        />
+        <DataTable
+          headers={["Agent", "Client", "Deal", "Deal value", "Rate", "Source", "Expected", "Received", "Status"]}
+          rows={dashboard.commissions.map((record) => [
+            record.user?.name ?? "Unassigned",
+            record.clientAccount.name,
+            record.deal?.title ?? "Manual commission",
+            money(record.deal?.valueCents ?? 0, record.currency),
+            record.deal?.commissionRate == null ? "—" : `${record.deal.commissionRate}%`,
+            record.source === "CRM" ? "CRM Closed Won" : "Manual",
+            money(record.expectedCents, record.currency),
+            money(record.receivedCents, record.currency),
+            record.status,
+          ])}
+        />
+      </MultiCrmCard>
+    </div>
+  );
+}
+
+function CommissionRateRow({
+  agent,
+  access,
+  canManage,
+  mutate,
+}: {
+  agent: AdminDashboardData["agents"][number];
+  access: AdminDashboardData["agents"][number]["clientAccess"][number];
+  canManage: boolean;
+  mutate: AdminManageProps["mutate"];
+}) {
+  const [rate, setRate] = useState(access.commissionRate == null ? "" : String(access.commissionRate));
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setRate(access.commissionRate == null ? "" : String(access.commissionRate));
+  }, [access.commissionRate]);
+
+  const save = async (nextRate: string) => {
+    setSaving(true);
+    await mutate(
+      "/api/admin/commissions/rates",
+      "PATCH",
+      {
+        userId: agent.id,
+        clientAccountId: access.clientAccount.id,
+        commissionRate: nextRate.trim() === "" ? null : Number(nextRate),
+      },
+      nextRate.trim() === ""
+        ? `Cleared custom commission rate for ${agent.name} on ${access.clientAccount.name}.`
+        : `Updated commission rate to ${nextRate}% for ${agent.name} on ${access.clientAccount.name}.`,
+    );
+    setSaving(false);
+  };
+
+  const fallbackRate = agent.defaultCommissionRate ?? 10;
+
+  return (
+    <div className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-xs font-medium text-slate-800 truncate">{access.clientAccount.name}</p>
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="relative">
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="0.1"
+            disabled={!canManage || saving}
+            value={rate}
+            onChange={(event) => setRate(event.target.value)}
+            placeholder={`Default (${fallbackRate}%)`}
+            aria-label={`Commission percentage for ${agent.name} on ${access.clientAccount.name}`}
+            className="w-32 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 pr-6 text-xs text-slate-900 shadow-2xs focus:border-blue-600 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+          />
+          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">%</span>
+        </div>
+        <button
+          type="button"
+          disabled={!canManage || saving}
+          onClick={() => void save(rate)}
+          className="rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-1.5 text-xs font-medium text-white shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
+        >
+          {saving ? "Saving…" : "Save"}
+        </button>
+        {access.commissionRate != null && canManage && (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void save("")}
+            className="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600 shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            Reset
+          </button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function AnalyticsView({ dashboard }: { dashboard: AdminDashboardData }) {
@@ -623,7 +775,7 @@ function AnalyticsView({ dashboard }: { dashboard: AdminDashboardData }) {
 }
 
 function IntegrationsView({ dashboard }: { dashboard: AdminDashboardData }) {
-  return <div className="space-y-6"><AdminIntegrationManager clients={dashboard.clients.map(({ id, name }) => ({ id, name }))} /><MultiCrmCard className="space-y-4 bg-white border border-slate-200 shadow-xs rounded-xl p-6"><SectionTitle icon={DatabaseZap} title="Synchronization runs" detail="Provider outcomes and record counts" /><div className="space-y-2">{dashboard.syncRuns.map((run) => <SyncRunCard key={run.id} run={run} />)}{dashboard.syncRuns.length === 0 && <Empty text="No synchronization runs recorded." />}</div></MultiCrmCard></div>;
+  return <div className="space-y-6"><AdminIntegrationManager clients={dashboard.clients.map(({ id, name }) => ({ id, name }))} /><TwilioSetup /><MultiCrmCard className="space-y-4 bg-white border border-slate-200 shadow-xs rounded-xl p-6"><SectionTitle icon={DatabaseZap} title="Synchronization runs" detail="Provider outcomes and record counts" /><div className="space-y-2">{dashboard.syncRuns.map((run) => <SyncRunCard key={run.id} run={run} />)}{dashboard.syncRuns.length === 0 && <Empty text="No synchronization runs recorded." />}</div></MultiCrmCard></div>;
 }
 
 function AuditView({ dashboard }: { dashboard: AdminDashboardData }) {

@@ -80,7 +80,7 @@ export default function TimeAuditPage() {
   const unavailable = loading || !isClientAccountReady ? "Loading…" : error ? "Unavailable" : "No data";
   return <div className="space-y-6 p-6 md:p-8 text-crm-text">
     <header className="flex flex-wrap items-start justify-between gap-4">
-      <div><h1 className="flex items-center gap-2 text-2xl font-semibold"><Clock3 className="h-6 w-6" />Time Audit</h1><p className="mt-2 text-sm text-crm-text-muted">Work time and expected hourly pay, separate from commissions.</p></div>
+      <div><h1 className="flex items-center gap-2 text-2xl font-semibold"><Clock3 className="h-6 w-6" />Time Audit</h1></div>
       <div className="flex gap-2"><button className={button} onClick={() => void load()} disabled={loading}><RefreshCw className="mr-2 inline h-4 w-4" />Refresh</button><a className={button} href={isClientAccountReady ? `/api/time-audit?${exportParams}` : undefined} download="all-client-time-audit.csv" aria-disabled={!isClientAccountReady}><Download className="mr-2 inline h-4 w-4" />Download all clients CSV</a></div>
     </header>
     {error && <p role="alert" className="rounded-lg border border-red-400/30 p-3 text-sm text-red-400">{error}</p>}

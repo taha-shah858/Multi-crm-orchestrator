@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Users, Search, Sparkles, Phone, ExternalLink, Building2, Download, Plus, ArrowLeft, Send, Edit3, X, Database, Layers, DollarSign, ShieldCheck, RefreshCw, Eye, Settings2 } from "lucide-react";
+import { Users, Search, Sparkles, Phone, ExternalLink, Building2, Download, Plus, ArrowLeft, Send, Edit3, X, Database, DollarSign, ShieldCheck, RefreshCw, Settings2 } from "lucide-react";
 import { MultiCrmCard, MultiCrmTag } from "@/components/ui/MultiCrmCard";
 import { useClientAccount } from "@/context/ClientAccountContext";
 import { loadAgencyDirectory } from "@/lib/leads/load-directory";
@@ -83,7 +83,7 @@ interface PersistedLeadAnalysis {
 type AssessmentForm = Pick<PersistedLeadAnalysis, "summary" | "budget" | "timeline" | "requirements" | "intent" | "objections" | "leadScore" | "temperature" | "dealProbability">;
 type CompanyForm = { name: string; domain: string; website: string; phone: string; industry: string; city: string; state: string; country: string; address: string };
 type DealForm = {
-  id: string;
+  id: string | null;
   title: string;
   amount: string;
   pipelineLabel: string;
@@ -348,6 +348,27 @@ export default function LeadsPage() {
     finally { setIsSavingCrmEntity(false); }
   };
 
+  const openNewDealEditor = () => {
+    if (!selectedLead) return;
+    setCrmEntityFeedback("");
+    setCrmRetryTarget(null);
+    setDealForm({
+      id: null,
+      title:
+        selectedLead.company && selectedLead.company !== "Independent"
+          ? `${selectedLead.company} Deal`
+          : `${selectedLead.name} Deal`,
+      amount: "0",
+      pipelineLabel: "Agency Pipeline",
+      stageLabel: "Initial Contact",
+      expectedCloseAt: "",
+      status: "OPEN",
+      notes: "",
+      closeOutcome: "Client accepted proposal",
+      recommendedNextAction: "Begin onboarding",
+    });
+  };
+
   const openDealEditor = (
     deal: NonNullable<Lead["deals"]>[number],
     initialStatus?: "OPEN" | "CLOSED_WON" | "CLOSED_LOST",
@@ -376,6 +397,7 @@ export default function LeadsPage() {
     setIsSavingCrmEntity(true);
     setCrmEntityFeedback("");
     try {
+      const isCreate = !dealForm.id;
       const payload = {
         title: dealForm.title,
         amount: Number(dealForm.amount),
@@ -384,46 +406,77 @@ export default function LeadsPage() {
         notes: dealForm.notes || null,
         closeOutcome: dealForm.closeOutcome || undefined,
         recommendedNextAction: dealForm.recommendedNextAction || undefined,
+        ...(isCreate ? { contactId: selectedLead.id } : {}),
       };
-      const response = await fetch(`/api/crm/deals/${dealForm.id}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const response = await fetch(
+        isCreate ? "/api/crm/deals" : `/api/crm/deals/${dealForm.id}`,
+        {
+          method: isCreate ? "POST" : "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
       const data = await response.json();
       if (!response.ok || !data.success)
         throw new Error(data.error?.message || "Unable to save this deal.");
 
-      setSelectedLead({
-        ...selectedLead,
-        deals: selectedLead.deals?.map((deal) =>
-          deal.id === dealForm.id
-            ? {
-                ...deal,
-                title: dealForm.title,
-                valueCents: Math.round(Number(dealForm.amount) * 100),
-                expectedCloseAt: dealForm.expectedCloseAt || null,
-                status: dealForm.status,
-              }
-            : deal
-        ),
-      });
+      const savedDealId = isCreate ? data.deal?.id : dealForm.id;
+      if (isCreate && data.deal) {
+        const createdDeal: NonNullable<Lead["deals"]>[number] = {
+          id: data.deal.id,
+          title: data.deal.title,
+          valueCents: data.deal.valueCents,
+          currency: data.deal.currency || "USD",
+          status: data.deal.status,
+          pipelineId: data.deal.pipelineId ?? null,
+          pipelineLabel: data.deal.pipelineLabel ?? null,
+          stageId: data.deal.stageId ?? null,
+          stageLabel: data.deal.stageLabel ?? null,
+          expectedCloseAt: data.deal.expectedCloseAt ?? null,
+          closedAt: data.deal.closedAt ?? null,
+          owner: null,
+          company: null,
+        };
+        setSelectedLead({
+          ...selectedLead,
+          deals: [createdDeal, ...(selectedLead.deals ?? [])],
+        });
+      } else {
+        setSelectedLead({
+          ...selectedLead,
+          deals: selectedLead.deals?.map((deal) =>
+            deal.id === dealForm.id
+              ? {
+                  ...deal,
+                  title: dealForm.title,
+                  valueCents: Math.round(Number(dealForm.amount) * 100),
+                  expectedCloseAt: dealForm.expectedCloseAt || null,
+                  status: dealForm.status,
+                }
+              : deal
+          ),
+        });
+      }
       setDealForm(null);
       setCrmRetryTarget(
-        data.outboundSync?.status === "FAILED"
-          ? { type: "deals", id: dealForm.id }
+        data.outboundSync?.status === "FAILED" && savedDealId
+          ? { type: "deals", id: savedDealId }
           : null
       );
 
       const handoffInfo = data.handoff
-        ? ` 🎉 Deal Handoff created for ${data.handoff.clientCrmProvider} (Status: ${data.handoff.status}, Ext ID: #${data.handoff.clientCrmRecordId || "syncing"}).`
+        ? ` Deal Handoff created for ${data.handoff.clientCrmProvider} (Status: ${data.handoff.status}, Ext ID: #${data.handoff.clientCrmRecordId || "syncing"}).`
         : "";
 
       setCrmEntityFeedback(
         (data.outboundSync?.status === "COMPLETED"
-          ? "Deal saved locally and updated in HubSpot."
+          ? isCreate
+            ? "Deal created in Client CRM and synced to HubSpot."
+            : "Deal saved locally and updated in HubSpot."
           : data.outboundSync?.status === "FAILED"
           ? `Deal saved locally. ${data.outboundSync.error}`
+          : isCreate
+          ? "Deal created and added to Client CRM."
           : "Deal saved locally.") + handoffInfo
       );
       await loadPersistedContacts(false, false);
@@ -724,22 +777,6 @@ export default function LeadsPage() {
                     {scoreFilter}+
                   </span>
                 </div>
-
-                {/* Quick Quick Actions & Display Options */}
-                <div className="flex items-center gap-2">
-                  <button className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 shadow-2xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors">
-                    <Layers className="w-3.5 h-3.5 text-slate-500" /> Group by
-                    Origin
-                  </button>
-                  <button className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 shadow-2xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors">
-                    <RefreshCw className="w-3.5 h-3.5 text-slate-500" /> Force
-                    Sync All
-                  </button>
-                  <button className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 shadow-2xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors">
-                    <Eye className="w-3.5 h-3.5 text-slate-500" /> Column
-                    Visibility
-                  </button>
-                </div>
               </div>
             </div>
           </MultiCrmCard>
@@ -909,9 +946,25 @@ export default function LeadsPage() {
             </div>
 
             <div className="flex items-center gap-2 text-xs">
-              <button className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs">
-                <Send className="w-3.5 h-3.5" /> Direct Email
-              </button>
+              {selectedLead.email && !["no-email@crm.invalid", "noemail@crm.invalid"].includes(selectedLead.email) ? (
+                <a
+                  href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(selectedLead.email)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                >
+                  <Send className="w-3.5 h-3.5" /> Direct Email
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  title="No email address on this lead"
+                  className="px-3.5 py-2 rounded-lg bg-blue-600 text-white font-medium flex items-center gap-1.5 opacity-50 cursor-not-allowed shadow-xs"
+                >
+                  <Send className="w-3.5 h-3.5" /> Direct Email
+                </button>
+              )}
               <button
                 onClick={openContactEditor}
                 disabled={!selectedLead.isPersisted}
@@ -1111,7 +1164,18 @@ export default function LeadsPage() {
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-slate-700 text-xs font-semibold uppercase tracking-wider">Associated Deals</span>
-                  <span className="text-xs font-semibold text-blue-600">{selectedLead.deals?.length ?? 0} linked</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-blue-600">{selectedLead.deals?.length ?? 0} linked</span>
+                    {selectedLead.isPersisted && (
+                      <button
+                        type="button"
+                        onClick={openNewDealEditor}
+                        className="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <Plus className="w-3 h-3" /> Add Deal
+                      </button>
+                    )}
+                  </div>
                 </div>
                 {selectedLead.deals?.length ? (
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -1540,7 +1604,11 @@ export default function LeadsPage() {
               <div>
                 <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <DollarSign className="w-5 h-5 text-blue-600" />
-                  {dealForm.status === "CLOSED_WON" ? "Close Deal & Handoff" : "Edit Canonical Deal"}
+                  {dealForm.status === "CLOSED_WON"
+                    ? "Close Deal & Handoff"
+                    : dealForm.id
+                    ? "Edit Canonical Deal"
+                    : "Add Deal"}
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
                   {dealForm.status === "CLOSED_WON"

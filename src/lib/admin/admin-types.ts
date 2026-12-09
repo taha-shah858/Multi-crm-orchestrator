@@ -1,4 +1,5 @@
 import type { CurrencyTotals } from "@/lib/operations/reconciliation";
+import type { LeadScoringConfig } from "@/lib/ai/lead-scoring-config";
 
 export type AdminRole = "ADMIN" | "MANAGER" | "AGENT";
 
@@ -9,6 +10,7 @@ export interface AdminDashboardData {
     brandName: string;
     communicationIdentity: string | null;
     allowAgentIntegrationManagement: boolean;
+    leadScoringConfig: LeadScoringConfig | null;
     status: string;
     createdAt: string;
     integrationConnections: Array<{ id: string; provider: string; status: string; updatedAt: string }>;
@@ -20,8 +22,9 @@ export interface AdminDashboardData {
     email: string;
     role: AdminRole;
     status: string;
+    defaultCommissionRate: number | null;
     createdAt: string;
-    clientAccess: Array<{ clientAccount: { id: string; name: string } }>;
+    clientAccess: Array<{ commissionRate: number | null; clientAccount: { id: string; name: string } }>;
     _count: { commissionRecords: number; timeLogs: number };
   }>;
   commissions: Array<{

@@ -47,11 +47,17 @@ export async function ensureClosedDealCommission(
   if (existing) return existing;
 
   const userId = deal.userId ?? context.user.id;
-  const agent = deal.user ?? await tx.user.findUniqueOrThrow({
-    where: { id: userId }, select: { defaultCommissionRate: true },
-  });
-  const commissionRate = deal.commissionRate ?? agent.defaultCommissionRate
-    ?? deal.clientAccount.defaultCommissionRate ?? 10;
+  const [agent, assignment] = await Promise.all([
+    deal.user ?? tx.user.findUniqueOrThrow({
+      where: { id: userId }, select: { defaultCommissionRate: true },
+    }),
+    tx.clientAssignment.findUnique({
+      where: { clientAccountId_userId: { clientAccountId: deal.clientAccountId, userId } },
+      select: { commissionRate: true },
+    }),
+  ]);
+  const commissionRate = deal.commissionRate ?? assignment?.commissionRate
+    ?? agent.defaultCommissionRate ?? deal.clientAccount.defaultCommissionRate ?? 10;
   const expectedCents = deal.expectedRevenueCents ?? Math.round(deal.valueCents * commissionRate / 100);
   if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 100
     || !Number.isSafeInteger(expectedCents) || expectedCents < 0 || expectedCents > 2147483647) {

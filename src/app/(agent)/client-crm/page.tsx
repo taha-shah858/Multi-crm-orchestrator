@@ -581,13 +581,7 @@ export default function ClientCrmPage() {
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Client CRM Operations
             </h1>
-            <span className="px-2.5 py-0.5 rounded-md text-xs font-sans font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-              {providerDisplayName} Integration
-            </span>
           </div>
-          <p className="text-xs text-slate-600 font-sans mt-1.5">
-            Active Client Account: <span className="text-blue-700 font-bold">{activeClientAccount.name}</span> • Client CRM: {providerDisplayName}
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -645,7 +639,7 @@ export default function ClientCrmPage() {
             </div>
             <div>
               <p className="text-sm font-bold text-slate-900 font-sans">
-                Contacts for {activeClientAccount.name}
+                Matched Contacts
               </p>
             </div>
           </div>

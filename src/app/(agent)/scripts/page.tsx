@@ -11,7 +11,14 @@ type Channel = "CALL" | "SMS" | "EMAIL";
 interface Contact { id: string; firstName: string; lastName: string; company: string | null; }
 interface Analysis { contactId: string | null; id: string; leadScore: number; temperature: string; contact: { firstName: string; lastName: string } | null; }
 interface Template { key: string; name: string; channel: Channel; purpose: string; }
-interface Script { id: string; title: string; purpose: string; content: string; channel: Channel; source: "GENERATED" | "MANUAL" | "TEMPLATE"; contextSnapshot?: unknown; isManualOverride: boolean; contact: { firstName: string; lastName: string; company: string | null } | null; }
+interface Script { id: string; title: string; purpose: string; content: string; channel: Channel; source: "GENERATED" | "MANUAL" | "TEMPLATE"; contextSnapshot?: unknown; isManualOverride: boolean; contact: { firstName: string; lastName: string; company: string | null } | null; leadAnalysis?: { id: string; leadScore: number; temperature: string } | null; }
+
+function ScriptWarmthBadge({ temperature, score }: { temperature: string; score: number }) {
+  const t = temperature.toLowerCase();
+  if (t === "hot") return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">🔴 Hot · {score}/100</span>;
+  if (t === "warm") return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">🟡 Warm · {score}/100</span>;
+  return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">🔵 Cold · {score}/100</span>;
+}
 
 export default function ScriptsPage() {
   const { activeClientAccount, isClientAccountReady } = useClientAccount();
@@ -168,14 +175,10 @@ export default function ScriptsPage() {
   return (
     <div className="space-y-6 text-slate-900 font-sans">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <FilePenLine className="w-5 h-5 text-blue-600" />
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Sales Script Architect</h1>
-          </div>
-          <p className="text-sm font-normal text-slate-600 mt-1">Context-aware, editable sales communication for the active client account.</p>
+        <div className="flex items-center gap-2">
+          <FilePenLine className="w-5 h-5 text-blue-600" />
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Sales Script Architect</h1>
         </div>
-        <MultiCrmTag variant="magenta">{activeClientAccount.name}</MultiCrmTag>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
@@ -242,7 +245,6 @@ export default function ScriptsPage() {
           >
             {isWorking ? "Generating…" : "Generate and save script"}
           </button>
-          <p className="text-xs text-slate-500">Brand, contact, latest interactions, and optional lead analysis are retrieved server-side.</p>
         </MultiCrmCard>
 
         <MultiCrmCard className="xl:col-span-3 space-y-4">
@@ -251,7 +253,7 @@ export default function ScriptsPage() {
               <FileText className="w-4 h-4 text-blue-600" />
               <h2 className="text-base font-semibold text-slate-900">Full manual editor</h2>
             </div>
-            {selected && <MultiCrmTag variant={selected.isManualOverride ? "magenta" : "cyan"}>{selected.isManualOverride ? "EDITED" : generationLabel(selected)}</MultiCrmTag>}
+            {selected && <div className="flex items-center gap-2">{selected.leadAnalysis && <ScriptWarmthBadge temperature={selected.leadAnalysis.temperature} score={selected.leadAnalysis.leadScore} />}<MultiCrmTag variant={selected.isManualOverride ? "magenta" : "cyan"}>{selected.isManualOverride ? "EDITED" : generationLabel(selected)}</MultiCrmTag></div>}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -323,9 +325,10 @@ export default function ScriptsPage() {
                 <span className="text-xs font-semibold text-blue-600 uppercase">{script.channel}</span>
               </div>
               <p className="mt-2 text-xs text-slate-600 line-clamp-2">{script.content}</p>
-              <p className="mt-2 text-xs text-slate-400">
-                {script.contact ? `${script.contact.firstName} ${script.contact.lastName}` : "Account"} · {script.isManualOverride ? "Edited" : generationLabel(script)}
-              </p>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                <span>{script.contact ? `${script.contact.firstName} ${script.contact.lastName}` : "Account"} · {script.isManualOverride ? "Edited" : generationLabel(script)}</span>
+                {script.leadAnalysis && <ScriptWarmthBadge temperature={script.leadAnalysis.temperature} score={script.leadAnalysis.leadScore} />}
+              </div>
             </button>
           ))}
         </div>

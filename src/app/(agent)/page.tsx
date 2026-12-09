@@ -43,10 +43,10 @@ export default function HomeDashboard() {
     void load(); return () => controller.abort();
   }, [refreshKey, activeClientAccount.id]);
   const metrics = [
-    { title: "Unified agency leads", value: data?.metrics.agencyLeads, note: "Saved HubSpot directory · shared across clients", icon: Users, href: "/leads" },
-    { title: "Your calls today", value: data?.metrics.callsToday, note: "Recorded outgoing calls · today in UTC", icon: PhoneCall, href: "/timeline" },
-    { title: "Your lead analyses", value: data?.metrics.analyses, note: "Saved analyses · all assigned clients", icon: Sparkles, href: "/copilot" },
-    { title: "Your closed deals", value: data?.metrics.closedDeals, note: "Closed won · all assigned clients", icon: CheckCircle2, href: "/operations" },
+    { title: "Unified agency leads", value: data?.metrics.agencyLeads, icon: Users, href: "/leads" },
+    { title: "Your calls today", value: data?.metrics.callsToday, icon: PhoneCall, href: "/timeline" },
+    { title: "Your lead analyses", value: data?.metrics.analyses, icon: Sparkles, href: "/copilot" },
+    { title: "Your closed deals", value: data?.metrics.closedDeals, icon: CheckCircle2, href: "/operations" },
   ];
   return <div className="space-y-6 text-slate-900">
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
@@ -55,7 +55,7 @@ export default function HomeDashboard() {
     </header>
     {error && <p role="alert" className="rounded-lg border border-red-400/30 p-4 text-sm text-red-500">{error}{data && " Showing your last loaded data."}</p>}
     {data?.clients.length === 0 && <MultiCrmCard className="p-5"><h2 className="font-semibold">Waiting for client assignment</h2><p className="mt-2 text-sm text-slate-600">Your account is ready. Your administrator needs to assign a client account before you can work with agency leads and client data.</p></MultiCrmCard>}
-    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Saved workspace metrics">{metrics.map(metric => <Link key={metric.title} href={metric.href}><MultiCrmCard className="h-full p-5"><div className="flex items-center justify-between text-sm text-slate-600"><span>{metric.title}</span><metric.icon className="h-5 w-5 text-blue-500" /></div><p className="my-3 text-3xl font-semibold">{metric.value?.toLocaleString() ?? (loading ? "…" : "—")}</p><p className="text-xs text-slate-600">{metric.note}</p></MultiCrmCard></Link>)}</section>
+    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Saved workspace metrics">{metrics.map(metric => <Link key={metric.title} href={metric.href}><MultiCrmCard className="h-full p-5"><div className="flex items-center justify-between text-sm text-slate-600"><span>{metric.title}</span><metric.icon className="h-5 w-5 text-blue-500" /></div><p className="mt-3 text-3xl font-semibold">{metric.value?.toLocaleString() ?? (loading ? "…" : "—")}</p></MultiCrmCard></Link>)}</section>
     <div className="grid gap-5 xl:grid-cols-2">
       <MultiCrmCard className="p-5"><div className="mb-4 flex items-center justify-between"><h2 className="flex items-center gap-2 font-semibold"><Layers className="h-5 w-5" />CRM connections</h2><Link className="text-sm text-blue-500" href="/integrations">Manage</Link></div><p className="mb-4 text-xs text-slate-600">HubSpot: agency · Zoho: assigned clients · ClickUp: your account.</p>
         {data?.connections.map(connection => <div key={connection.id} className="flex items-center justify-between gap-3 border-t border-slate-200 py-3"><div><p className="text-sm font-medium">{connection.provider}</p><p className="mt-1 text-xs text-slate-600">{connection.clientAccount?.name ?? (connection.ownershipType === "COMPANY" ? "Agency" : "Your account")}</p><p className="mt-1 text-xs text-slate-600">{connection.lastSyncAt ? `Last sync ${date(connection.lastSyncAt)}` : "No completed sync recorded"}</p></div><Status value={connection.status} /></div>)}

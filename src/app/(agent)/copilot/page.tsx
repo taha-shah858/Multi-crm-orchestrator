@@ -185,16 +185,10 @@ export default function CopilotPage() {
     <div className="space-y-6">
       {/* ── Page Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <BrainCircuit className="w-5 h-5 text-blue-600" />
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">AI Intelligence</h1>
-          </div>
-          <p className="text-sm text-slate-500 mt-0.5">Transcript analysis and lead qualification for the active client account.</p>
+        <div className="flex items-center gap-2">
+          <BrainCircuit className="w-5 h-5 text-blue-600" />
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">AI Intelligence</h1>
         </div>
-        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 self-start">
-          {activeClientAccount.name}
-        </span>
       </div>
 
       {/* ── Two-column workspace ── */}

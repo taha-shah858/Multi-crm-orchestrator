@@ -1,3 +1,5 @@
+import { Prisma } from "@prisma/client";
+import { validateLeadScoringConfigInput } from "@/lib/ai/lead-scoring-config";
 import { hashPassword } from "@/lib/auth/auth-service";
 import { EMAIL_REQUIREMENTS, PASSWORD_REQUIREMENTS, isValidEmail, isValidNewPassword } from "@/lib/auth/credential-policy";
 import { isAdminWorkspaceRole } from "@/lib/auth/roles";
@@ -35,6 +37,7 @@ export async function getAdminDashboard(user: AuthenticatedUser, filters: Reconc
         brandName: true,
         communicationIdentity: true,
         allowAgentIntegrationManagement: true,
+        leadScoringConfig: true,
         status: true,
         createdAt: true,
         integrationConnections: { select: { id: true, provider: true, status: true, updatedAt: true }, orderBy: { provider: "asc" } },
@@ -51,7 +54,8 @@ export async function getAdminDashboard(user: AuthenticatedUser, filters: Reconc
         role: true,
         status: true,
         createdAt: true,
-        clientAccess: { select: { clientAccount: { select: { id: true, name: true } } } },
+        defaultCommissionRate: true,
+        clientAccess: { select: { commissionRate: true, clientAccount: { select: { id: true, name: true } } } },
         _count: { select: { commissionRecords: true, timeLogs: true } },
       },
       orderBy: [{ role: "asc" }, { name: "asc" }],
@@ -182,7 +186,8 @@ export async function createManagedUser(actor: AuthenticatedUser, input: Record<
         email: true,
         role: true,
         status: true,
-        clientAccess: { select: { clientAccount: { select: { id: true, name: true } } } },
+        defaultCommissionRate: true,
+        clientAccess: { select: { commissionRate: true, clientAccount: { select: { id: true, name: true } } } },
       },
     });
     await transaction.auditLog.create({
@@ -235,7 +240,8 @@ export async function updateManagedUser(actor: AuthenticatedUser, id: string, in
         email: true,
         role: true,
         status: true,
-        clientAccess: { select: { clientAccount: { select: { id: true, name: true } } } },
+        defaultCommissionRate: true,
+        clientAccess: { select: { commissionRate: true, clientAccount: { select: { id: true, name: true } } } },
       },
     });
     await transaction.auditLog.create({
@@ -273,6 +279,54 @@ export async function createManagedClient(actor: AuthenticatedUser, input: Recor
   });
 }
 
+export async function updateAssignmentCommissionRate(actor: AuthenticatedUser, input: Record<string, unknown>) {
+  requireAdmin(actor);
+  const userId = text(input.userId);
+  const clientAccountId = text(input.clientAccountId);
+  const rawRate = input.commissionRate;
+  const commissionRate = rawRate === null || rawRate === "" ? null : Number(rawRate);
+  if (!userId || !clientAccountId) {
+    throw new AppError("INVALID_COMMISSION_INPUT", 422, "Agent and client account are required.", "Choose an agent and client account.");
+  }
+  if (commissionRate !== null && (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 100)) {
+    throw new AppError("INVALID_COMMISSION_INPUT", 422, "Commission rate must be between 0 and 100.", "Enter a percentage between 0 and 100.");
+  }
+
+  const assignment = await prisma.clientAssignment.findFirst({
+    where: {
+      userId,
+      clientAccountId,
+      user: { organizationId: actor.organizationId },
+      clientAccount: { organizationId: actor.organizationId },
+    },
+    select: { userId: true, clientAccountId: true },
+  });
+  if (!assignment) {
+    throw new AppError("INVALID_CLIENT_ASSIGNMENT", 404, "Agent is not assigned to this client account.", "Assign the agent to this client account first.");
+  }
+
+  return prisma.$transaction(async (transaction) => {
+    const updated = await transaction.clientAssignment.update({
+      where: { clientAccountId_userId: { clientAccountId, userId } },
+      data: { commissionRate },
+      select: { clientAccountId: true, userId: true, commissionRate: true },
+    });
+    await transaction.auditLog.create({
+      data: {
+        organizationId: actor.organizationId,
+        userId: actor.id,
+        clientAccountId,
+        action: "COMMISSION_UPDATED",
+        entityType: "CLIENT_ASSIGNMENT",
+        entityId: `${clientAccountId}:${userId}`,
+        source: "PLATFORM",
+        metadata: { targetUserId: userId, commissionRate },
+      },
+    });
+    return updated;
+  });
+}
+
 export async function updateManagedClient(actor: AuthenticatedUser, id: string, input: Record<string, unknown>) {
   requireAdmin(actor);
   const existing = await prisma.clientAccount.findFirst({ where: { id, organizationId: actor.organizationId }, select: { id: true } });
@@ -282,17 +336,18 @@ export async function updateManagedClient(actor: AuthenticatedUser, id: string, 
   const communicationIdentity = input.communicationIdentity === undefined ? undefined : text(input.communicationIdentity) || null;
   const allowAgentIntegrationManagement = typeof input.allowAgentIntegrationManagement === "boolean" ? input.allowAgentIntegrationManagement : undefined;
   const status = input.status === "ACTIVE" || input.status === "INACTIVE" || input.status === "ARCHIVED" ? input.status : undefined;
+  const leadScoringConfig = input.leadScoringConfig === undefined ? undefined : validateLeadScoringConfigInput(input.leadScoringConfig);
   if (name === "" || brandName === "") {
     throw new AppError("INVALID_CLIENT_ACCOUNT_INPUT", 422, "Client account details are invalid.", "Names cannot be empty.");
   }
   return prisma.$transaction(async (transaction) => {
     const client = await transaction.clientAccount.update({
       where: { id },
-      data: { ...(name !== undefined ? { name } : {}), ...(brandName !== undefined ? { brandName } : {}), ...(communicationIdentity !== undefined ? { communicationIdentity } : {}), ...(status ? { status } : {}), ...(allowAgentIntegrationManagement !== undefined ? { allowAgentIntegrationManagement } : {}) },
-      select: { id: true, name: true, brandName: true, communicationIdentity: true, status: true, allowAgentIntegrationManagement: true },
+      data: { ...(name !== undefined ? { name } : {}), ...(brandName !== undefined ? { brandName } : {}), ...(communicationIdentity !== undefined ? { communicationIdentity } : {}), ...(status ? { status } : {}), ...(allowAgentIntegrationManagement !== undefined ? { allowAgentIntegrationManagement } : {}), ...(leadScoringConfig !== undefined ? { leadScoringConfig: leadScoringConfig === null ? Prisma.JsonNull : (leadScoringConfig as unknown as Prisma.InputJsonValue) } : {}) },
+      select: { id: true, name: true, brandName: true, communicationIdentity: true, status: true, allowAgentIntegrationManagement: true, leadScoringConfig: true },
     });
     await transaction.auditLog.create({
-      data: { organizationId: actor.organizationId, userId: actor.id, clientAccountId: client.id, action: "CLIENT_ACCOUNT_UPDATED", entityType: "CLIENT_ACCOUNT", entityId: client.id, source: "PLATFORM", metadata: { status: status ?? null, allowAgentIntegrationManagement: allowAgentIntegrationManagement ?? null } },
+      data: { organizationId: actor.organizationId, userId: actor.id, clientAccountId: client.id, action: "CLIENT_ACCOUNT_UPDATED", entityType: "CLIENT_ACCOUNT", entityId: client.id, source: "PLATFORM", metadata: { status: status ?? null, allowAgentIntegrationManagement: allowAgentIntegrationManagement ?? null, leadScoringUpdated: leadScoringConfig !== undefined } },
     });
     return client;
   });

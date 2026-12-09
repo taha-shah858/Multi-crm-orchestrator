@@ -282,16 +282,11 @@ export default function TimelinePage() {
     <div className="space-y-6 font-sans text-slate-900 relative">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <GitCommit className="w-5 h-5 text-blue-600" />
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Interaction Timeline
-            </h1>
-          </div>
-          <p className="text-sm font-normal text-slate-600 mt-1">
-            Unified customer communication history for the active client account.
-          </p>
+        <div className="flex items-center gap-2">
+          <GitCommit className="w-5 h-5 text-blue-600" />
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Interaction Timeline
+          </h1>
         </div>
 
         {/* Live Controls */}

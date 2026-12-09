@@ -144,17 +144,11 @@ export default function CalendarPage() {
   return (
     <div className="relative min-h-full space-y-6 font-sans text-slate-900">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <CalendarIcon className="h-5 w-5 text-blue-600" />
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Planner & Cross-CRM Calendar</h1>
-          </div>
-          <p className="mt-1 text-sm font-normal text-slate-600">
-            Unified client schedule with agent-confirmed workflow automation.
-          </p>
+        <div className="flex items-center gap-2">
+          <CalendarIcon className="h-5 w-5 text-blue-600" />
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Planner & Cross-CRM Calendar</h1>
         </div>
         <div className="flex items-center gap-3">
-          <MultiCrmTag variant="cyan">{activeClientAccount.name}</MultiCrmTag>
           <button
             onClick={() => openCreate()}
             className="flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors cursor-pointer"

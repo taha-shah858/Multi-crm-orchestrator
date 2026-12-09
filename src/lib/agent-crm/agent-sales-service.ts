@@ -35,12 +35,12 @@ export const DEFAULT_AGENCY_COMMISSION_RATE = 10.0;
  */
 export function calculateEffectiveCommissionRate(options: {
   dealRate?: number | null;
+  assignmentRate?: number | null;
   agentRate?: number | null;
   clientRate?: number | null;
 }): number {
-  if (typeof options.dealRate === "number" && !isNaN(options.dealRate)) {
-    return options.dealRate;
-  }
+  if (typeof options.dealRate === "number" && !isNaN(options.dealRate)) { return options.dealRate; }
+  if (typeof options.assignmentRate === "number" && !isNaN(options.assignmentRate)) { return options.assignmentRate; }
   if (typeof options.agentRate === "number" && !isNaN(options.agentRate)) {
     return options.agentRate;
   }
@@ -68,7 +68,9 @@ export async function snapshotDealCommission(dealId: string) {
 
   if (!deal) return null;
 
+  const assignment = deal.userId ? await prisma.clientAssignment.findUnique({ where: { clientAccountId_userId: { clientAccountId: deal.clientAccountId, userId: deal.userId } }, select: { commissionRate: true } }) : null;
   const commissionRate = calculateEffectiveCommissionRate({
+    assignmentRate: assignment?.commissionRate,
     dealRate: deal.commissionRate,
     agentRate: deal.user?.defaultCommissionRate,
     clientRate: deal.clientAccount?.defaultCommissionRate,
@@ -132,7 +134,9 @@ export async function syncDealToClickUp(
   await assertClientAccess({ ...agent, role: "AGENT" }, deal.clientAccountId);
 
   // Ensure commission snapshot is present
+  const assignment = await prisma.clientAssignment.findUnique({ where: { clientAccountId_userId: { clientAccountId: deal.clientAccountId, userId: agentId } }, select: { commissionRate: true } });
   const commissionRate = deal.commissionRate ?? calculateEffectiveCommissionRate({
+    assignmentRate: assignment?.commissionRate,
     dealRate: deal.commissionRate,
     agentRate: deal.user?.defaultCommissionRate,
     clientRate: deal.clientAccount?.defaultCommissionRate,
@@ -482,8 +486,11 @@ export async function listAgentSales(user: AuthenticatedUser, filters: Reconcili
     select: { defaultCommissionRate: true },
   });
 
+  const assignments = await prisma.clientAssignment.findMany({ where: { userId: user.id }, select: { clientAccountId: true, commissionRate: true } });
+  const assignmentRates = new Map(assignments.map((a) => [a.clientAccountId, a.commissionRate]));
   const sales = deals.map((deal) => {
     const rate = deal.commissionRate ?? calculateEffectiveCommissionRate({
+      assignmentRate: assignmentRates.get(deal.clientAccountId),
       dealRate: deal.commissionRate,
       agentRate: userRecord?.defaultCommissionRate,
       clientRate: deal.clientAccount?.defaultCommissionRate,

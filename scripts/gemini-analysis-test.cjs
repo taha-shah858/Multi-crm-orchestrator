@@ -84,6 +84,29 @@ async function main() {
     await assert.rejects(createLeadAnalysis(context, { ...input, interactionId: "foreign-interaction" }, marker));
     assert.equal(calls, before);
     assert.ok(await prisma.auditLog.findFirst({ where: { organizationId: org.id, entityId: ai.id, action: "LEAD_ANALYSIS_CREATED" } }));
+    const customClient = await prisma.clientAccount.create({
+      data: {
+        organizationId: org.id,
+        name: `${marker}-custom`,
+        brandName: `${marker}-custom`,
+        leadScoringConfig: {
+          hotMinScore: 90,
+          warmMinScore: 70,
+          rubricPrompt: "CUSTOM_RUBRIC_EXACT_MATCH",
+          intentKeywords: ["vip-signal"],
+          objectionKeywords: ["no-budget"],
+        },
+      },
+    });
+    const customCtx = { user, activeClientAccountId: customClient.id };
+    responseText = JSON.stringify(valid); // leadScore: 82 -> Warm under hotMinScore: 90, warmMinScore: 70
+    const customAi = await createLeadAnalysis(customCtx, input, marker);
+    assert.ok(lastPrompt.includes("CUSTOM_RUBRIC_EXACT_MATCH"));
+    assert.ok(lastPrompt.includes("90"));
+    assert.equal(customAi.temperature, "Warm");
+    const customRules = await createLeadAnalysis(customCtx, { transcript: "We have vip-signal today.", engine: "RULES_ENGINE" }, marker);
+    assert.equal(customRules.intent, "vip-signal");
+    assert.equal(customRules.temperature, "Cold");
     console.log("PASS Gemini persistence/provenance, manual correction, explicit basic mode, missing-key error, provider failure without saved fallback, invalid output and contact/interaction isolation.");
   } finally { await prisma.organization.deleteMany({ where: { id: marker } }); await prisma.$disconnect(); }
 }

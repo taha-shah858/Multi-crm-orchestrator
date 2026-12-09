@@ -135,7 +135,6 @@ export default function IntegrationsAppCenter() {
         <div>
           <div className="mb-2 flex items-center gap-2">
             <MultiCrmTag variant="cyan">INTEGRATION HUB</MultiCrmTag>
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{activeClientAccount.name}</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Integration Hub</h1>
         </div>
@@ -169,9 +168,6 @@ export default function IntegrationsAppCenter() {
         <MultiCrmCard className="space-y-5 xl:col-span-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-orange-600 block mb-1">
-                AGENCY CRM (SOURCE OF TRUTH)
-              </span>
               <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
                 <Building2 className="h-4 w-4 text-orange-500" />
                 HubSpot Sales CRM
@@ -254,9 +250,6 @@ export default function IntegrationsAppCenter() {
         <MultiCrmCard className="space-y-5 xl:col-span-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700 block mb-1">
-                CLIENT CRM PROVIDER (DOWNSTREAM HANDOFF)
-              </span>
               <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
                 <Briefcase className="h-4 w-4 text-emerald-600" />
                 Zoho CRM

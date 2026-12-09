@@ -420,6 +420,7 @@ model ClientAccount {
   dealHandoffs                    DealHandoff[]
   clientCrmRecords                ClientCrmRecord[]
   defaultCommissionRate           Float?
+  leadScoringConfig               Json?
   agentClickUpRecords             AgentClickUpRecord[]
 
   @@index([organizationId])
@@ -431,6 +432,7 @@ model ClientAssignment {
   assignedAt      DateTime      @default(now())
   hourlyRateCents Int?
   hourlyRateCurrency String @default("USD")
+  commissionRate  Float?
   clientAccount   ClientAccount @relation(fields: [clientAccountId], references: [id], onDelete: Cascade)
   user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
