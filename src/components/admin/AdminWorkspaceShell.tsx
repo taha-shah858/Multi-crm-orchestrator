@@ -14,11 +14,14 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   Network,
   Search,
+  Sun,
   Users,
   X,
 } from "lucide-react";
+import { useTheme } from "@/context/ThemeContext";
 import type { AuthenticatedUser } from "@/lib/models/canonical";
 import { invalidateApiCache } from "@/lib/http/client-cache";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -80,6 +83,7 @@ export default function AdminWorkspaceShell({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const { isDark, toggleTheme } = useTheme();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -194,6 +198,15 @@ export default function AdminWorkspaceShell({
               {user.role === "ADMIN" ? "Administrator" : "Manager"}
             </p>
           </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className="shrink-0 rounded-md p-1.5 text-[#6E7485] transition-colors hover:bg-[#ECEEF2] hover:text-[#0D0E11] cursor-pointer"
+          >
+            {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+          </button>
           <button
             type="button"
             onClick={() => void logout()}

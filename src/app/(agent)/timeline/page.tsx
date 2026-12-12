@@ -17,9 +17,11 @@ import {
   Zap,
 } from "lucide-react";
 import { useClientAccount } from "@/context/ClientAccountContext";
+import { useKeyboardList } from "@/lib/ui/use-keyboard-list";
 import {
   EmptyState,
   InlineAlert,
+  Kbd,
   PageHeader,
   SegmentedControl,
   SlideOverDrawer,
@@ -289,6 +291,31 @@ export default function TimelinePage() {
   const messagesCount = events.filter((e) => e.type === "sms" || e.type === "email").length;
   const notesCount = events.filter((e) => e.type === "note" || e.type === "meeting" || e.type === "task").length;
 
+  const { activeIndex, setActiveIndex } = useKeyboardList({
+    count: filteredEvents.length,
+    disabled: isLogModalOpen,
+    onStep: (nextIndex) => {
+      if (drawerEvent && filteredEvents[nextIndex]) {
+        setDrawerEvent(filteredEvents[nextIndex]);
+        setDrawerTab("overview");
+        setDrawerNotice(null);
+      }
+    },
+    onOpen: (index) => {
+      const target = filteredEvents[index];
+      if (!target) return;
+      setDrawerEvent(target);
+      setDrawerTab("overview");
+      setDrawerNotice(null);
+    },
+    onClose: drawerEvent
+      ? () => {
+          setDrawerEvent(null);
+          setDrawerNotice(null);
+        }
+      : undefined,
+  });
+
   return (
     <div className={UI.pageContainer}>
       <PageHeader
@@ -376,8 +403,17 @@ export default function TimelinePage() {
 
       {/* Dense Chronological Activity Feed */}
       <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
-        <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2 text-[11.5px] font-medium text-[#606673]">
-          <span>Chronological feed</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2 text-[11.5px] font-medium text-[#606673]">
+          <div className="flex items-center gap-3">
+            <span>Chronological feed</span>
+            <span className="hidden items-center gap-1 text-[11px] font-normal text-[#868C98] md:inline-flex">
+              <Kbd>J</Kbd>
+              <Kbd>K</Kbd>
+              <span>step</span>
+              <Kbd>↵</Kbd>
+              <span>inspect</span>
+            </span>
+          </div>
           <span className="font-mono tabular-nums">
             Showing {filteredEvents.length} of {events.length}
           </span>
@@ -391,18 +427,26 @@ export default function TimelinePage() {
           </div>
         ) : filteredEvents.length ? (
           <div className="divide-y divide-[#F1F3F5]">
-            {filteredEvents.map((evt) => {
+            {filteredEvents.map((evt, index) => {
               const Icon = evt.icon;
+              const isKbActive = index === activeIndex || drawerEvent?.id === evt.id;
               return (
                 <button
                   key={evt.id}
                   type="button"
+                  data-kb-active={isKbActive ? "true" : undefined}
+                  onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => {
+                    setActiveIndex(index);
                     setDrawerEvent(evt);
                     setDrawerTab("overview");
                     setDrawerNotice(null);
                   }}
-                  className="group flex w-full items-start gap-3.5 px-4 py-3 text-left transition-colors hover:bg-[#F9FAFB] cursor-pointer"
+                  className={`group flex w-full items-start gap-3.5 px-4 py-3 text-left transition-colors cursor-pointer ${
+                    isKbActive
+                      ? "bg-[#EEF2FF]/70 ring-1 ring-inset ring-[#C7D2FE]"
+                      : "hover:bg-[#F9FAFB]"
+                  }`}
                 >
                   <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F7F8F9] text-[#4B5162] group-hover:border-[#D1D5DB] group-hover:bg-white group-hover:text-[#4F46E5]">
                     <Icon className="h-3.5 w-3.5" />

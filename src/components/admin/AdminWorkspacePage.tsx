@@ -36,6 +36,11 @@ import {
 import { useAdminWorkspaceUser } from "@/components/admin/AdminWorkspaceShell";
 import { readApiJson } from "@/lib/http/client-api";
 import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
+import {
+  InteractiveBarChart,
+  InteractiveDonutChart,
+  PayoutBreakdownBar,
+} from "@/components/ui/Charts";
 import { AdminIntegrationManager } from "@/components/admin/AdminIntegrationManager";
 import { ClientScoringRulesEditor } from "@/components/admin/ClientScoringRulesEditor";
 import TwilioSetup from "@/components/admin/TwilioSetup";
@@ -831,9 +836,24 @@ function CommissionsView({ dashboard, canManage, mutate }: AdminManageProps) {
   const [selectedAgentId, setSelectedAgentId] = useState(agents[0]?.id ?? "");
   const activeAgent = agents.find((agent) => agent.id === selectedAgentId) ?? agents[0] ?? null;
 
+  const totalReceivedCents = dashboard.summary.currencyTotals.reduce(
+    (sum, t) => sum + t.receivedCents,
+    0,
+  );
+  const totalPendingCents = dashboard.summary.currencyTotals.reduce(
+    (sum, t) => sum + t.pendingCents,
+    0,
+  );
+
   return (
     <div className="space-y-5">
       <Metrics dashboard={dashboard} />
+      <PayoutBreakdownBar
+        receivedCents={totalReceivedCents}
+        pendingCents={totalPendingCents}
+        receivedLabel={currencySummary(dashboard.summary.currencyTotals, "receivedCents")}
+        pendingLabel={currencySummary(dashboard.summary.currencyTotals, "pendingCents")}
+      />
       <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
         <div className="flex flex-col gap-2.5 border-b border-[#E5E7EB] bg-[#F7F8F9] px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
@@ -992,54 +1012,101 @@ function CommissionRateRow({
 }
 
 function AnalyticsView({ dashboard }: { dashboard: AdminDashboardData }) {
-  const maxContacts = Math.max(1, ...dashboard.clients.map((client) => client._count.contacts));
+  const contactBars = [...dashboard.clients]
+    .sort((a, b) => b._count.contacts - a._count.contacts)
+    .map((client) => ({
+      id: client.id,
+      label: client.name,
+      value: client._count.contacts,
+      displayValue: client._count.contacts.toLocaleString(),
+      meta: `${client._count.agentAssignments} assigned agent${client._count.agentAssignments === 1 ? "" : "s"}`,
+    }));
+
+  const coveredClients = dashboard.clients.filter((c) => c._count.agentAssignments > 0).length;
+  const uncoveredClients = Math.max(0, dashboard.clients.length - coveredClients);
+
+  const totalReceivedCents = dashboard.summary.currencyTotals.reduce(
+    (sum, t) => sum + t.receivedCents,
+    0,
+  );
+  const totalPendingCents = dashboard.summary.currencyTotals.reduce(
+    (sum, t) => sum + t.pendingCents,
+    0,
+  );
+  const totalExpectedCents = totalReceivedCents + totalPendingCents;
+  const collectedPct =
+    totalExpectedCents > 0 ? Math.round((totalReceivedCents / totalExpectedCents) * 100) : 0;
+
   return (
     <div className="space-y-5">
       <Metrics dashboard={dashboard} />
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <Panel
+          className="xl:col-span-7"
           icon={BarChart3}
           title="Contact footprint by client"
-          detail="Canonical contacts in each tenant"
+          detail="Canonical contacts across each tenant workspace"
         >
-          <div className="space-y-3.5 p-4">
-            {dashboard.clients.map((client) => (
-              <div key={client.id} className="space-y-1.5">
-                <div className="flex justify-between text-[12.5px]">
-                  <span className="font-medium text-[#0D0E11]">{client.name}</span>
-                  <span className="font-mono text-[12px] font-medium tabular-nums text-[#606673]">
-                    {client._count.contacts}
-                  </span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-[#F1F3F5]">
-                  <div
-                    className="h-full rounded-full bg-[#4F46E5]"
-                    style={{ width: `${Math.max(3, (client._count.contacts / maxContacts) * 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+          <InteractiveBarChart
+            data={contactBars}
+            unit="contacts"
+            emptyLabel="No client accounts configured yet."
+          />
         </Panel>
-        <Panel icon={Users} title="Coverage quality" detail="Assigned capacity by client">
-          <div className="divide-y divide-[#F1F3F5]">
-            {dashboard.clients.map((client) => (
-              <div key={client.id} className="flex items-center justify-between px-4 py-3">
-                <div>
-                  <p className="text-[13px] font-medium text-[#0D0E11]">{client.name}</p>
-                  <p className="text-[11.5px] tabular-nums text-[#606673]">
-                    {client._count.contacts} contacts
-                  </p>
-                </div>
-                <StatusBadge
-                  dot={false}
-                  tone={client._count.agentAssignments > 0 ? "success" : "warning"}
-                  label={`${client._count.agentAssignments} agents`}
-                />
-              </div>
-            ))}
-          </div>
-        </Panel>
+        <div className="space-y-5 xl:col-span-5">
+          <Panel
+            icon={CircleDollarSign}
+            title="Commission realization"
+            detail={`Expected ${currencySummary(dashboard.summary.currencyTotals, "expectedCents")}`}
+          >
+            <InteractiveDonutChart
+              centerLabel="Collected"
+              centerValue={`${collectedPct}%`}
+              segments={[
+                {
+                  id: "received",
+                  label: "Received",
+                  value: totalReceivedCents,
+                  displayValue: currencySummary(dashboard.summary.currencyTotals, "receivedCents"),
+                  color: "#10B981",
+                },
+                {
+                  id: "pending",
+                  label: "Pending",
+                  value: totalPendingCents,
+                  displayValue: currencySummary(dashboard.summary.currencyTotals, "pendingCents"),
+                  color: "#4F46E5",
+                },
+              ]}
+            />
+          </Panel>
+          <Panel
+            icon={Users}
+            title="Client coverage split"
+            detail="Active agent assignment health"
+          >
+            <InteractiveDonutChart
+              centerLabel="Clients"
+              centerValue={String(dashboard.clients.length)}
+              segments={[
+                {
+                  id: "covered",
+                  label: "Assigned",
+                  value: coveredClients,
+                  displayValue: `${coveredClients} clients`,
+                  color: "#10B981",
+                },
+                {
+                  id: "uncovered",
+                  label: "Unassigned",
+                  value: uncoveredClients,
+                  displayValue: `${uncoveredClients} clients`,
+                  color: "#F59E0B",
+                },
+              ]}
+            />
+          </Panel>
+        </div>
       </div>
     </div>
   );
@@ -1326,43 +1393,36 @@ function AssignmentRow({
 }
 
 function Metrics({ dashboard }: { dashboard: AdminDashboardData }) {
-  const items = [
-    {
-      label: "Expected commission",
-      value: currencySummary(dashboard.summary.currencyTotals, "expectedCents"),
-    },
-    {
-      label: "Received / pending",
-      value: `${currencySummary(
-        dashboard.summary.currencyTotals,
-        "receivedCents",
-      )} / ${currencySummary(dashboard.summary.currencyTotals, "pendingCents")}`,
-    },
-    {
-      label: "Company time",
-      value: `${(dashboard.summary.activeMinutes / 60).toFixed(1)}h`,
-      mono: true,
-    },
-    {
-      label: "Active sales agents",
-      value: String(dashboard.summary.activeAgents),
-      mono: true,
-    },
-  ];
+  const received = currencySummary(dashboard.summary.currencyTotals, "receivedCents");
+  const pending = currencySummary(dashboard.summary.currencyTotals, "pendingCents");
   return (
     <section className="grid grid-cols-1 divide-y divide-[#E5E7EB] overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white sm:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-y-0">
-      {items.map((item) => (
-        <div key={item.label} className="px-4 py-3.5">
-          <p className="text-[11.5px] font-medium text-[#606673]">{item.label}</p>
-          <p
-            className={`mt-1 text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[#0D0E11] ${
-              item.mono ? "font-mono" : ""
-            }`}
-          >
-            {item.value}
-          </p>
+      <div className="px-4 py-3.5">
+        <p className="text-[11.5px] font-medium text-[#606673]">Expected commission</p>
+        <p className="mt-1 text-[19px] font-semibold tracking-[-0.02em] tabular-nums text-[#0D0E11]">
+          {currencySummary(dashboard.summary.currencyTotals, "expectedCents")}
+        </p>
+      </div>
+      <div className="px-4 py-3.5">
+        <p className="text-[11.5px] font-medium text-[#606673]">Received / pending</p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[15px] font-semibold tracking-[-0.015em] tabular-nums">
+          <span className="whitespace-nowrap text-emerald-700">{received}</span>
+          <span className="text-[#9CA3AF]">/</span>
+          <span className="whitespace-nowrap text-[#0D0E11]">{pending}</span>
         </div>
-      ))}
+      </div>
+      <div className="px-4 py-3.5">
+        <p className="text-[11.5px] font-medium text-[#606673]">Company time</p>
+        <p className="mt-1 font-mono text-[19px] font-semibold tracking-[-0.02em] tabular-nums text-[#0D0E11]">
+          {(dashboard.summary.activeMinutes / 60).toFixed(1)}h
+        </p>
+      </div>
+      <div className="px-4 py-3.5">
+        <p className="text-[11.5px] font-medium text-[#606673]">Active sales agents</p>
+        <p className="mt-1 font-mono text-[19px] font-semibold tracking-[-0.02em] tabular-nums text-[#0D0E11]">
+          {String(dashboard.summary.activeAgents)}
+        </p>
+      </div>
     </section>
   );
 }

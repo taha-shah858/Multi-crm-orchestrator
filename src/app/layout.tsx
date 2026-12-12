@@ -18,14 +18,25 @@ export const metadata: Metadata = {
   description: "Enterprise-grade multi-CRM orchestration platform",
 };
 
+const themeInitScript = `
+(function(){try{var t=localStorage.getItem("multi_crm_theme");if(t==="dark"){var r=document.documentElement;r.setAttribute("data-theme","dark");r.classList.add("dark");r.style.colorScheme="dark";}}catch(e){}})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className="antialiased min-h-[100dvh] bg-slate-50 text-slate-900 relative overflow-x-hidden font-sans">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="antialiased min-h-[100dvh] bg-[var(--surface-canvas)] text-[var(--ink-primary)] relative overflow-x-hidden font-sans">
         <ThemeProvider>
           {/* Route groups provide their own dashboard or auth shell. */}
           <div className="relative z-10 flex flex-col min-h-screen">

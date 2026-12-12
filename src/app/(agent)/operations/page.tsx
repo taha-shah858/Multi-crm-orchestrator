@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CheckCircle2, Clock3, ExternalLink, FileSpreadsheet, FolderSync, HandCoins, Layers, Plus, ReceiptText, RefreshCw, Sparkles, Unplug, WalletCards, X, Zap } from "lucide-react";
 import { MultiCrmCard, MultiCrmTag } from "@/components/ui/MultiCrmCard";
+import { InteractiveBarChart, PayoutBreakdownBar } from "@/components/ui/Charts";
+import { StatusBadge } from "@/components/ui/DesignSystem";
 import { useClientAccount } from "@/context/ClientAccountContext";
 import type { CurrencyTotals } from "@/lib/operations/reconciliation";
 import { ReconciliationControls, currencySummary, downloadCommissionReport, reportQuery, type ReportDates } from "@/components/operations/ReconciliationControls";
@@ -437,118 +439,146 @@ export default function OperationsPage() {
       )}
 
       {/* Top 3 Metric Strip */}
-      <section className="grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
-        <div className="p-4">
-          <p className="text-xs font-medium text-slate-500">Expected payout</p>
-          <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums text-slate-900">{currencySummary(summary.currencyTotals, "expectedCents")}</p>
-          <p className="mt-1 text-xs text-slate-500">Across {summary.closedDeals} closed deals</p>
+      <section className="grid grid-cols-1 divide-y divide-[#E5E7EB] overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
+        <div className="px-4 py-3.5">
+          <p className="text-[11.5px] font-medium text-[#606673]">Expected payout</p>
+          <p className="mt-1 text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[#0D0E11]">{currencySummary(summary.currencyTotals, "expectedCents")}</p>
+          <p className="mt-0.5 text-[11.5px] text-[#6E7485]">Across {summary.closedDeals} closed deals</p>
         </div>
 
-        <div className="p-4">
-          <p className="text-xs font-medium text-slate-500">Received</p>
-          <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums text-emerald-700">{currencySummary(summary.currencyTotals, "receivedCents")}</p>
-          <p className="mt-1 text-xs text-slate-500">Posted payments</p>
+        <div className="px-4 py-3.5">
+          <p className="text-[11.5px] font-medium text-[#606673]">Received</p>
+          <p className="mt-1 text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-emerald-700">{currencySummary(summary.currencyTotals, "receivedCents")}</p>
+          <p className="mt-0.5 text-[11.5px] text-[#6E7485]">Posted payments</p>
         </div>
 
-        <div className="p-4">
-          <p className="text-xs font-medium text-slate-500">Still pending</p>
-          <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums text-blue-700">{currencySummary(summary.currencyTotals, "pendingCents")}</p>
-          <p className="mt-1 text-xs text-slate-500">Unpaid balance summed per deal</p>
+        <div className="px-4 py-3.5">
+          <p className="text-[11.5px] font-medium text-[#606673]">Still pending</p>
+          <p className="mt-1 text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[#4F46E5]">{currencySummary(summary.currencyTotals, "pendingCents")}</p>
+          <p className="mt-0.5 text-[11.5px] text-[#6E7485]">Unpaid balance summed per deal</p>
         </div>
       </section>
 
+      {/* Visual Reconciliation & Top Deals Breakdown */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+        <div className="xl:col-span-5">
+          <PayoutBreakdownBar
+            receivedCents={summary.receivedCents}
+            pendingCents={summary.pendingCents}
+            receivedLabel={currencySummary(summary.currencyTotals, "receivedCents")}
+            pendingLabel={currencySummary(summary.currencyTotals, "pendingCents")}
+          />
+        </div>
+        <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white xl:col-span-7">
+          <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F7F8F9] px-4 py-2">
+            <h2 className="text-[12.5px] font-semibold text-[#0D0E11]">Top closed deals by expected commission</h2>
+            <span className="font-mono text-[11px] tabular-nums text-[#606673]">
+              {agentSales.length} deals
+            </span>
+          </div>
+          <InteractiveBarChart
+            data={[...agentSales]
+              .sort((a, b) => b.expectedRevenueCents - a.expectedRevenueCents)
+              .slice(0, 5)
+              .map((sale) => ({
+                id: sale.id,
+                label: sale.title,
+                value: sale.expectedRevenueCents,
+                displayValue: money(sale.expectedRevenueCents, sale.currency),
+                meta: `${sale.clientAccount?.name ?? "Account"} · ${sale.commissionRate}%`,
+              }))}
+            emptyLabel="Add or sync closed deals to see commission distribution."
+          />
+        </section>
+      </div>
+
       {/* Main Section: My Closed Deals Table & ClickUp Integration Card */}
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Left Column: My Closed Deals */}
-        <MultiCrmCard className="space-y-4 xl:col-span-8">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white xl:col-span-8">
+          <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F7F8F9] px-4 py-2.5">
             <div>
-              <p className="text-base font-semibold text-slate-900">My Closed Deals</p>
-              <p className="mt-1 text-xs text-slate-500">
-                Closed deals with snapshotted commission rate, expected revenue, and ClickUp task status.
+              <p className="text-[13px] font-semibold text-[#0D0E11]">My closed deals</p>
+              <p className="text-[11.5px] text-[#606673]">
+                Snapshotted commission rate, expected revenue, and ClickUp sync status.
               </p>
             </div>
-            <Zap className="h-5 w-5 text-blue-600" />
+            <Zap className="h-4 w-4 text-[#4F46E5]" />
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-sans">
+            <table className="crm-table">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  <th className="py-2.5 px-3">Customer</th>
-                  <th className="py-2.5 px-3">Client Account</th>
-                  <th className="py-2.5 px-3">Deal Title</th>
-                  <th className="py-2.5 px-3 text-right">Deal Value</th>
-                  <th className="py-2.5 px-3 text-right">Commission</th>
-                  <th className="py-2.5 px-3 text-right">Expected Revenue</th>
-                  <th className="py-2.5 px-3 text-center">ClickUp Status</th>
-                  <th className="py-2.5 px-3 text-right">Action</th>
+                <tr>
+                  <th>Customer</th>
+                  <th>Client</th>
+                  <th>Deal</th>
+                  <th className="text-right">Value</th>
+                  <th className="text-right">Rate</th>
+                  <th className="text-right">Expected</th>
+                  <th className="text-center">ClickUp</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {agentSales.map((sale) => (
-                  <tr key={sale.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3 px-3 font-medium">
-                      <div className="font-semibold text-slate-900">{sale.contact ? `${sale.contact.firstName} ${sale.contact.lastName}` : "Direct Customer"}</div>
+                  <tr key={sale.id}>
+                    <td>
+                      <div className="font-medium text-[#0D0E11]">{sale.contact ? `${sale.contact.firstName} ${sale.contact.lastName}` : "Direct Customer"}</div>
                       {sale.contact?.email && (
-                        <div className="text-xs text-slate-400">{sale.contact.email}</div>
+                        <div className="text-[11px] text-[#6E7485]">{sale.contact.email}</div>
                       )}
                     </td>
-                    <td className="py-3 px-3">
-                      <MultiCrmTag variant="cyan">{sale.clientAccount?.name || "Account"}</MultiCrmTag>
+                    <td>
+                      <StatusBadge dot={false} tone="neutral" label={sale.clientAccount?.name || "Account"} />
                     </td>
-                    <td className="py-3 px-3 max-w-[140px] truncate text-slate-800" title={sale.title}>
+                    <td className="max-w-[160px] truncate text-[#4B5162]" title={sale.title}>
                       {sale.title}
                     </td>
-                    <td className="py-3 px-3 text-right font-medium text-slate-900">
+                    <td className="text-right font-mono text-[12px] font-medium tabular-nums text-[#0D0E11]">
                       {money(sale.valueCents, sale.currency)}
                     </td>
-                    <td className="py-3 px-3 text-right font-semibold text-blue-600">
+                    <td className="text-right font-mono text-[12px] font-semibold tabular-nums text-[#4F46E5]">
                       {sale.commissionRate}%
                     </td>
-                    <td className="py-3 px-3 text-right font-semibold text-emerald-700">
+                    <td className="text-right font-mono text-[12px] font-semibold tabular-nums text-emerald-700">
                       {money(sale.expectedRevenueCents, sale.currency)}
                     </td>
-                    <td className="py-3 px-3 text-center">
+                    <td className="text-center">
                       {sale.clickUp.status === "SYNCED" ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-semibold text-emerald-800">
-                          <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Synced
-                        </span>
+                        <StatusBadge tone="success" label="Synced" />
                       ) : sale.clickUp.status === "FAILED" ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-200 px-2 py-0.5 text-xs font-semibold text-red-700" title={sale.clickUp.lastSyncError || "Failed"}>
-                          {sale.clickUp.taskId ? "Update failed" : "Failed"}
+                        <span title={sale.clickUp.lastSyncError || "Failed"}>
+                          <StatusBadge tone="danger" label={sale.clickUp.taskId ? "Update failed" : "Failed"} />
                         </span>
                       ) : ["PENDING", "SYNCING", "RETRYING"].includes(sale.clickUp.status) ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                          Pending
-                        </span>
+                        <StatusBadge tone="warning" label="Pending" />
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-xs font-medium text-slate-500">
-                          Not Connected
-                        </span>
+                        <StatusBadge tone="neutral" label="Not connected" />
                       )}
                     </td>
-                    <td className="py-3 px-3 text-right">
+                    <td className="text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         {sale.clickUp.taskUrl && (
                           <a
                             href={sale.clickUp.taskUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="rounded p-1 text-slate-400 hover:text-slate-600"
+                            className="rounded-md p-1 text-[#6E7485] transition-colors hover:bg-[#ECEEF2] hover:text-[#0D0E11]"
                             title="Open ClickUp Task"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                           </a>
                         )}
                         <button
+                          type="button"
                           onClick={() => syncSingleDeal(sale.id)}
                           disabled={syncingDealId === sale.id || isWorking}
-                          className="rounded-md border border-slate-300 bg-white hover:bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 shadow-2xs transition-colors disabled:opacity-40 cursor-pointer"
+                          className="rounded-[6px] border border-[#D1D5DB] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] disabled:opacity-40 cursor-pointer"
                           title="Sync or Retry ClickUp Task"
                         >
                           {syncingDealId === sale.id ? (
-                            <RefreshCw className="h-3 w-3 animate-spin inline" />
+                            <RefreshCw className="inline h-3 w-3 animate-spin" />
                           ) : sale.clickUp.status === "SYNCED" ? (
                             "Re-sync"
                           ) : (
@@ -561,7 +591,7 @@ export default function OperationsPage() {
                 ))}
                 {!isLoading && !agentSales.length && (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-xs text-slate-500">
+                    <td colSpan={8} className="py-10 text-center text-[12.5px] text-[#606673]">
                       No closed deals recorded yet. Add a closed deal or win a deal in HubSpot/Unified Leads to populate.
                     </td>
                   </tr>
@@ -569,7 +599,7 @@ export default function OperationsPage() {
               </tbody>
             </table>
           </div>
-        </MultiCrmCard>
+        </section>
 
         {/* Right Column: Agent CRM / ClickUp Work-Management Card */}
         <aside className="space-y-6 xl:col-span-4">

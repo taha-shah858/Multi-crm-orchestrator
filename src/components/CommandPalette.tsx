@@ -13,14 +13,17 @@ import {
   FilePenLine,
   FileText,
   LayoutGrid,
+  Moon,
   Network,
   Phone,
   Search,
   Shield,
+  Sun,
   TrendingUp,
   Users,
   WalletCards,
 } from "lucide-react";
+import { useTheme } from "@/context/ThemeContext";
 import type { ClientAccountSummary } from "@/lib/models/canonical";
 
 export interface PaletteItem {
@@ -52,6 +55,7 @@ export function CommandPalette({
   isAdmin?: boolean;
 }) {
   const router = useRouter();
+  const { isDark, toggleTheme } = useTheme();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -120,8 +124,23 @@ export function CommandPalette({
           }))
         : [];
 
-    return [...clientItems, ...routeItems];
-  }, [activeClientId, clientAccounts, isAdmin, mode, onClose, onSelectClient, router]);
+    const appearanceItems: PaletteItem[] = [
+      {
+        id: "action-toggle-theme",
+        group: "Appearance",
+        label: isDark ? "Switch to Light Mode" : "Switch to Dark Mode",
+        hint: isDark ? "Swiss Minimalist Light" : "Linear Obsidian Dark",
+        keywords: "theme dark light mode appearance color",
+        icon: isDark ? Sun : Moon,
+        onSelect: () => {
+          toggleTheme();
+          onClose();
+        },
+      },
+    ];
+
+    return [...clientItems, ...routeItems, ...appearanceItems];
+  }, [activeClientId, clientAccounts, isAdmin, isDark, mode, onClose, onSelectClient, router, toggleTheme]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

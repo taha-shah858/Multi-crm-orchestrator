@@ -24,8 +24,11 @@ import {
   Search,
   ChevronsUpDown,
   Check,
+  Moon,
+  Sun,
   X,
 } from "lucide-react";
+import { useTheme } from "@/context/ThemeContext";
 import { isAdminWorkspaceRole } from "@/lib/auth/roles";
 import { invalidateApiCache } from "@/lib/http/client-cache";
 import BrandIcon from "@/components/ui/BrandIcon";
@@ -93,6 +96,7 @@ export default function Sidebar({
     selectClientAccount,
     isClientAccountReady,
   } = useClientAccount();
+  const { isDark, toggleTheme } = useTheme();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(244);
   const [isResizing, setIsResizing] = useState(false);
@@ -366,6 +370,15 @@ export default function Sidebar({
               </p>
             </div>
           )}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className="shrink-0 rounded-md p-1.5 text-[#6E7485] transition-colors hover:bg-[#ECEEF2] hover:text-[#0D0E11] cursor-pointer"
+          >
+            {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+          </button>
           <button
             type="button"
             onClick={() => void signOut()}

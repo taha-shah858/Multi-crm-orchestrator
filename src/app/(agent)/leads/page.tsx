@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Users, Search, Sparkles, Phone, ExternalLink, Building2, Download, Plus, ArrowLeft, Send, Edit3, X, Database, DollarSign, ShieldCheck, RefreshCw, Settings2 } from "lucide-react";
+import Link from "next/link";
+import { Users, Search, Sparkles, Phone, ExternalLink, Building2, Download, Plus, ArrowLeft, Send, Edit3, X, Database, DollarSign, ShieldCheck, RefreshCw, Check, Copy, Mail, Pencil } from "lucide-react";
 import { MultiCrmCard, MultiCrmTag } from "@/components/ui/MultiCrmCard";
+import { Kbd, StatusBadge, TableSkeleton, TemperatureBadge } from "@/components/ui/DesignSystem";
 import { useClientAccount } from "@/context/ClientAccountContext";
 import { loadAgencyDirectory } from "@/lib/leads/load-directory";
+import { useKeyboardList } from "@/lib/ui/use-keyboard-list";
 
 // Comprehensive Lead Data Structure
 interface Lead {
@@ -116,6 +119,13 @@ export default function LeadsPage() {
   const [isSavingAssessment, setIsSavingAssessment] = useState(false);
   const [, setAssessmentFeedback] = useState("");
   const [assessmentForm, setAssessmentForm] = useState<AssessmentForm | null>(null);
+  const [inlineEdit, setInlineEdit] = useState<{
+    leadId: string;
+    field: "company" | "phone";
+    value: string;
+  } | null>(null);
+  const [isSavingInline, setIsSavingInline] = useState(false);
+  const [copiedLeadId, setCopiedLeadId] = useState<string | null>(null);
 
   // CRM Import POC State
   const [isImporting, setIsImporting] = useState(false);
@@ -640,6 +650,90 @@ export default function LeadsPage() {
     return matchesSearch && matchesCrm && matchesScore;
   });
 
+  const commitInlineEdit = async (lead: Lead, field: "company" | "phone", rawValue: string) => {
+    if (!lead.isPersisted || isSavingInline) {
+      setInlineEdit(null);
+      return;
+    }
+    const trimmed = rawValue.trim();
+    const currentValue =
+      field === "company"
+        ? lead.company === "Independent"
+          ? ""
+          : lead.company
+        : lead.phone === "N/A"
+        ? ""
+        : lead.phone;
+    if (trimmed === currentValue) {
+      setInlineEdit(null);
+      return;
+    }
+    setIsSavingInline(true);
+    try {
+      const payload = {
+        firstName: lead.firstName || lead.name.split(" ")[0] || "",
+        lastName: lead.lastName || lead.name.split(" ").slice(1).join(" ") || "",
+        email: ["no-email@crm.invalid", "noemail@crm.invalid"].includes(lead.email) ? "" : lead.email,
+        phone: field === "phone" ? trimmed : lead.phone === "N/A" ? "" : lead.phone,
+        company: field === "company" ? trimmed : lead.company === "Independent" ? "" : lead.company,
+      };
+      const response = await fetch(`/api/contacts/${lead.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error?.message || "Unable to save inline edit.");
+      }
+      setLeads((items) =>
+        items.map((item) =>
+          item.id === lead.id
+            ? {
+                ...item,
+                company: field === "company" ? trimmed || "Independent" : item.company,
+                phone: field === "phone" ? trimmed || "N/A" : item.phone,
+                pulledAt: new Date().toLocaleString(),
+              }
+            : item,
+        ),
+      );
+      setImportFeedback({
+        type: "success",
+        message:
+          data.outboundSync?.status === "COMPLETED"
+            ? `Updated ${lead.name}'s ${field} locally and in HubSpot.`
+            : `Updated ${lead.name}'s ${field} locally.`,
+      });
+    } catch (error) {
+      setImportFeedback({
+        type: "error",
+        message: error instanceof Error ? error.message : "Inline update failed.",
+      });
+    } finally {
+      setIsSavingInline(false);
+      setInlineEdit(null);
+    }
+  };
+
+  const copyLeadEmail = (lead: Lead) => {
+    if (!lead.email || ["no-email@crm.invalid", "noemail@crm.invalid"].includes(lead.email)) return;
+    void navigator.clipboard.writeText(lead.email).then(() => {
+      setCopiedLeadId(lead.id);
+      setTimeout(() => setCopiedLeadId((cur) => (cur === lead.id ? null : cur)), 1500);
+    });
+  };
+
+  const { activeIndex, setActiveIndex } = useKeyboardList({
+    count: selectedLead ? 0 : filteredLeads.length,
+    disabled: Boolean(showCreateModal || showEditModal || showAssessmentModal || inlineEdit),
+    onOpen: (index) => {
+      const target = filteredLeads[index];
+      if (target) setSelectedLead(target);
+    },
+    onClose: selectedLead ? () => setSelectedLead(null) : undefined,
+  });
+
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 text-slate-900 font-sans">
       {!selectedLead ? (
@@ -757,139 +851,309 @@ export default function LeadsPage() {
             </div>
           </div>
 
-          {/* Directory Content Table */}
-          <MultiCrmCard className="p-0 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    <th className="p-3.5">
-                      <input
-                        type="checkbox"
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                      />
-                    </th>
-                    <th className="py-3.5 px-4 font-semibold">LEAD / COMPANY</th>
-                    <th className="py-3.5 px-4 font-semibold">
-                      PULLED SOURCE ORIGIN
-                    </th>
-                    <th className="py-3.5 px-4 font-semibold">SYNC TIMING</th>
-                    <th className="py-3.5 px-4 font-semibold">RATING & SCORE</th>
-                    <th className="py-3.5 px-4 font-semibold">STATUS</th>
-                    <th className="py-3.5 px-4 font-semibold text-right">
-                      ACTIONS
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-xs font-sans">
-                  {filteredLeads.map((lead) => (
-                    <tr
-                      key={lead.id}
-                      onClick={() => setSelectedLead(lead)}
-                      className="hover:bg-slate-50 transition-colors cursor-pointer group"
-                    >
-                      <td className="p-3" onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                        />
-                      </td>
-                      <td className="py-4 px-4">
-                        <div className="font-semibold text-blue-600 group-hover:underline flex items-center gap-2">
-                          {lead.name}
-                        </div>
-                        <div className="text-slate-500 text-xs flex items-center gap-1 mt-0.5">
-                          <Building2 className="w-3.5 h-3.5 text-slate-400" />{" "}
-                          {lead.company} • {lead.title}
-                        </div>
-                      </td>
-
-                      {/* Pull Source Origin Details */}
-                      <td className="py-4 px-4">
-                        <div className="flex items-center gap-1.5">
-                          <MultiCrmTag variant={lead.variant}>
-                            {lead.crmSource}
-                          </MultiCrmTag>
-                          <span
-                            className="text-xs text-slate-500 truncate max-w-35"
-                            title={lead.pulledFrom}
-                          >
-                            {lead.pulledFrom}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Sync Timestamp */}
-                      <td className="py-4 px-4">
-                        <div className="text-slate-600 text-xs font-medium">
-                          {lead.pulledAt}
-                        </div>
-                        <span
-                          className={`text-xs font-semibold ${
-                            lead.syncStatus === "Synced"
-                              ? "text-emerald-700"
-                              : "text-amber-700"
-                          }`}
-                        >
-                          ● {lead.syncStatus}
-                        </span>
-                      </td>
-
-                      {/* Rating & Score */}
-                      <td className="py-4 px-4">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700">
-                            {lead.rating}
-                          </span>
-                          {lead.score !== null ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-bold text-xs">
-                              <Sparkles className="w-3 h-3" /> {lead.score}
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-400 border border-slate-200 text-xs">
-                              —
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-4 px-4">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium border ${lead.status === "Closed Lead" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-slate-100 text-slate-700 border-slate-200"}`}>
-                          {lead.status}
-                        </span>
-                      </td>
-
-                      {/* Actions */}
-                      <td
-                        className="py-4 px-4 text-right"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <button
-                          onClick={() => setSelectedLead(lead)}
-                          className="p-1.5 rounded-lg bg-white hover:bg-slate-50 text-blue-600 hover:text-blue-700 transition-colors border border-slate-300 shadow-2xs cursor-pointer"
-                          title="View Full Profile"
-                        >
-                          <ExternalLink className="w-4 h-4" />
-                        </button>
-                      </td>
+          {/* Directory Content Table — Attio Spreadsheet Grade */}
+          {isLoadingContacts && leads.length === 0 ? (
+            <TableSkeleton rows={6} columns={6} />
+          ) : (
+            <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+              <div className="overflow-x-auto">
+                <table className="crm-table">
+                  <thead>
+                    <tr>
+                      <th className="w-[24%]">Lead</th>
+                      <th className="w-[18%]">Company</th>
+                      <th className="w-[15%]">Phone</th>
+                      <th className="w-[13%]">Source</th>
+                      <th className="w-[13%]">Score</th>
+                      <th className="w-[10%]">Status</th>
+                      <th className="w-[120px] text-right">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {filteredLeads.map((lead, index) => {
+                      const isKbActive = index === activeIndex;
+                      const hasValidEmail =
+                        Boolean(lead.email) &&
+                        !["no-email@crm.invalid", "noemail@crm.invalid"].includes(lead.email);
+                      const isEditingCompany =
+                        inlineEdit?.leadId === lead.id && inlineEdit.field === "company";
+                      const isEditingPhone =
+                        inlineEdit?.leadId === lead.id && inlineEdit.field === "phone";
 
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-600">
-              <span>
-                {isLoadingContacts
-                  ? `Loading ${activeClientAccount.name} contacts...`
-                  : `Showing ${filteredLeads.length} of ${leads.length} records`}
-              </span>
-              <span className="text-xs text-slate-400">
-                Auto-synchronized with native CRM engines
-              </span>
-            </div>
-          </MultiCrmCard>
+                      return (
+                        <tr
+                          key={lead.id}
+                          data-kb-active={isKbActive ? "true" : undefined}
+                          onMouseEnter={() => setActiveIndex(index)}
+                          onClick={() => setSelectedLead(lead)}
+                          className="group cursor-pointer"
+                        >
+                          {/* Lead Name + Email */}
+                          <td className="max-w-[240px]">
+                            <div className="truncate font-medium text-[#0D0E11] group-hover:text-[#4F46E5]">
+                              {lead.name}
+                            </div>
+                            <div className="truncate text-[11.5px] text-[#6E7485]">
+                              {hasValidEmail ? lead.email : lead.title}
+                            </div>
+                          </td>
+
+                          {/* Inline-Editable Company Cell */}
+                          <td
+                            className="max-w-[190px]"
+                            onClick={(e) => {
+                              if (isEditingCompany) e.stopPropagation();
+                            }}
+                            onDoubleClick={(e) => {
+                              if (!lead.isPersisted) return;
+                              e.stopPropagation();
+                              setInlineEdit({
+                                leadId: lead.id,
+                                field: "company",
+                                value: lead.company === "Independent" ? "" : lead.company,
+                              });
+                            }}
+                          >
+                            {isEditingCompany ? (
+                              <input
+                                autoFocus
+                                disabled={isSavingInline}
+                                value={inlineEdit.value}
+                                onChange={(e) =>
+                                  setInlineEdit({ ...inlineEdit, value: e.target.value })
+                                }
+                                onBlur={() =>
+                                  void commitInlineEdit(lead, "company", inlineEdit.value)
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    void commitInlineEdit(lead, "company", inlineEdit.value);
+                                  } else if (e.key === "Escape") {
+                                    e.preventDefault();
+                                    setInlineEdit(null);
+                                  }
+                                }}
+                                className="w-full rounded-[5px] border border-[#4F46E5] bg-white px-2 py-1 text-[12.5px] text-[#0D0E11] outline-none ring-2 ring-[#4F46E5]/20"
+                              />
+                            ) : (
+                              <div className="flex items-center justify-between gap-1.5">
+                                <span className="flex min-w-0 items-center gap-1.5 truncate text-[12.5px] text-[#4B5162]">
+                                  <Building2 className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]" />
+                                  <span className="truncate">{lead.company}</span>
+                                </span>
+                                {lead.isPersisted && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setInlineEdit({
+                                        leadId: lead.id,
+                                        field: "company",
+                                        value: lead.company === "Independent" ? "" : lead.company,
+                                      });
+                                    }}
+                                    title="Inline edit company"
+                                    aria-label={`Edit company for ${lead.name}`}
+                                    className="rounded p-1 text-[#9CA3AF] opacity-0 transition-opacity hover:bg-[#ECEEF2] hover:text-[#0D0E11] group-hover:opacity-100 cursor-pointer"
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </td>
+
+                          {/* Inline-Editable Phone Cell */}
+                          <td
+                            className="whitespace-nowrap"
+                            onClick={(e) => {
+                              if (isEditingPhone) e.stopPropagation();
+                            }}
+                            onDoubleClick={(e) => {
+                              if (!lead.isPersisted) return;
+                              e.stopPropagation();
+                              setInlineEdit({
+                                leadId: lead.id,
+                                field: "phone",
+                                value: lead.phone === "N/A" ? "" : lead.phone,
+                              });
+                            }}
+                          >
+                            {isEditingPhone ? (
+                              <input
+                                autoFocus
+                                disabled={isSavingInline}
+                                value={inlineEdit.value}
+                                onChange={(e) =>
+                                  setInlineEdit({ ...inlineEdit, value: e.target.value })
+                                }
+                                onBlur={() =>
+                                  void commitInlineEdit(lead, "phone", inlineEdit.value)
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    void commitInlineEdit(lead, "phone", inlineEdit.value);
+                                  } else if (e.key === "Escape") {
+                                    e.preventDefault();
+                                    setInlineEdit(null);
+                                  }
+                                }}
+                                className="w-36 rounded-[5px] border border-[#4F46E5] bg-white px-2 py-1 font-mono text-[12px] text-[#0D0E11] outline-none ring-2 ring-[#4F46E5]/20"
+                              />
+                            ) : (
+                              <div className="flex items-center justify-between gap-1.5">
+                                <span className="font-mono text-[12px] tabular-nums text-[#4B5162]">
+                                  {lead.phone}
+                                </span>
+                                {lead.isPersisted && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setInlineEdit({
+                                        leadId: lead.id,
+                                        field: "phone",
+                                        value: lead.phone === "N/A" ? "" : lead.phone,
+                                      });
+                                    }}
+                                    title="Inline edit phone"
+                                    aria-label={`Edit phone for ${lead.name}`}
+                                    className="rounded p-1 text-[#9CA3AF] opacity-0 transition-opacity hover:bg-[#ECEEF2] hover:text-[#0D0E11] group-hover:opacity-100 cursor-pointer"
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </td>
+
+                          {/* Source & Sync */}
+                          <td>
+                            <div className="flex items-center gap-1.5">
+                              <StatusBadge
+                                dot={false}
+                                tone="neutral"
+                                label={lead.crmSource}
+                              />
+                            </div>
+                            <div className="mt-0.5 truncate font-mono text-[10.5px] tabular-nums text-[#868C98]">
+                              {lead.pulledAt}
+                            </div>
+                          </td>
+
+                          {/* AI Qualification Score */}
+                          <td>
+                            {lead.score !== null ? (
+                              <TemperatureBadge
+                                temperature={lead.rating}
+                                score={lead.score}
+                              />
+                            ) : (
+                              <span className="font-mono text-[11.5px] text-[#9CA3AF]">
+                                Unscored
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Status */}
+                          <td>
+                            <StatusBadge
+                              tone={lead.status === "Closed Lead" ? "success" : "neutral"}
+                              label={lead.status}
+                            />
+                          </td>
+
+                          {/* Hover / Keyboard Quick-Actions */}
+                          <td
+                            className="text-right"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div
+                              className={`inline-flex items-center justify-end gap-1 transition-opacity ${
+                                isKbActive ? "opacity-100" : "opacity-60 group-hover:opacity-100"
+                              }`}
+                            >
+                              {hasValidEmail && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => copyLeadEmail(lead)}
+                                    title={copiedLeadId === lead.id ? "Copied email" : `Copy ${lead.email}`}
+                                    aria-label={`Copy email for ${lead.name}`}
+                                    className="rounded-md p-1.5 text-[#606673] transition-colors hover:bg-[#ECEEF2] hover:text-[#0D0E11] cursor-pointer"
+                                  >
+                                    {copiedLeadId === lead.id ? (
+                                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                    ) : (
+                                      <Copy className="h-3.5 w-3.5" />
+                                    )}
+                                  </button>
+                                  <a
+                                    href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(lead.email)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title={`Email ${lead.name} in Gmail`}
+                                    aria-label={`Email ${lead.name}`}
+                                    className="rounded-md p-1.5 text-[#606673] transition-colors hover:bg-[#ECEEF2] hover:text-[#4F46E5]"
+                                  >
+                                    <Mail className="h-3.5 w-3.5" />
+                                  </a>
+                                </>
+                              )}
+                              {lead.phone && lead.phone !== "N/A" && (
+                                <Link
+                                  href="/dialer"
+                                  title="Open Smart Dialer"
+                                  aria-label={`Dial ${lead.name}`}
+                                  className="rounded-md p-1.5 text-[#606673] transition-colors hover:bg-[#ECEEF2] hover:text-emerald-600"
+                                >
+                                  <Phone className="h-3.5 w-3.5" />
+                                </Link>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setSelectedLead(lead)}
+                                title="Open full profile (Enter)"
+                                aria-label={`Open profile for ${lead.name}`}
+                                className="rounded-md border border-[#E5E7EB] bg-white p-1.5 text-[#4B5162] transition-colors hover:border-[#D1D5DB] hover:bg-[#F7F8F9] hover:text-[#0D0E11] cursor-pointer"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {!isLoadingContacts && filteredLeads.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="py-10 text-center text-[12.5px] text-[#606673]">
+                          No leads match the current filter criteria.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2 text-[11.5px] text-[#606673]">
+                <span className="font-mono tabular-nums">
+                  {isLoadingContacts
+                    ? `Loading ${activeClientAccount.name} contacts…`
+                    : `Showing ${filteredLeads.length} of ${leads.length} records`}
+                </span>
+                <span className="hidden items-center gap-1.5 text-[11px] text-[#868C98] md:inline-flex">
+                  <Kbd>J</Kbd>
+                  <Kbd>K</Kbd>
+                  <span>navigate</span>
+                  <Kbd>↵</Kbd>
+                  <span>open</span>
+                  <span>· Double-click company or phone to inline edit</span>
+                </span>
+              </div>
+            </section>
+          )}
         </div>
       ) : (
         /* ==================== DETAILED SUB-PAGE VIEW ==================== */
@@ -927,7 +1191,7 @@ export default function LeadsPage() {
                   href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(selectedLead.email)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                  className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#23262F] cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" /> Direct Email
                 </a>
