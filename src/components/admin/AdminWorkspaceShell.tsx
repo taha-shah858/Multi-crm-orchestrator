@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -8,17 +8,20 @@ import {
   BriefcaseBusiness,
   Building2,
   ChartNoAxesCombined,
+  ChevronRight,
   CircleDollarSign,
   ClipboardCheck,
   LayoutDashboard,
   LogOut,
   Menu,
   Network,
+  Search,
   Users,
   X,
 } from "lucide-react";
 import type { AuthenticatedUser } from "@/lib/models/canonical";
 import { invalidateApiCache } from "@/lib/http/client-cache";
+import { CommandPalette } from "@/components/CommandPalette";
 import BrandIcon from "@/components/ui/BrandIcon";
 
 const adminNavGroups: Array<{
@@ -76,6 +79,18 @@ export default function AdminWorkspaceShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const activeNav = flatNavigation.find((item) =>
     item.href === "/admin" ? pathname === item.href : pathname.startsWith(item.href),
@@ -89,37 +104,54 @@ export default function AdminWorkspaceShell({
   };
 
   const renderSidebarInner = (isMobile = false) => (
-    <>
-      {/* Brand header */}
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-800/90 px-3.5">
-        <Link
-          href="/admin"
-          onClick={isMobile ? () => setMobileOpen(false) : undefined}
-          className="flex items-center gap-2.5"
-        >
-          <BrandIcon size={26} />
-          <div className="leading-tight">
-            <p className="text-xs font-semibold tracking-tight text-white">Administration</p>
-            <p className="text-[10px] font-medium text-slate-400">Company control plane</p>
-          </div>
-        </Link>
-        {isMobile && (
-          <button
-            type="button"
-            onClick={() => setMobileOpen(false)}
-            aria-label="Close navigation menu"
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+    <div className="flex h-full flex-col bg-[#F7F8F9] text-[#0D0E11]">
+      <div className="shrink-0 border-b border-[#E5E7EB] px-2.5 py-2.5">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <Link
+            href="/admin"
+            onClick={isMobile ? () => setMobileOpen(false) : undefined}
+            className="flex items-center gap-2.5 py-1"
           >
-            <X className="h-4 w-4" />
-          </button>
-        )}
+            <BrandIcon size={24} />
+            <div className="leading-tight">
+              <p className="text-[12.5px] font-semibold tracking-tight text-[#0D0E11]">Administration</p>
+              <p className="text-[10.5px] text-[#6E7485]">Company control plane</p>
+            </div>
+          </Link>
+          {isMobile && (
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close navigation menu"
+              className="rounded-md p-1.5 text-[#606673] hover:bg-[#ECEEF2] hover:text-[#0D0E11] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (isMobile) setMobileOpen(false);
+            setPaletteOpen(true);
+          }}
+          className="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-[12px] text-[#6E7485] transition-colors hover:border-[#D1D5DB] hover:text-[#0D0E11] cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <Search className="h-3.5 w-3.5 text-[#868C98]" />
+            <span>Quick jump…</span>
+          </span>
+          <kbd className="rounded border border-[#E5E7EB] bg-[#F7F8F9] px-1 font-mono text-[10px] text-[#6E7485]">
+            ⌘K
+          </kbd>
+        </button>
       </div>
 
-      {/* Grouped nav items */}
-      <nav aria-label="Admin workspace" className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3">
+      <nav aria-label="Admin workspace" className="flex-1 space-y-4 overflow-y-auto px-2 py-3">
         {adminNavGroups.map((group) => (
           <div key={group.label} className="space-y-0.5">
-            <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            <p className="px-2 pb-1 text-[10.5px] font-medium text-[#868C98]">
               {group.label}
             </p>
             {group.items.map((item) => {
@@ -133,15 +165,15 @@ export default function AdminWorkspaceShell({
                   prefetch={true}
                   aria-current={active ? "page" : undefined}
                   onClick={isMobile ? () => setMobileOpen(false) : undefined}
-                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                  className={`flex items-center gap-2 rounded-[7px] px-2 py-1.5 text-[13px] transition-colors duration-100 ${
                     active
-                      ? "bg-blue-600 text-white shadow-2xs"
-                      : "text-slate-300 hover:bg-slate-800/90 hover:text-white"
+                      ? "bg-[#ECEEF2] font-medium text-[#0D0E11]"
+                      : "font-normal text-[#4B5162] hover:bg-[#EFEFF2]/80 hover:text-[#0D0E11]"
                   }`}
                 >
                   <Icon
-                    className={`h-4 w-4 shrink-0 ${active ? "text-white" : "text-slate-400"}`}
-                    strokeWidth={1.75}
+                    className={`h-[15px] w-[15px] shrink-0 ${active ? "text-[#4F46E5]" : "text-[#7C8292]"}`}
+                    strokeWidth={active ? 2 : 1.75}
                   />
                   <span className="truncate">{item.name}</span>
                 </Link>
@@ -151,16 +183,15 @@ export default function AdminWorkspaceShell({
         ))}
       </nav>
 
-      {/* User footer */}
-      <div className="mx-2.5 mb-2.5 shrink-0 rounded-lg border border-slate-800 bg-slate-800/50 p-2.5">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-blue-500/30 bg-blue-600/20 text-[11px] font-semibold text-blue-200">
+      <div className="shrink-0 border-t border-[#E5E7EB] p-2">
+        <div className="flex items-center gap-2 rounded-lg px-2 py-1.5">
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#D1D5DB] bg-white text-[10.5px] font-semibold text-[#0D0E11]">
             {user.name.slice(0, 2).toUpperCase()}
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium text-white">{user.name}</p>
-            <p className="truncate text-[11px] text-slate-400">
-              {user.role === "ADMIN" ? "Admin" : "Manager"} · Company
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate text-[12px] font-medium text-[#0D0E11]">{user.name}</p>
+            <p className="truncate text-[10.5px] text-[#6E7485]">
+              {user.role === "ADMIN" ? "Administrator" : "Manager"}
             </p>
           </div>
           <button
@@ -168,73 +199,69 @@ export default function AdminWorkspaceShell({
             onClick={() => void logout()}
             aria-label="Sign out"
             title="Sign out"
-            className="shrink-0 rounded-md border border-slate-700/80 p-1.5 text-slate-400 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 cursor-pointer"
+            className="shrink-0 rounded-md p-1.5 text-[#6E7485] transition-colors hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
-    </>
+    </div>
   );
 
   return (
     <AdminWorkspaceContext.Provider value={user}>
-      <div className="flex h-dvh w-full bg-[#F8FAFC]">
+      <div className="flex h-dvh w-full bg-white text-[#0D0E11]">
         <a
           href="#admin-main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[90] focus:rounded-lg focus:bg-blue-600 focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[90] focus:rounded-md focus:bg-[#0D0E11] focus:px-3 py-1.5 focus:text-xs focus:font-medium focus:text-white"
         >
           Skip to admin content
         </a>
 
-        {/* Desktop Left Rail */}
-        <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-800 bg-slate-900 lg:flex">
+        <aside className="hidden w-60 shrink-0 flex-col border-r border-[#E5E7EB] bg-[#F7F8F9] lg:flex">
           {renderSidebarInner(false)}
         </aside>
 
-        {/* Mobile Drawer */}
         {mobileOpen && (
           <div className="fixed inset-0 z-[80] flex lg:hidden">
             <div
-              className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
+              className="fixed inset-0 bg-[#0D0E11]/35 backdrop-blur-[1px]"
               onClick={() => setMobileOpen(false)}
               aria-hidden="true"
             />
-            <aside className="relative z-10 flex h-dvh w-64 max-w-[82vw] flex-col border-r border-slate-800 bg-slate-900 shadow-xl">
+            <aside className="relative z-10 flex h-dvh w-64 max-w-[82vw] flex-col border-r border-[#E5E7EB] bg-[#F7F8F9] shadow-xl">
               {renderSidebarInner(true)}
             </aside>
           </div>
         )}
 
-        {/* Main Content Area */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#F8FAFC]">
-          <header className="sticky top-0 z-50 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 lg:px-6">
-            <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-white">
+          <header className="sticky top-0 z-50 flex h-12 shrink-0 items-center justify-between gap-4 border-b border-[#E5E7EB] bg-white/95 px-4 backdrop-blur-xs lg:px-6">
+            <div className="flex min-w-0 items-center gap-2 text-[13px]">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open admin navigation"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 lg:hidden cursor-pointer"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#E5E7EB] text-[#4B5162] hover:bg-[#F7F8F9] hover:text-[#0D0E11] lg:hidden cursor-pointer"
               >
                 <Menu className="h-4 w-4" />
               </button>
-              <span className="truncate text-sm font-medium text-slate-700">
-                {activeNav?.name ?? "Admin Workspace"}
-              </span>
-              <span className="hidden items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 sm:inline-flex">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Company scope
+              <span className="hidden font-medium text-[#6E7485] sm:inline">Administration</span>
+              <ChevronRight className="hidden h-3.5 w-3.5 text-[#C4C9D4] sm:inline" />
+              <span className="truncate font-semibold text-[#0D0E11]">
+                {activeNav?.name ?? "Dashboard"}
               </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              <span className="hidden text-xs text-slate-500 sm:inline">
-                {user.name}
+            <div className="flex items-center gap-2">
+              <span className="hidden items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-[#F7F8F9] px-2 py-0.5 text-[11px] font-medium text-[#4B5162] sm:inline-flex">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                Company scope
               </span>
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 lg:hidden cursor-pointer"
+                className="rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-medium text-[#4B5162] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 lg:hidden cursor-pointer"
               >
                 Sign out
               </button>
@@ -243,12 +270,18 @@ export default function AdminWorkspaceShell({
 
           <main
             id="admin-main"
-            className="min-h-0 flex-1 overflow-y-auto bg-[#F8FAFC] p-4 sm:p-6"
+            className="min-h-0 flex-1 overflow-y-auto bg-white p-4 sm:p-6"
           >
             {children}
           </main>
         </div>
       </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        mode="admin"
+      />
     </AdminWorkspaceContext.Provider>
   );
 }

@@ -9,7 +9,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           <Link href="/home" className="text-lg font-semibold tracking-tight">MultiCRM Orchestrator</Link>
           <div className="flex items-center gap-5 text-sm">
             <Link href="/privacy" className="underline-offset-4 hover:underline">Privacy</Link>
-            <Link href="/login" className="rounded-lg bg-blue-700 px-4 py-2.5 font-medium text-white hover:bg-blue-800">Sign in</Link>
+            <Link href="/login" className="rounded-lg bg-[#0D0E11] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#23262F]">Sign in</Link>
           </div>
         </nav>
       </header>

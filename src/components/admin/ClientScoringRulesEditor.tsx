@@ -91,7 +91,7 @@ export function ClientScoringRulesEditor({ clientId, clientName, initialConfig, 
         className="flex w-full items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
       >
         <span className="inline-flex items-center gap-1.5">
-          <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600" />
+          <SlidersHorizontal className="h-3.5 w-3.5 text-[#4F46E5]" />
           AI Lead Scoring Rules
         </span>
         <span className="text-[11px] text-slate-500">
@@ -181,7 +181,7 @@ export function ClientScoringRulesEditor({ clientId, clientName, initialConfig, 
               type="button"
               disabled={saving}
               onClick={() => void save()}
-              className="rounded-md bg-blue-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+              className="rounded-[6px] bg-[#0D0E11] px-3 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#23262F] disabled:opacity-50 cursor-pointer"
             >
               {saving ? "Saving…" : "Save rules"}
             </button>

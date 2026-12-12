@@ -310,7 +310,8 @@ export default function DocumentsPage() {
       <PageHeader
         title="Documents & Proposals"
         description="Draft reviewable commercial proposals, call-linked follow-ups, and manage client PDFs."
-        icon={<FilePenLine className="h-4 w-4 text-blue-600" />}
+        icon={<FilePenLine className="h-4 w-4" />}
+        count={documents.length}
         clientBadge={activeClientAccount.id ? activeClientAccount.name : null}
         actions={
           <>
@@ -336,53 +337,53 @@ export default function DocumentsPage() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <section className="space-y-5 xl:col-span-8">
           {/* Quick Draft Starters */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-3">
+          <div className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F7F8F9] px-4 py-2.5">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-blue-600" />
-                <h2 className="text-sm font-semibold text-slate-900">Draft from client context</h2>
+                <Sparkles className="h-3.5 w-3.5 text-[#4F46E5]" />
+                <h2 className="text-[13px] font-semibold text-[#0D0E11]">Draft from client context</h2>
               </div>
-              <span className="text-xs text-slate-500">Review required before sending</span>
+              <span className="text-[11.5px] text-[#606673]">Review required before sending</span>
             </div>
-            <div className="grid grid-cols-1 divide-y divide-slate-200 md:grid-cols-3 md:divide-x md:divide-y-0">
+            <div className="grid grid-cols-1 divide-y divide-[#E5E7EB] md:grid-cols-3 md:divide-x md:divide-y-0">
               <button
                 type="button"
                 onClick={() => openGenerate("PROPOSAL")}
-                className="group p-4 text-left transition-colors hover:bg-blue-50/40 cursor-pointer"
+                className="group p-4 text-left transition-colors hover:bg-[#F7F8F9] cursor-pointer"
               >
-                <FileText className="h-4 w-4 text-blue-600" />
-                <p className="mt-2.5 text-sm font-semibold text-slate-900 group-hover:text-blue-700">Proposal</p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">Reviewable commercial and delivery scope draft.</p>
+                <FileText className="h-4 w-4 text-[#4F46E5]" />
+                <p className="mt-2 text-[13px] font-semibold text-[#0D0E11] group-hover:text-[#4F46E5]">Proposal</p>
+                <p className="mt-1 text-[12px] leading-relaxed text-[#606673]">Reviewable commercial and delivery scope draft.</p>
               </button>
               <button
                 type="button"
                 onClick={() => openGenerate("FOLLOW_UP_EMAIL")}
-                className="group p-4 text-left transition-colors hover:bg-blue-50/40 cursor-pointer"
+                className="group p-4 text-left transition-colors hover:bg-[#F7F8F9] cursor-pointer"
               >
-                <Send className="h-4 w-4 text-blue-600" />
-                <p className="mt-2.5 text-sm font-semibold text-slate-900 group-hover:text-blue-700">Follow-up email</p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">Ready-to-edit email draft, never auto-sent.</p>
+                <Send className="h-4 w-4 text-[#4F46E5]" />
+                <p className="mt-2 text-[13px] font-semibold text-[#0D0E11] group-hover:text-[#4F46E5]">Follow-up email</p>
+                <p className="mt-1 text-[12px] leading-relaxed text-[#606673]">Ready-to-edit email draft, never auto-sent.</p>
               </button>
               <button
                 type="button"
                 onClick={() => openGenerate("FOLLOW_UP_MESSAGE")}
-                className="group p-4 text-left transition-colors hover:bg-blue-50/40 cursor-pointer"
+                className="group p-4 text-left transition-colors hover:bg-[#F7F8F9] cursor-pointer"
               >
-                <Paperclip className="h-4 w-4 text-slate-600" />
-                <p className="mt-2.5 text-sm font-semibold text-slate-900 group-hover:text-blue-700">Follow-up message</p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">Concise agent-reviewed next-step message.</p>
+                <Paperclip className="h-4 w-4 text-[#4B5162]" />
+                <p className="mt-2 text-[13px] font-semibold text-[#0D0E11] group-hover:text-[#4F46E5]">Follow-up message</p>
+                <p className="mt-1 text-[12px] leading-relaxed text-[#606673]">Concise agent-reviewed next-step message.</p>
               </button>
             </div>
           </div>
 
           {/* Client Library */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-3">
+          <div className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F7F8F9] px-4 py-2.5">
               <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-slate-500" />
-                <h2 className="text-sm font-semibold text-slate-900">Client library</h2>
+                <FileText className="h-3.5 w-3.5 text-[#606673]" />
+                <h2 className="text-[13px] font-semibold text-[#0D0E11]">Client library</h2>
               </div>
-              <span className="text-xs font-medium tabular-nums text-slate-500">
+              <span className="font-mono text-[11.5px] font-medium tabular-nums text-[#606673]">
                 {isLoading ? "Loading…" : `${documents.length} records`}
               </span>
             </div>
@@ -390,18 +391,18 @@ export default function DocumentsPage() {
             {isLoading && !documents.length ? (
               <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2">
                 {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="h-36 animate-pulse rounded-lg bg-slate-100" />
+                  <div key={i} className="h-32 animate-pulse rounded-lg bg-[#F1F3F5]" />
                 ))}
               </div>
             ) : documents.length ? (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#F1F3F5]">
                 {documents.map((document) => (
                   <div
                     key={document.id}
-                    className="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-slate-50/70 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[#F7F8F9]/80 sm:flex-row sm:items-center"
                   >
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <StatusBadge
                           dot={false}
                           tone={
@@ -418,18 +419,18 @@ export default function DocumentsPage() {
                           tone={document.status === "FINAL" ? "success" : "warning"}
                           label={document.status}
                         />
-                        <span className="text-xs font-medium text-slate-500">{typeLabel(document.type)}</span>
+                        <span className="text-[11.5px] font-medium text-[#606673]">{typeLabel(document.type)}</span>
                         {document.isManualOverride && (
-                          <span className="text-[11px] font-medium text-indigo-700">Edited</span>
+                          <span className="text-[11px] font-medium text-[#4F46E5]">Edited</span>
                         )}
                       </div>
-                      <p className="truncate text-sm font-semibold text-slate-900">{document.title}</p>
-                      <p className="line-clamp-2 text-xs leading-relaxed text-slate-600">
+                      <p className="truncate text-[13.5px] font-semibold text-[#0D0E11]">{document.title}</p>
+                      <p className="line-clamp-2 text-[12px] leading-relaxed text-[#4B5162]">
                         {document.source === "UPLOADED"
                           ? `${document.fileName} · Stored PDF for this client account`
                           : document.content}
                       </p>
-                      <p className="text-xs tabular-nums text-slate-400">
+                      <p className="text-[11.5px] tabular-nums text-[#6E7485]">
                         {contactName(document.contact)} · Updated {stamp(document.updatedAt)}
                       </p>
                     </div>
@@ -473,30 +474,30 @@ export default function DocumentsPage() {
 
         {/* Right Context Rail */}
         <aside className="space-y-5 xl:col-span-4">
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-3">
+          <div className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F7F8F9] px-4 py-2.5">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">Available context</h2>
-                <p className="text-xs text-slate-500">Scoped to active client</p>
+                <h2 className="text-[13px] font-semibold text-[#0D0E11]">Available context</h2>
+                <p className="text-[11.5px] text-[#606673]">Scoped to active client</p>
               </div>
               <StatusBadge dot={false} tone="info" label={`${contacts.length} contacts`} />
             </div>
-            <dl className="divide-y divide-slate-100 px-4 text-xs">
-              <div className="flex items-center justify-between py-3">
-                <dt className="text-slate-600">Lead analyses</dt>
-                <dd className="font-semibold tabular-nums text-slate-900">{analyses.length}</dd>
+            <dl className="divide-y divide-[#F1F3F5] px-4 text-[12.5px]">
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-[#4B5162]">Lead analyses</dt>
+                <dd className="font-mono font-semibold tabular-nums text-[#0D0E11]">{analyses.length}</dd>
               </div>
-              <div className="flex items-center justify-between py-3">
-                <dt className="text-slate-600">Linked calls</dt>
-                <dd className="font-semibold tabular-nums text-slate-900">{calls.length}</dd>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-[#4B5162]">Linked calls</dt>
+                <dd className="font-mono font-semibold tabular-nums text-[#0D0E11]">{calls.length}</dd>
               </div>
-              <div className="flex items-center justify-between py-3">
-                <dt className="text-slate-600">Closed deals</dt>
-                <dd className="font-semibold tabular-nums text-slate-900">{deals.length}</dd>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-[#4B5162]">Closed deals</dt>
+                <dd className="font-mono font-semibold tabular-nums text-[#0D0E11]">{deals.length}</dd>
               </div>
-              <div className="flex items-center justify-between py-3">
-                <dt className="text-slate-600">Stored PDFs</dt>
-                <dd className="font-semibold tabular-nums text-slate-900">
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-[#4B5162]">Stored PDFs</dt>
+                <dd className="font-mono font-semibold tabular-nums text-[#0D0E11]">
                   {documents.filter((document) => document.source === "UPLOADED").length}
                 </dd>
               </div>
@@ -638,12 +639,12 @@ export default function DocumentsPage() {
                     className={UI.input}
                   />
                 </label>
-                <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-blue-300 bg-blue-50/40 px-5 py-8 text-center transition-colors hover:bg-blue-50/70">
-                  <Upload className="h-5 w-5 text-blue-600" />
-                  <span className="mt-2.5 text-sm font-semibold text-slate-900">
+                <label className="flex cursor-pointer flex-col items-center justify-center rounded-[10px] border border-dashed border-[#C7D2FE] bg-[#EEF2FF]/40 px-5 py-8 text-center transition-colors hover:bg-[#EEF2FF]/70">
+                  <Upload className="h-5 w-5 text-[#4F46E5]" />
+                  <span className="mt-2.5 text-[13px] font-semibold text-[#0D0E11]">
                     {uploadFile ? uploadFile.name : "Select a PDF proposal"}
                   </span>
-                  <span className="mt-1 text-xs text-slate-500">PDF only · maximum 5 MB</span>
+                  <span className="mt-1 text-[12px] text-[#606673]">PDF only · maximum 5 MB</span>
                   <input
                     required
                     type="file"
@@ -703,7 +704,7 @@ export default function DocumentsPage() {
                     <button
                       type="button"
                       onClick={() => setForm({ ...form, contactId: "" })}
-                      className="text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer"
+                      className="text-xs font-medium text-[#4F46E5] hover:underline cursor-pointer"
                     >
                       Use account only
                     </button>

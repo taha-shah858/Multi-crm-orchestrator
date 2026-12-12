@@ -39,15 +39,15 @@ export default function ZohoInvitation() {
       window.location.assign(result.authorizationUrl);
     } catch (reason) { setError(true); setMessage(reason instanceof Error ? reason.message : "Authorization unavailable."); setBusy(false); }
   }
-  return <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12"><section className="w-full max-w-lg space-y-5 rounded-xl border border-slate-200 bg-white p-8">
-    <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">Multi-CRM Orchestrator</p>
-    <h1 className="text-2xl font-semibold text-slate-900">Connect your Zoho organization</h1>
+  return <main className="flex min-h-screen items-center justify-center bg-[#F7F8F9] px-5 py-12"><section className="w-full max-w-lg space-y-4 rounded-[12px] border border-[#E5E7EB] bg-white p-7">
+    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4F46E5]">Multi-CRM Orchestrator</p>
+    <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#0D0E11]">Connect your Zoho organization</h1>
     {details ? <>
-      <p className="text-sm leading-6 text-slate-600"><strong>{details.agencyName}</strong> requests CRM access for <strong>{details.clientName}</strong>. Sign into the Zoho account authorized to represent this client. No agency app login is needed.</p>
-      <p className="text-sm leading-6 text-slate-600">Zoho will show the requested CRM permissions. Your organization will be verified and reviewed by the agency before the connection is activated.</p>
-      <label className="block text-sm text-slate-700">Zoho data center<select className="mt-2 w-full rounded-md border border-slate-300 p-2" value={region} onChange={event => setRegion(event.target.value)}>{regions.map(([name, url]) => <option key={url} value={url}>{name}</option>)}</select></label>
-      <button disabled={busy || error} onClick={() => void connect()} className="w-full rounded-md bg-blue-600 px-4 py-3 text-sm font-medium text-white disabled:opacity-50">{busy ? "Opening Zoho…" : "Continue to Zoho"}</button>
-    </> : <p role={error ? "alert" : "status"} className={`text-sm leading-6 ${error ? "text-red-700" : "text-slate-600"}`}>{message}</p>}
-    {details && error && <p role="alert" className="text-sm text-red-700">{message}</p>}
+      <p className="text-[13px] leading-relaxed text-[#4B5162]"><strong className="text-[#0D0E11]">{details.agencyName}</strong> requests CRM access for <strong className="text-[#0D0E11]">{details.clientName}</strong>. Sign into the Zoho account authorized to represent this client. No agency app login is needed.</p>
+      <p className="text-[13px] leading-relaxed text-[#4B5162]">Zoho will show the requested CRM permissions. Your organization will be verified and reviewed by the agency before the connection is activated.</p>
+      <label className="block space-y-1 text-[12px] font-medium text-[#4B5162]">Zoho data center<select className="w-full rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-2 text-[13px] text-[#0D0E11] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/15" value={region} onChange={event => setRegion(event.target.value)}>{regions.map(([name, url]) => <option key={url} value={url}>{name}</option>)}</select></label>
+      <button type="button" disabled={busy || error} onClick={() => void connect()} className="w-full rounded-[7px] bg-[#0D0E11] px-4 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] disabled:opacity-45 cursor-pointer">{busy ? "Opening Zoho…" : "Continue to Zoho"}</button>
+    </> : <p role={error ? "alert" : "status"} className={`text-[13px] leading-relaxed ${error ? "text-rose-700" : "text-[#606673]"}`}>{message}</p>}
+    {details && error && <p role="alert" className="text-[13px] text-rose-700">{message}</p>}
   </section></main>;
 }

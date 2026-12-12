@@ -182,7 +182,7 @@ export default function TimeAuditPage() {
       <PageHeader
         title="Time Audit"
         description="Track active work sessions, manage per-client hourly rates, and reconcile logged time."
-        icon={<Clock3 className="h-4 w-4 text-blue-600" />}
+        icon={<Clock3 className="h-4 w-4" />}
         clientBadge={activeClientAccount.id ? activeClientAccount.name : null}
         actions={
           <>
@@ -216,7 +216,7 @@ export default function TimeAuditPage() {
       {notice && <InlineAlert tone="success">{notice}</InlineAlert>}
 
       {/* Summary KPI Strip */}
-      <section className="grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
+      <section className="grid grid-cols-1 divide-y divide-[#E5E7EB] overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
         {[
           { label: "Client scope", value: scope },
           {
@@ -233,10 +233,10 @@ export default function TimeAuditPage() {
               : unavailable,
           },
         ].map((metric) => (
-          <div key={metric.label} className="p-4">
-            <p className="text-xs font-medium text-slate-500">{metric.label}</p>
+          <div key={metric.label} className="px-4 py-3.5">
+            <p className="text-[11.5px] font-medium text-[#606673]">{metric.label}</p>
             <p
-              className={`mt-1.5 text-xl font-semibold tracking-tight tabular-nums text-slate-900 ${
+              className={`mt-1 text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[#0D0E11] ${
                 metric.mono ? "font-mono" : ""
               }`}
             >
@@ -247,9 +247,9 @@ export default function TimeAuditPage() {
       </section>
 
       {/* Filters & Rate Settings Row */}
-      <div className="grid gap-5 xl:grid-cols-12">
-        <form onSubmit={saveRate} className="rounded-xl border border-slate-200 bg-white p-4 xl:col-span-5">
-          <h2 className="text-sm font-semibold text-slate-900">Hourly rate · {activeClientAccount.name}</h2>
+      <div className="grid gap-4 xl:grid-cols-12">
+        <form onSubmit={saveRate} className="rounded-[10px] border border-[#E5E7EB] bg-white p-4 xl:col-span-5">
+          <h2 className="text-[13px] font-semibold text-[#0D0E11]">Hourly rate · {activeClientAccount.name}</h2>
           <div className="mt-3 flex flex-wrap items-end gap-2.5">
             <label className="min-w-[120px] flex-1 space-y-1">
               <span className={UI.label}>Rate</span>
@@ -287,10 +287,10 @@ export default function TimeAuditPage() {
         </form>
 
         <section
-          className="rounded-xl border border-slate-200 bg-white p-4 xl:col-span-7"
+          className="rounded-[10px] border border-[#E5E7EB] bg-white p-4 xl:col-span-7"
           aria-label="Report filters"
         >
-          <h2 className="text-sm font-semibold text-slate-900">Report filters</h2>
+          <h2 className="text-[13px] font-semibold text-[#0D0E11]">Report filters</h2>
           <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <label className="space-y-1">
               <span className={UI.label}>Client view</span>
@@ -335,9 +335,9 @@ export default function TimeAuditPage() {
       </div>
 
       {/* Time per client table */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-3">
-          <h2 className="text-sm font-semibold text-slate-900">Time per client</h2>
+      <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+        <div className="border-b border-[#E5E7EB] bg-[#F7F8F9] px-4 py-2.5">
+          <h2 className="text-[13px] font-semibold text-[#0D0E11]">Time per client</h2>
         </div>
         {loading && !visibleReport ? (
           <div className="p-4"><TableSkeleton rows={3} columns={6} /></div>
@@ -380,10 +380,10 @@ export default function TimeAuditPage() {
       </section>
 
       {/* Time ledger table */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-3">
+      <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#F7F8F9] px-4 py-2.5">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-slate-900">Time ledger</h2>
+            <h2 className="text-[13px] font-semibold text-[#0D0E11]">Time ledger</h2>
             <StatusBadge dot={false} tone="neutral" label={`${visibleReport?.logCount ?? 0} logs`} />
           </div>
           <button

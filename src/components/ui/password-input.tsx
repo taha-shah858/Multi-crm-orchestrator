@@ -19,7 +19,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-xs font-medium text-slate-700 font-sans"
+            className="block text-[12px] font-medium text-[#4B5162] font-sans"
           >
             {label}
           </label>
@@ -31,8 +31,8 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             id={inputId}
             type={showPassword ? "text" : "password"}
             disabled={disabled}
-            className={`w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-blue-600 focus:ring-1 focus:ring-blue-600 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 font-sans ${
-              error ? "border-red-400 focus:border-red-500 focus:ring-red-500" : ""
+            className={`w-full rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-2 pr-10 text-[13px] text-[#0D0E11] placeholder:text-[#9CA3AF] outline-none transition-colors hover:border-[#B8BFC9] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 disabled:cursor-not-allowed disabled:bg-[#F7F8F9] disabled:text-[#6E7485] font-sans ${
+              error ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/15" : ""
             } ${className}`}
           />
           <button

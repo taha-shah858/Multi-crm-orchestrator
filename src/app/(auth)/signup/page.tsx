@@ -325,20 +325,20 @@ function SignupContent() {
     }
   };
 
-  const inputCls = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15";
-  const labelCls = "block text-xs font-medium text-slate-700 mb-1";
+  const inputCls = "w-full rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-2 text-[13px] text-[#0D0E11] placeholder:text-[#9CA3AF] transition-colors hover:border-[#B8BFC9] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/15";
+  const labelCls = "block text-[12px] font-medium text-[#4B5162] mb-1";
 
   return (
     <div className="w-full max-w-[460px] px-4 py-6">
-      <div className="w-full rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm space-y-4">
+      <div className="w-full space-y-4 rounded-[12px] border border-[#E5E7EB] bg-white p-6">
 
         {/* Brand header */}
-        <div className="text-center space-y-1.5">
-          <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1">
-            <BrandIcon size={16} />
-            <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-800">Multi-CRM Orchestrator</span>
+        <div className="space-y-1.5 text-center">
+          <div className="inline-flex items-center gap-2 rounded-[7px] border border-[#E5E7EB] bg-[#F7F8F9] px-2.5 py-1">
+            <BrandIcon size={15} />
+            <span className="text-[11px] font-semibold tracking-wide text-[#0D0E11]">Multi-CRM Orchestrator</span>
           </div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+          <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-[#0D0E11]">
             {isVerifiedSuccess
               ? "Account activated"
               : pendingVerification
@@ -399,9 +399,9 @@ function SignupContent() {
 
             <Link
               href={`/login?email=${encodeURIComponent(verificationEmail)}&role=ADMIN&verified=true`}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-3.5 text-sm font-bold tracking-wider uppercase text-white shadow-sm transition-colors cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-[7px] bg-[#0D0E11] hover:bg-[#23262F] px-4 py-2.5 text-[13px] font-medium text-white transition-colors cursor-pointer"
             >
-              <span>GO TO LOGIN & START WORKING</span>
+              <span>Go to sign in</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -473,9 +473,9 @@ function SignupContent() {
               <button
                 type="submit"
                 disabled={isLoading || otpDigits.join("").length !== 6}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+                className="flex w-full items-center justify-center gap-2 rounded-[7px] bg-[#0D0E11] hover:bg-[#23262F] px-4 py-2.5 text-[13px] font-medium text-white transition-colors disabled:opacity-45 cursor-pointer"
               >
-                <span>{isLoading ? "VERIFYING & PROVISIONING…" : "VERIFY & ACTIVATE WORKSPACE"}</span>
+                <span>{isLoading ? "Verifying…" : "Verify & activate workspace"}</span>
                 <CheckCircle2 className="h-4 w-4" />
               </button>
             </form>
@@ -536,7 +536,7 @@ function SignupContent() {
                     Agent accounts are invited by your company Administrator. Ask your Administrator for an invitation link to set up your account.
                   </p>
                 </div>
-                <Link href="/login?role=AGENT" className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition">
+                <Link href="/login?role=AGENT" className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] hover:bg-[#23262F] px-4 py-2 text-[12.5px] font-medium text-white transition-colors">
                   Go to sign in <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
@@ -588,9 +588,9 @@ function SignupContent() {
                     <button
                       type="submit"
                       disabled={isLoading}
-                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+                      className="flex w-full items-center justify-center gap-2 rounded-[7px] bg-[#0D0E11] hover:bg-[#23262F] px-4 py-2.5 text-[13px] font-medium text-white transition-colors disabled:opacity-45 cursor-pointer"
                     >
-                      <span>{isLoading ? "CREATING WORKSPACE…" : "CREATE WORKSPACE"}</span>
+                      <span>{isLoading ? "Creating workspace…" : "Create workspace"}</span>
                       <ArrowRight className="h-4 w-4" />
                     </button>
 
@@ -669,7 +669,7 @@ function SignupContent() {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
+                    className="flex w-full items-center justify-center gap-2 rounded-[7px] bg-[#0D0E11] hover:bg-[#23262F] px-4 py-2.5 text-[13px] font-medium text-white transition-colors disabled:opacity-45 cursor-pointer"
                   >
                     <span>{isLoading ? "Sending verification code…" : "Create account"}</span>
                     <ArrowRight className="h-4 w-4" />
@@ -697,9 +697,9 @@ function SignupContent() {
               </>
             )}
 
-            <p className="text-center text-xs text-slate-500">
+            <p className="text-center text-[12px] text-[#606673]">
               Already have an account?{" "}
-              <Link href="/login" className="font-medium text-blue-600 hover:text-blue-700 hover:underline">
+              <Link href="/login" className="font-medium text-[#4F46E5] hover:underline">
                 Sign in
               </Link>
             </p>

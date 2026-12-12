@@ -95,7 +95,7 @@ export default function CalendarBookingFields({
               href={selected.schedulingUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-block text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline"
+              className="inline-block text-xs font-medium text-[#4F46E5] hover:underline"
             >
               Open Calendly scheduling page
             </a>
@@ -111,7 +111,7 @@ export default function CalendarBookingFields({
             disabled={editing || !contactEmail}
             required={value.provider === "CALENDLY"}
             onChange={(event) => onChange({ sendInvite: event.target.checked })}
-            className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+            className="mt-0.5 rounded border-[#D1D5DB] text-[#4F46E5] focus:ring-[#4F46E5]"
           />
           <span>
             Send a calendar invitation

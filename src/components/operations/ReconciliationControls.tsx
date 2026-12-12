@@ -39,33 +39,33 @@ export function ReconciliationControls({
   children?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+    <div className="rounded-[10px] border border-[#E5E7EB] bg-white p-3.5">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="space-y-1 text-xs font-medium text-slate-600">
+        <label className="space-y-1 text-[12px] font-medium text-[#4B5162]">
           <span className="block">Closed from (UTC)</span>
           <input
             type="date"
             value={dates.from}
             max={dates.to || undefined}
             onChange={(event) => onChange({ ...dates, from: event.target.value })}
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs tabular-nums text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+            className="rounded-[6px] border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-[12.5px] tabular-nums text-[#0D0E11] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/15"
           />
         </label>
-        <label className="space-y-1 text-xs font-medium text-slate-600">
+        <label className="space-y-1 text-[12px] font-medium text-[#4B5162]">
           <span className="block">Closed through (UTC)</span>
           <input
             type="date"
             value={dates.to}
             min={dates.from || undefined}
             onChange={(event) => onChange({ ...dates, to: event.target.value })}
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs tabular-nums text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+            className="rounded-[6px] border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-[12.5px] tabular-nums text-[#0D0E11] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/15"
           />
         </label>
         {(dates.from || dates.to) && (
           <button
             type="button"
             onClick={() => onChange({ from: "", to: "" })}
-            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700 cursor-pointer"
+            className="rounded-[6px] px-2.5 py-1.5 text-[12px] font-medium text-[#4F46E5] transition-colors hover:bg-[#EEF2FF] cursor-pointer"
           >
             Reset dates
           </button>

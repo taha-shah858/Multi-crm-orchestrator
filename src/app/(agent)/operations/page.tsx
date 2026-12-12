@@ -377,43 +377,45 @@ export default function OperationsPage() {
     }
   };
 
-  const labelCls = "block text-xs font-semibold uppercase tracking-wider text-slate-700";
-  const inputCls = "w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs";
+  const labelCls = "block text-[12px] font-medium text-[#4B5162]";
+  const inputCls = "w-full rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-1.5 text-[13px] text-[#0D0E11] placeholder:text-[#9CA3AF] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/15";
 
   return (
-    <div className="space-y-6 font-sans text-slate-900">
+    <div className="mx-auto max-w-[1440px] space-y-5 font-sans text-[#0D0E11]">
       {/* Header */}
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <header className="flex flex-col gap-3 border-b border-[#E5E7EB] pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">
           <div className="flex items-center gap-2">
-            <WalletCards className="h-5 w-5 text-blue-600" />
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Agent Revenue & Commission</h1>
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#F3F4F6] text-[#4B5162]">
+              <WalletCards className="h-3.5 w-3.5" />
+            </span>
+            <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-[#0D0E11]">Sales Operations & Commissions</h1>
           </div>
-          <p className="mt-1 text-sm font-normal text-slate-600">
-            Personal sales tracker, commission realization, and ClickUp work-management layer.
+          <p className="mt-1 text-[13px] text-[#606673]">
+            Personal closed-deal tracker, commission reconciliation ledger, and ClickUp sync.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={exportCsv}
             disabled={!summary.recordCount || isLoading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-1.5 text-[13px] font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] disabled:opacity-45 cursor-pointer"
           >
-            <FileSpreadsheet className="h-3.5 w-3.5 text-blue-600" />
-            Export commissions CSV
+            <FileSpreadsheet className="h-3.5 w-3.5 text-[#606673]" />
+            Export CSV
           </button>
           <a
             href="/time-audit"
-            className="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-1.5 text-[13px] font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9]"
           >
-            <Clock3 className="mr-1.5 inline h-4 w-4 text-slate-500" />
+            <Clock3 className="h-3.5 w-3.5 text-[#606673]" />
             Time Audit
           </a>
           <button
             onClick={openDeal}
-            className="rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] hover:bg-[#23262F] px-3 py-1.5 text-[13px] font-medium text-white transition-colors cursor-pointer"
           >
-            <Plus className="mr-1.5 inline h-4 w-4" />
+            <Plus className="h-3.5 w-3.5" />
             Add closed deal
           </button>
         </div>

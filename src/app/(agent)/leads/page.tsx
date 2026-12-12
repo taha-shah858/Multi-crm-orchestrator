@@ -645,47 +645,44 @@ export default function LeadsPage() {
       {!selectedLead ? (
         <div className="space-y-6">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-3">
-                <Users className="w-5 h-5 text-blue-600" />
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                  Unified Lead Directory
-                </h1>
-                <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200">
-                  Agency Sales Pipeline • HubSpot CRM
-                </span>
-              </div>
+          <div className="flex flex-col gap-3 border-b border-[#E5E7EB] pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#F3F4F6] text-[#4B5162]">
+                <Users className="h-3.5 w-3.5" />
+              </span>
+              <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-[#0D0E11]">
+                Unified Lead Directory
+              </h1>
+              <span className="rounded-md bg-[#F3F4F6] px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[#606673]">
+                {filteredLeads.length}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-[#F7F8F9] px-2 py-0.5 text-[11px] font-medium text-[#4B5162]">
+                <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                HubSpot Agency CRM
+              </span>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Manual Agency CRM sync */}
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={handleManualAgencySync}
                 disabled={isImporting}
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm shadow-xs transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-1.5 text-[13px] font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] disabled:opacity-45 cursor-pointer"
                 title="Manually sync contacts from the Agency HubSpot CRM"
               >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${
-                    isImporting ? "animate-spin text-white" : "text-white"
-                  }`}
-                />
-                <span>
-                  {isImporting ? "Syncing Agency CRM..." : "Sync Agency Pipeline (HubSpot)"}
-                </span>
+                <RefreshCw className={`h-3.5 w-3.5 text-[#606673] ${isImporting ? "animate-spin" : ""}`} />
+                <span>{isImporting ? "Syncing…" : "Sync HubSpot"}</span>
               </button>
 
-              <button className="px-4 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium text-sm shadow-xs transition-colors flex items-center gap-2 cursor-pointer">
-                <Download className="w-3.5 h-3.5 text-slate-500" />
-                Export CSV
+              <button className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-1.5 text-[13px] font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] cursor-pointer">
+                <Download className="h-3.5 w-3.5 text-[#606673]" />
+                Export
               </button>
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm shadow-xs transition-colors flex items-center gap-2 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
-                Add Detailed Lead
+                <Plus className="h-3.5 w-3.5" />
+                New lead
               </button>
             </div>
           </div>
@@ -712,74 +709,53 @@ export default function LeadsPage() {
             </div>
           )}
 
-          {/* SLIDER / DIVERSE SETTINGS & CUSTOMIZATION TOOLBAR */}
-          <MultiCrmCard className="p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-2">
-                <Settings2 className="w-4 h-4 text-blue-600" /> Lead
-                Customization & Control Hub
-              </span>
+          {/* Compact Attio-style Inline Filter Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5">
+            <div className="relative min-w-[220px] flex-1 max-w-sm">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#868C98]" />
+              <input
+                type="text"
+                placeholder="Search leads, companies, emails…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-[6px] border border-[#D1D5DB] bg-white pl-8 pr-3 py-1.5 text-[12.5px] text-[#0D0E11] placeholder:text-[#9CA3AF] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/15"
+              />
             </div>
 
-            {/* Horizontal Scrollable Slider Bar */}
-            <div className="overflow-x-auto pb-2 scrollbar-thin">
-              <div className="flex items-center gap-4 min-w-max">
-                {/* Search Box */}
-                <div className="relative w-64">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search leads, companies..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs"
-                  />
-                </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex items-center rounded-lg border border-[#E5E7EB] bg-white p-0.5">
+                {["All", "HubSpot"].map((crm) => (
+                  <button
+                    key={crm}
+                    onClick={() => setSelectedCrm(crm)}
+                    className={`rounded-[6px] px-2.5 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
+                      selectedCrm === crm
+                        ? "bg-[#ECEEF2] text-[#0D0E11]"
+                        : "text-[#606673] hover:text-[#0D0E11]"
+                    }`}
+                  >
+                    {crm}
+                  </button>
+                ))}
+              </div>
 
-                {/* CRM Filter Selector */}
-                <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-lg border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-500 px-2 flex items-center gap-1 uppercase tracking-wider">
-                    <Database className="w-3.5 h-3.5 text-blue-600" /> Source:
-                  </span>
-                  {["All", "HubSpot"].map(
-                    (crm) => (
-                      <button
-                        key={crm}
-                        onClick={() => setSelectedCrm(crm)}
-                        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                          selectedCrm === crm
-                            ? "bg-blue-600 text-white shadow-2xs font-semibold"
-                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                        }`}
-                      >
-                        {crm}
-                      </button>
-                    )
-                  )}
-                </div>
-
-                {/* Score Slider Control */}
-                <div className="flex items-center gap-3 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-500 flex items-center gap-1 uppercase tracking-wider">
-                    <Sparkles className="w-3.5 h-3.5 text-blue-600" /> Min
-                    Score:
-                  </span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="90"
-                    step="10"
-                    value={scoreFilter}
-                    onChange={(e) => setScoreFilter(Number(e.target.value))}
-                    className="w-24 accent-blue-600 cursor-pointer"
-                  />
-                  <span className="text-xs font-bold text-blue-600 w-6">
-                    {scoreFilter}+
-                  </span>
-                </div>
+              <div className="flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1">
+                <span className="text-[11.5px] font-medium text-[#606673]">Min score</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="90"
+                  step="10"
+                  value={scoreFilter}
+                  onChange={(e) => setScoreFilter(Number(e.target.value))}
+                  className="w-20 accent-[#4F46E5] cursor-pointer"
+                />
+                <span className="w-6 text-right font-mono text-[11.5px] font-semibold tabular-nums text-[#0D0E11]">
+                  {scoreFilter}+
+                </span>
               </div>
             </div>
-          </MultiCrmCard>
+          </div>
 
           {/* Directory Content Table */}
           <MultiCrmCard className="p-0 overflow-hidden">

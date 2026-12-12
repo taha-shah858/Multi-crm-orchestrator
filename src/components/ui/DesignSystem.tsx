@@ -1,47 +1,55 @@
 import React from "react";
-import { AlertCircle, CheckCircle2, Info, AlertTriangle } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info, AlertTriangle, X } from "lucide-react";
 
-/** Shared design-system class tokens for consistent interactive controls across all modules. */
+/** Flagship Swiss-minimalist control tokens (Attio / Linear light discipline). */
 export const UI = {
+  /** Near-black crisp primary CTA — unmistakably crafted, never loud neon blue. */
   btnPrimary:
-    "inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 active:translate-y-px text-white font-medium text-xs sm:text-sm px-3.5 py-2 transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
+    "inline-flex items-center justify-center gap-1.5 rounded-[7px] bg-[#0D0E11] hover:bg-[#23262F] active:translate-y-px text-white font-medium text-[13px] px-3 py-1.5 transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
+  /** Brand Indigo accent CTA for AI / highlight actions. */
+  btnAccent:
+    "inline-flex items-center justify-center gap-1.5 rounded-[7px] bg-[#4F46E5] hover:bg-[#4338CA] active:translate-y-px text-white font-medium text-[13px] px-3 py-1.5 transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
+  /** Crisp hairline secondary button. */
   btnSecondary:
-    "inline-flex items-center justify-center gap-1.5 rounded-lg bg-white hover:bg-slate-50 active:translate-y-px text-slate-700 hover:text-slate-900 border border-slate-300 font-medium text-xs sm:text-sm px-3.5 py-2 transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
+    "inline-flex items-center justify-center gap-1.5 rounded-[7px] bg-white hover:bg-[#F7F8F9] active:translate-y-px text-[#1F2329] border border-[#D1D5DB] hover:border-[#B8BFC9] font-medium text-[13px] px-3 py-1.5 transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
+  /** Quiet ghost button for inline table & toolbar actions. */
   btnGhost:
-    "inline-flex items-center justify-center gap-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium text-xs sm:text-sm px-2.5 py-1.5 transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
+    "inline-flex items-center justify-center gap-1.5 rounded-[6px] text-[#4B5162] hover:text-[#0D0E11] hover:bg-[#F2F4F7] font-medium text-[12.5px] px-2.5 py-1.5 transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
+  /** Restrained danger action. */
   btnDanger:
-    "inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-medium text-xs sm:text-sm px-3.5 py-2 transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
+    "inline-flex items-center justify-center gap-1.5 rounded-[7px] bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 font-medium text-[13px] px-3 py-1.5 transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
   input:
-    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors duration-150 hover:border-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15 disabled:bg-slate-50 disabled:text-slate-500",
+    "w-full rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-1.5 text-[13px] text-[#0D0E11] placeholder:text-[#9CA3AF] transition-colors duration-150 hover:border-[#B8BFC9] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/15 disabled:bg-[#F7F8F9] disabled:text-[#6E7485]",
   inputCompact:
-    "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 transition-colors duration-150 hover:border-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15 disabled:bg-slate-50 disabled:text-slate-500",
-  label: "block text-xs font-medium text-slate-700",
-  sectionTitle: "text-sm font-semibold text-slate-900 tracking-tight",
-  pageContainer: "mx-auto max-w-[1440px] space-y-5 text-slate-900 font-sans",
+    "w-full rounded-[6px] border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-[12.5px] text-[#0D0E11] placeholder:text-[#9CA3AF] transition-colors duration-150 hover:border-[#B8BFC9] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/15 disabled:bg-[#F7F8F9] disabled:text-[#6E7485]",
+  label: "block text-[12px] font-medium text-[#4B5162]",
+  sectionTitle: "text-[13px] font-semibold text-[#0D0E11] tracking-[-0.01em]",
+  pageContainer: "mx-auto max-w-[1440px] space-y-5 text-[#0D0E11] font-sans",
+  flushPage: "flex min-h-full flex-col bg-white text-[#0D0E11] font-sans",
 } as const;
 
 export type SemanticTone = "success" | "warning" | "danger" | "info" | "neutral";
 
 const TONE_BADGE_STYLES: Record<SemanticTone, { badge: string; dot: string }> = {
   success: {
-    badge: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+    badge: "bg-emerald-50/90 text-emerald-700 border-emerald-200/70",
     dot: "bg-emerald-500",
   },
   warning: {
-    badge: "bg-amber-50 text-amber-800 border-amber-200/80",
+    badge: "bg-amber-50/90 text-amber-800 border-amber-200/70",
     dot: "bg-amber-500",
   },
   danger: {
-    badge: "bg-rose-50 text-rose-700 border-rose-200/80",
+    badge: "bg-rose-50/90 text-rose-700 border-rose-200/70",
     dot: "bg-rose-500",
   },
   info: {
-    badge: "bg-blue-50 text-blue-700 border-blue-200/80",
-    dot: "bg-blue-500",
+    badge: "bg-[#EEF2FF] text-[#3730A3] border-[#C7D2FE]/70",
+    dot: "bg-[#4F46E5]",
   },
   neutral: {
-    badge: "bg-slate-100 text-slate-700 border-slate-200/80",
-    dot: "bg-slate-400",
+    badge: "bg-[#F3F4F6] text-[#4B5162] border-[#E5E7EB]",
+    dot: "bg-[#9CA3AF]",
   },
 };
 
@@ -67,7 +75,6 @@ export function StatusBadge({
   );
 }
 
-/** Semantic lead temperature badge (replaces raw emoji indicators). */
 export function TemperatureBadge({
   temperature,
   score,
@@ -83,46 +90,62 @@ export function TemperatureBadge({
   return (
     <StatusBadge
       tone={tone}
-      label={score != null ? `${label} · ${score}/100` : label}
+      label={score != null ? `${label} · ${score}` : label}
     />
   );
 }
 
-/** Standard utilitarian page header without decorative eyebrows or kickers. */
+/** Keyboard shortcut keycap badge. */
+export function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-[#D1D5DB] bg-white px-1 font-mono text-[10px] font-medium text-[#606673]">
+      {children}
+    </kbd>
+  );
+}
+
+/** Attio / Linear-style compact workspace view header with crisp hairline bottom rule. */
 export function PageHeader({
   title,
   description,
   icon,
   clientBadge,
+  count,
   actions,
 }: {
   title: string;
   description?: string;
   icon?: React.ReactNode;
   clientBadge?: string | null;
+  count?: number | string;
   actions?: React.ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+    <header className="flex flex-col gap-3 border-b border-[#E5E7EB] pb-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {icon && (
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700 border border-slate-200/80">
+            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#F3F4F6] text-[#4B5162]">
               {icon}
             </span>
           )}
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+          <h1 className="text-[19px] font-semibold tracking-[-0.025em] text-[#0D0E11] sm:text-[21px]">
             {title}
           </h1>
+          {count !== undefined && (
+            <span className="rounded-md bg-[#F3F4F6] px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[#606673]">
+              {count}
+            </span>
+          )}
           {clientBadge && (
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-blue-200/80 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
-              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-[#F7F8F9] px-2 py-0.5 text-[11.5px] font-medium text-[#4B5162]">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#4F46E5]" />
               {clientBadge}
             </span>
           )}
         </div>
         {description && (
-          <p className="max-w-2xl text-sm text-slate-500">{description}</p>
+          <p className="max-w-2xl text-[13px] text-[#606673]">{description}</p>
         )}
       </div>
       {actions && (
@@ -132,7 +155,107 @@ export function PageHeader({
   );
 }
 
-/** Unified high-contrast inline feedback banner. */
+/** Linear-style segmented control bar for tabs & view switches. */
+export function SegmentedControl<T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (next: T) => void;
+  options: Array<{ value: T; label: string; count?: number }>;
+}) {
+  return (
+    <div
+      role="tablist"
+      className="inline-flex items-center rounded-lg border border-[#E5E7EB] bg-[#F7F8F9] p-0.5"
+    >
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(option.value)}
+            className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[12px] font-medium transition-all duration-150 cursor-pointer ${
+              active
+                ? "bg-white text-[#0D0E11] shadow-[0_1px_2px_rgba(13,14,17,0.06)] ring-1 ring-[#E5E7EB]"
+                : "text-[#606673] hover:text-[#0D0E11]"
+            }`}
+          >
+            <span>{option.label}</span>
+            {option.count !== undefined && (
+              <span
+                className={`font-mono text-[10.5px] tabular-nums ${
+                  active ? "text-[#4F46E5]" : "text-[#9CA3AF]"
+                }`}
+              >
+                {option.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Attio-style right-side slide-over inspector drawer. */
+export function SlideOverDrawer({
+  open,
+  onClose,
+  title,
+  subtitle,
+  headerActions,
+  widthClass = "max-w-xl",
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  headerActions?: React.ReactNode;
+  widthClass?: string;
+  children: React.ReactNode;
+}) {
+  if (!open) return null;
+  return (
+    <div className="dashboard-overlay flex justify-end" onClick={onClose}>
+      <aside
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        className={`animate-drawer-in flex h-dvh w-full ${widthClass} flex-col border-l border-[#E5E7EB] bg-white shadow-2xl`}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-[#E5E7EB] px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="truncate text-[15px] font-semibold tracking-[-0.015em] text-[#0D0E11]">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="mt-0.5 truncate text-[12px] text-[#606673]">{subtitle}</p>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {headerActions}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close panel"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#606673] transition-colors hover:bg-[#F2F4F7] hover:text-[#0D0E11] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+      </aside>
+    </div>
+  );
+}
+
 export function InlineAlert({
   tone,
   children,
@@ -143,10 +266,10 @@ export function InlineAlert({
   className?: string;
 }) {
   const styles = {
-    success: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    error: "border-rose-200 bg-rose-50 text-rose-800",
-    warning: "border-amber-200 bg-amber-50 text-amber-900",
-    info: "border-blue-200 bg-blue-50 text-blue-800",
+    success: "border-emerald-200/80 bg-emerald-50/80 text-emerald-900",
+    error: "border-rose-200/80 bg-rose-50/80 text-rose-900",
+    warning: "border-amber-200/80 bg-amber-50/80 text-amber-900",
+    info: "border-[#C7D2FE]/80 bg-[#EEF2FF]/70 text-[#312E81]",
   };
   const Icon =
     tone === "success"
@@ -160,7 +283,7 @@ export function InlineAlert({
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm ${styles[tone]} ${className}`}
+      className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-[12.5px] leading-relaxed ${styles[tone]} ${className}`}
     >
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <div className="min-w-0 flex-1">{children}</div>
@@ -168,7 +291,6 @@ export function InlineAlert({
   );
 }
 
-/** Composed empty state with icon, guidance, and optional CTA. */
 export function EmptyState({
   icon,
   title,
@@ -184,27 +306,26 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/50 text-center ${
+      className={`flex flex-col items-center justify-center rounded-[10px] border border-dashed border-[#D1D5DB] bg-[#F9FAFB]/70 text-center ${
         compact ? "px-4 py-8" : "px-6 py-12"
       }`}
     >
       {icon && (
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500">
+        <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#606673]">
           {icon}
         </div>
       )}
-      <p className="text-sm font-semibold text-slate-900">{title}</p>
+      <p className="text-[13.5px] font-semibold text-[#0D0E11]">{title}</p>
       {description && (
-        <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
+        <p className="mt-1 max-w-sm text-[12.5px] leading-relaxed text-[#606673]">
           {description}
         </p>
       )}
-      {action && <div className="mt-4">{action}</div>}
+      {action && <div className="mt-3.5">{action}</div>}
     </div>
   );
 }
 
-/** High-density skeleton table rows for loading states. */
 export function TableSkeleton({
   rows = 5,
   columns = 5,
@@ -213,25 +334,25 @@ export function TableSkeleton({
   columns?: number;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <div className="border-b border-slate-200 bg-slate-50 px-4 py-3">
+    <div className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+      <div className="border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5">
         <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {Array.from({ length: columns }).map((_, index) => (
-            <div key={index} className="h-3 w-20 animate-pulse rounded bg-slate-200" />
+            <div key={index} className="h-3 w-16 animate-pulse rounded bg-[#E5E7EB]" />
           ))}
         </div>
       </div>
-      <div className="divide-y divide-slate-100">
+      <div className="divide-y divide-[#F1F3F5]">
         {Array.from({ length: rows }).map((_, rowIndex) => (
           <div
             key={rowIndex}
-            className="grid items-center gap-4 px-4 py-3.5"
+            className="grid items-center gap-4 px-4 py-3"
             style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
           >
             {Array.from({ length: columns }).map((_, colIndex) => (
               <div
                 key={colIndex}
-                className={`h-3.5 animate-pulse rounded bg-slate-100 ${
+                className={`h-3 animate-pulse rounded bg-[#F1F3F5] ${
                   colIndex === 0 ? "w-4/5" : "w-3/5"
                 }`}
               />

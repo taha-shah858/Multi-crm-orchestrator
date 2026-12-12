@@ -102,11 +102,11 @@ export default function ActiveTimeTracker() {
 
   if (!isClientAccountReady || user?.role !== "AGENT" || !activeClientAccount.id) return null;
   const labels = { STARTING: "Starting", RUNNING: "Active", PAUSED: "Paused", IDLE: "Idle", HIDDEN: "Paused", OFFLINE: "Offline", ERROR: "Time unsaved" };
-  return <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-700" title={state.message ?? `Tracks active work for ${activeClientAccount.name}. Pauses after two minutes of inactivity or when this tab loses focus.`}>
-    <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${state.status === "RUNNING" ? "bg-emerald-500" : state.status === "ERROR" ? "bg-rose-500" : "bg-amber-400"}`} />
-    <Clock3 className="hidden h-3.5 w-3.5 text-slate-500 sm:inline" aria-hidden="true" />
-    <span className="whitespace-nowrap text-xs font-medium tabular-nums text-slate-800" role="status">{labels[state.status]} · <span className="font-mono font-semibold">{formatTrackedTime(state.seconds)}</span></span>
-    <span className="hidden whitespace-nowrap border-l border-slate-200 pl-2 text-[11px] tabular-nums text-slate-500 md:inline" title="Current work session; Stop saves it and starts a new session. Client totals are preserved.">Session {formatTrackedTime(state.sessionSeconds ?? 0)}</span>
+  return <div className="flex items-center gap-2 rounded-[7px] border border-[#E5E7EB] bg-[#F7F8F9] px-2.5 py-1 text-[#0D0E11]" title={state.message ?? `Tracks active work for ${activeClientAccount.name}. Pauses after two minutes of inactivity or when this tab loses focus.`}>
+    <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${state.status === "RUNNING" ? "bg-emerald-500" : state.status === "ERROR" ? "bg-rose-500" : "bg-amber-400"}`} />
+    <Clock3 className="hidden h-3.5 w-3.5 text-[#6E7485] sm:inline" aria-hidden="true" />
+    <span className="whitespace-nowrap text-[11.5px] font-medium tabular-nums text-[#0D0E11]" role="status">{labels[state.status]} · <span className="font-mono font-semibold">{formatTrackedTime(state.seconds)}</span></span>
+    <span className="hidden whitespace-nowrap border-l border-[#E5E7EB] pl-2 text-[11px] tabular-nums text-[#6E7485] md:inline" title="Current work session; Stop saves it and starts a new session. Client totals are preserved.">Session {formatTrackedTime(state.sessionSeconds ?? 0)}</span>
     <button type="button" aria-label={paused ? "Resume automatic time tracking" : "Pause automatic time tracking"} onClick={() => {
       const next = !pausedPreference.current;
       pausedPreference.current = next; setPaused(next);

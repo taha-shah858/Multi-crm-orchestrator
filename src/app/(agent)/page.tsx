@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Activity,
   ArrowUpRight,
   Calendar,
   CheckCircle2,
@@ -67,7 +66,9 @@ export default function HomeDashboard() {
     getCachedApiValue<Dashboard>(cacheScope, "/api/agent-dashboard"),
   );
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(() => !getCachedApiValue<Dashboard>(cacheScope, "/api/agent-dashboard"));
+  const [loading, setLoading] = useState(
+    () => !getCachedApiValue<Dashboard>(cacheScope, "/api/agent-dashboard"),
+  );
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -94,24 +95,23 @@ export default function HomeDashboard() {
   }, [refreshKey, cacheScope]);
 
   const metrics = [
-    { title: "Unified agency leads", value: data?.metrics.agencyLeads, icon: Users, href: "/leads" },
-    { title: "Calls today", value: data?.metrics.callsToday, icon: PhoneCall, href: "/timeline" },
-    { title: "Lead analyses", value: data?.metrics.analyses, icon: Sparkles, href: "/copilot" },
-    { title: "Closed deals", value: data?.metrics.closedDeals, icon: CheckCircle2, href: "/operations" },
+    { title: "Agency leads", value: data?.metrics.agencyLeads, icon: Users, href: "/leads", caption: "HubSpot directory" },
+    { title: "Calls today", value: data?.metrics.callsToday, icon: PhoneCall, href: "/timeline", caption: "Outbound logged" },
+    { title: "Lead analyses", value: data?.metrics.analyses, icon: Sparkles, href: "/copilot", caption: "Saved scorecards" },
+    { title: "Closed deals", value: data?.metrics.closedDeals, icon: CheckCircle2, href: "/operations", caption: "Attributed wins" },
   ];
 
   return (
     <div className={UI.pageContainer}>
       <PageHeader
-        title="Operations Hub"
-        description={user ? `Welcome back, ${user.name}.` : "Your multi-CRM operational overview."}
-        icon={<Activity className="h-4 w-4 text-blue-600" />}
+        title={user ? `Welcome back, ${user.name.split(" ")[0]}` : "Operations Hub"}
+        description="Unified status across your agency lead directory, client CRM connections, schedule, and recent activity."
         clientBadge={activeClientAccount.id ? activeClientAccount.name : null}
         actions={
           <>
             <Link className={UI.btnSecondary} href="/integrations">
               Integrations
-              <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#868C98]" />
             </Link>
             <button
               type="button"
@@ -139,16 +139,16 @@ export default function HomeDashboard() {
       {data?.clients.length === 0 && (
         <InlineAlert tone="warning">
           <p className="font-semibold">Waiting for client assignment</p>
-          <p className="mt-0.5 text-xs">
-            Your account is active. An administrator needs to assign a client account before you can work with agency leads and client records.
+          <p className="mt-0.5 text-[12px]">
+            Your account is active. Ask an administrator to assign a client workspace before working with leads and records.
           </p>
         </InlineAlert>
       )}
 
-      {/* High-density KPI Strip (single divided container instead of 4 floating heavy cards) */}
+      {/* Swiss Hairline Metric Rail */}
       <section
         aria-label="Saved workspace metrics"
-        className="grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0"
+        className="grid grid-cols-2 divide-y divide-[#E5E7EB] overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0"
       >
         {metrics.map((metric) => {
           const Icon = metric.icon;
@@ -156,64 +156,64 @@ export default function HomeDashboard() {
             <Link
               key={metric.title}
               href={metric.href}
-              className="group flex flex-col justify-between p-4 transition-colors hover:bg-slate-50/80"
+              className="group flex flex-col justify-between px-4 py-3.5 transition-colors hover:bg-[#F9FAFB]"
             >
-              <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500">
-                <span className="truncate">{metric.title}</span>
-                <Icon className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-blue-600" />
+              <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-[#606673]">
+                <span>{metric.title}</span>
+                <Icon className="h-3.5 w-3.5 text-[#9CA3AF] transition-colors group-hover:text-[#4F46E5]" />
               </div>
-              <div className="mt-2.5 flex items-baseline justify-between gap-2">
+              <div className="mt-2 flex items-baseline justify-between gap-2">
                 {loading && metric.value === undefined ? (
-                  <div className="h-7 w-14 animate-pulse rounded bg-slate-100" />
+                  <div className="h-7 w-12 animate-pulse rounded bg-[#F1F3F5]" />
                 ) : (
-                  <p className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900">
+                  <p className="text-[24px] font-semibold tracking-[-0.03em] tabular-nums text-[#0D0E11]">
                     {metric.value?.toLocaleString() ?? "—"}
                   </p>
                 )}
-                <ArrowUpRight className="h-3.5 w-3.5 text-slate-300 transition-colors group-hover:text-blue-600" />
+                <span className="text-[11px] text-[#868C98]">{metric.caption}</span>
               </div>
             </Link>
           );
         })}
       </section>
 
-      {/* Main 2-column operational panels */}
+      {/* Two-Column Operational Feeds */}
       <div className="grid gap-5 xl:grid-cols-2">
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-3">
+        <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+          <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5">
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-slate-500" />
-              <h2 className="text-sm font-semibold text-slate-900">CRM connections</h2>
+              <Layers className="h-3.5 w-3.5 text-[#606673]" />
+              <h2 className="text-[13px] font-semibold text-[#0D0E11]">CRM connections</h2>
             </div>
-            <Link className="text-xs font-medium text-blue-600 hover:text-blue-700" href="/integrations">
+            <Link className="text-[12px] font-medium text-[#4F46E5] hover:text-[#4338CA]" href="/integrations">
               Manage
             </Link>
           </div>
-          <div className="border-b border-slate-100 bg-white px-4 py-2 text-xs text-slate-500">
-            HubSpot: agency · Zoho: assigned clients · ClickUp: your account
+          <div className="border-b border-[#F1F3F5] px-4 py-2 text-[11.5px] text-[#6E7485]">
+            HubSpot (agency) · Zoho (assigned clients) · ClickUp (personal tracker)
           </div>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#F1F3F5]">
             {loading && !data ? (
-              <div className="space-y-3 p-4">
+              <div className="space-y-2.5 p-4">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-10 animate-pulse rounded-lg bg-slate-100" />
+                  <div key={i} className="h-9 animate-pulse rounded-md bg-[#F1F3F5]" />
                 ))}
               </div>
             ) : data?.connections.length ? (
               data.connections.map((connection) => (
                 <div
                   key={connection.id}
-                  className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-slate-50/70"
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-[#F9FAFB]"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium text-slate-900">{connection.provider}</p>
-                      <span className="text-xs text-slate-500">
+                      <p className="text-[13px] font-medium text-[#0D0E11]">{connection.provider}</p>
+                      <span className="text-[12px] text-[#6E7485]">
                         {connection.clientAccount?.name ??
                           (connection.ownershipType === "COMPANY" ? "Agency" : "Your account")}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs tabular-nums text-slate-500">
+                    <p className="mt-0.5 text-[11.5px] tabular-nums text-[#868C98]">
                       {connection.lastSyncAt
                         ? `Last sync ${formatDate(connection.lastSyncAt)}`
                         : "No completed sync recorded"}
@@ -229,8 +229,8 @@ export default function HomeDashboard() {
               <div className="p-4">
                 <EmptyState
                   compact
-                  title="No CRM connections available"
-                  description="Connect your personal ClickUp account or ask an administrator to link HubSpot and Zoho."
+                  title="No CRM connections yet"
+                  description="Link HubSpot, Zoho, or ClickUp from the Integrations Hub."
                   action={
                     <Link href="/integrations" className={UI.btnSecondary}>
                       Open Integrations
@@ -242,18 +242,18 @@ export default function HomeDashboard() {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-3">
+        <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+          <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5">
             <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-slate-500" />
-              <h2 className="text-sm font-semibold text-slate-900">Upcoming meetings</h2>
+              <Calendar className="h-3.5 w-3.5 text-[#606673]" />
+              <h2 className="text-[13px] font-semibold text-[#0D0E11]">Upcoming schedule</h2>
             </div>
-            <Link className="text-xs font-medium text-blue-600 hover:text-blue-700" href="/calendar">
-              Calendar Planner
+            <Link className="text-[12px] font-medium text-[#4F46E5] hover:text-[#4338CA]" href="/calendar">
+              Open Calendar
             </Link>
           </div>
           {data?.calendars.length ? (
-            <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-2">
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-[#F1F3F5] px-4 py-2">
               {data.calendars.map((calendar) => (
                 <StatusBadge
                   key={calendar.id}
@@ -263,22 +263,22 @@ export default function HomeDashboard() {
               ))}
             </div>
           ) : null}
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#F1F3F5]">
             {loading && !data ? (
-              <div className="space-y-3 p-4">
+              <div className="space-y-2.5 p-4">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-10 animate-pulse rounded-lg bg-slate-100" />
+                  <div key={i} className="h-9 animate-pulse rounded-md bg-[#F1F3F5]" />
                 ))}
               </div>
             ) : data?.appointments.length ? (
               data.appointments.map((appointment) => (
                 <div
                   key={appointment.id}
-                  className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-slate-50/70"
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-[#F9FAFB]"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-900">{appointment.title}</p>
-                    <p className="mt-0.5 truncate text-xs tabular-nums text-slate-500">
+                    <p className="truncate text-[13px] font-medium text-[#0D0E11]">{appointment.title}</p>
+                    <p className="mt-0.5 truncate text-[11.5px] tabular-nums text-[#868C98]">
                       {formatDate(appointment.startTime)} · {appointment.clientAccount.name} · {appointment.provider}
                     </p>
                   </div>
@@ -292,8 +292,8 @@ export default function HomeDashboard() {
               <div className="p-4">
                 <EmptyState
                   compact
-                  title="No upcoming saved meetings"
-                  description="Schedule client-linked appointments in Calendar Planner."
+                  title="No upcoming meetings"
+                  description="Book client-linked appointments in Calendar Planner."
                   action={
                     <Link href="/calendar" className={UI.btnSecondary}>
                       Schedule meeting
@@ -306,46 +306,46 @@ export default function HomeDashboard() {
         </section>
       </div>
 
-      {/* Recent Interactions Table */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-3">
-          <h2 className="text-sm font-semibold text-slate-900">Recent interactions</h2>
-          <Link className="text-xs font-medium text-blue-600 hover:text-blue-700" href="/timeline">
-            Open timeline
+      {/* Dense Recent Activity Table */}
+      <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5">
+          <h2 className="text-[13px] font-semibold text-[#0D0E11]">Recent activity</h2>
+          <Link className="text-[12px] font-medium text-[#4F46E5] hover:text-[#4338CA]" href="/timeline">
+            View full timeline
           </Link>
         </div>
         {loading && !data ? (
-          <div className="space-y-2.5 p-4">
+          <div className="space-y-2 p-4">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-9 animate-pulse rounded-lg bg-slate-100" />
+              <div key={i} className="h-8 animate-pulse rounded bg-[#F1F3F5]" />
             ))}
           </div>
         ) : data?.interactions.length ? (
-          <div className="overflow-x-auto">
+          <div className="crm-table-flush">
             <table className="crm-table">
               <thead>
                 <tr>
                   <th>Activity</th>
                   <th>Client</th>
-                  <th>Type</th>
+                  <th>Channel</th>
                   <th>Source</th>
-                  <th className="text-right">Occurred</th>
+                  <th className="text-right">Timestamp</th>
                 </tr>
               </thead>
               <tbody>
                 {data.interactions.map((interaction) => (
                   <tr key={interaction.id}>
-                    <td className="font-medium text-slate-900">
+                    <td className="font-medium text-[#0D0E11]">
                       {interaction.subject || (
                         <span className="capitalize">{formatLabel(interaction.type)}</span>
                       )}
                     </td>
-                    <td className="text-slate-600">{interaction.clientAccount.name}</td>
+                    <td className="text-[#4B5162]">{interaction.clientAccount.name}</td>
                     <td>
-                      <StatusBadge dot={false} tone="info" label={interaction.type} />
+                      <StatusBadge dot={false} tone="neutral" label={interaction.type} />
                     </td>
-                    <td className="text-slate-600">{interaction.source}</td>
-                    <td className="text-right text-xs tabular-nums text-slate-500">
+                    <td className="text-[#606673]">{interaction.source}</td>
+                    <td className="text-right font-mono text-[11.5px] tabular-nums text-[#6E7485]">
                       <time>{formatDate(interaction.occurredAt)}</time>
                     </td>
                   </tr>
@@ -357,8 +357,8 @@ export default function HomeDashboard() {
           <div className="p-4">
             <EmptyState
               compact
-              title="No saved interactions yet"
-              description="Log an interaction in the timeline or place a call using the Smart Dialer."
+              title="No recent activity"
+              description="Log an interaction in Timeline or place an outbound call from Smart Dialer."
               action={
                 <Link href="/timeline" className={UI.btnSecondary}>
                   Open Timeline
@@ -368,15 +368,6 @@ export default function HomeDashboard() {
           </div>
         )}
       </section>
-
-      {/* Quick workspace shortcuts */}
-      <nav className="flex flex-wrap gap-2" aria-label="Workspace shortcuts">
-        <Link className={UI.btnSecondary} href="/leads">Unified Lead Directory</Link>
-        <Link className={UI.btnSecondary} href="/dialer">Smart Dialer</Link>
-        <Link className={UI.btnSecondary} href="/time-audit">Time Audit</Link>
-        <Link className={UI.btnSecondary} href="/operations">Sales Operations</Link>
-        <Link className={UI.btnSecondary} href="/documents">Documents</Link>
-      </nav>
     </div>
   );
 }

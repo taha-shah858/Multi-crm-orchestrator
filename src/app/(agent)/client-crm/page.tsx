@@ -745,10 +745,10 @@ export default function ClientCrmPage() {
               <button
                 type="button"
                 onClick={openGeneralHandoff}
-                className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-bold hover:bg-emerald-700 transition-all inline-flex items-center gap-2 cursor-pointer shadow-md"
+                className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-3.5 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] cursor-pointer"
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Close & Handoff a Deal Now</span>
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Close & Handoff Deal</span>
               </button>
             </MultiCrmCard>
           ) : (
@@ -756,12 +756,12 @@ export default function ClientCrmPage() {
               {filteredHandoffs.map((handoff) => {
                 const statusColor =
                   handoff.status === "SYNCED"
-                    ? "text-emerald-800 bg-emerald-50 border-emerald-200"
+                    ? "text-emerald-700 bg-emerald-50 border-emerald-200"
                     : handoff.status === "FAILED"
-                    ? "text-rose-700 bg-red-50 border-red-200"
+                    ? "text-rose-700 bg-rose-50 border-rose-200"
                     : handoff.status === "SYNCING"
-                    ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/30 animate-pulse"
-                    : "text-amber-400 bg-amber-500/10 border-amber-500/30";
+                    ? "text-[#3730A3] bg-[#EEF2FF] border-[#C7D2FE]"
+                    : "text-amber-800 bg-amber-50 border-amber-200";
 
                 return (
                   <MultiCrmCard key={handoff.id} className="p-4 space-y-3">

@@ -10,9 +10,8 @@ export default function ClientAccountSwitcher() {
 
   return (
     <div className="flex items-center gap-2">
-      <label className="flex items-center gap-2 rounded-lg border border-blue-200/80 bg-blue-50/70 px-2.5 py-1 text-xs font-medium text-slate-800 transition-colors focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-600/15">
-        <Building2 className="h-3.5 w-3.5 shrink-0 text-blue-600" aria-hidden="true" />
-        <span className="hidden text-[11px] font-semibold text-blue-800 xl:inline">Client</span>
+      <label className="flex items-center gap-1.5 rounded-[7px] border border-[#E5E7EB] bg-[#F7F8F9] px-2.5 py-1 text-[12px] font-medium text-[#0D0E11] transition-colors hover:border-[#D1D5DB] focus-within:border-[#4F46E5] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#4F46E5]/15">
+        <Building2 className="h-3.5 w-3.5 shrink-0 text-[#4F46E5]" aria-hidden="true" />
         <select
           aria-label="Active client account"
           value={activeClientAccount.id}
@@ -23,7 +22,7 @@ export default function ClientAccountSwitcher() {
               setError(reason instanceof Error ? reason.message : "Client selection failed."),
             );
           }}
-          className="max-w-36 sm:max-w-48 truncate bg-transparent text-xs font-semibold text-slate-900 outline-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+          className="max-w-36 sm:max-w-44 truncate bg-transparent text-[12px] font-medium text-[#0D0E11] outline-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
         >
           {!clientAccounts.length && (
             <option value="">{isClientAccountReady ? "No assigned client" : "Loading…"}</option>
@@ -36,7 +35,7 @@ export default function ClientAccountSwitcher() {
         </select>
       </label>
       {error && (
-        <span role="alert" className="hidden text-xs font-medium text-rose-700 2xl:inline">
+        <span role="alert" className="hidden text-[11px] font-medium text-rose-700 2xl:inline">
           {error}
         </span>
       )}

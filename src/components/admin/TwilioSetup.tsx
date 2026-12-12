@@ -45,13 +45,13 @@ export default function TwilioSetup() {
   }, [load]);
 
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-5 py-3.5">
+    <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+      <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F7F8F9] px-4 py-3">
         <div className="flex items-center gap-2">
-          <Phone className="h-4 w-4 text-blue-600" />
+          <Phone className="h-4 w-4 text-[#4B5162]" />
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Twilio client numbers</h2>
-            <p className="text-xs text-slate-500">Assign a Twilio number to each client for Smart Dialer selection.</p>
+            <h2 className="text-[13px] font-semibold text-[#0D0E11]">Twilio client numbers</h2>
+            <p className="text-[11.5px] text-[#606673]">Assign a Twilio number to each client for Smart Dialer selection.</p>
           </div>
         </div>
         <StatusBadge dot={false} tone="neutral" label={`${identities.length} assigned`} />

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { readApiJson } from "@/lib/http/client-api";
+import { InlineAlert, StatusBadge, UI } from "@/components/ui/DesignSystem";
 
 type ConnectionRequest = { id: string; clientAccountId: string; clientAccount: { name: string }; status: string; source: string; expiresAt: string; providerOrganizationId: string | null; providerOrganizationName: string | null; providerUserName: string | null };
 type Data = { requests: ConnectionRequest[]; clients: { id: string; name: string }[]; connections: { id: string; clientAccountId: string | null; providerAccountId: string | null; providerAccountName: string | null }[] };
@@ -47,30 +48,33 @@ export default function ZohoConnectionRequests() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : "The request could not be updated."); }
     finally { setBusy(null); }
   }
-  return <section className="my-6 space-y-5 rounded-xl border border-slate-200 bg-white p-6" id="zoho-connection-requests">
-    <div className="flex items-start justify-between gap-4"><div><h2 className="text-lg font-semibold text-slate-900">Client Zoho authorization</h2><p className="mt-1 text-sm text-slate-600">Invite a client representative to connect from their own browser, then review the verified organization. Agent assignments are managed separately.</p></div>
-      <button onClick={() => { setError(""); void load().catch(() => setError("Requests could not be refreshed.")); }} className="rounded-md border border-slate-300 px-3 py-2 text-sm">Refresh requests</button></div>
-    {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-    {notice && <p role="status" className="rounded-md bg-blue-50 p-3 text-sm text-blue-800">{notice}</p>}
-    <div className="flex flex-wrap items-end gap-3"><label className="min-w-60 flex-1 text-sm text-slate-700">Client account<select value={client} onChange={event => setClient(event.target.value)} className="mt-1 block w-full rounded-md border border-slate-300 p-2"><option value="">Select a client</option>{data?.clients.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      <button disabled={!client || busy !== null} onClick={() => void create()} className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Create client invitation</button></div>
-    {link && <div className="space-y-2"><label className="block text-sm text-slate-600">Copy and share this private, single-use link<input readOnly value={link} onFocus={event => event.target.select()} className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm" /></label><button onClick={() => { void navigator.clipboard.writeText(link).then(() => setNotice("Invitation link copied."), () => setError("Select and copy the invitation link from the field above.")); }} className="text-sm text-blue-700">Copy invitation link</button></div>}
-    {!data && !error && <p className="text-sm text-slate-500">Loading requests…</p>}
-    {data?.requests.length === 0 && <p className="text-sm text-slate-500">No Zoho authorization requests yet.</p>}
+  return <section className="my-5 space-y-4 rounded-[10px] border border-[#E5E7EB] bg-white p-5" id="zoho-connection-requests">
+    <div className="flex items-start justify-between gap-4 border-b border-[#E5E7EB] pb-3"><div><h2 className="text-[14px] font-semibold text-[#0D0E11]">Client Zoho authorization</h2><p className="mt-0.5 text-[12.5px] text-[#606673]">Invite a client representative to connect from their own browser, then review the verified organization. Agent assignments are managed separately.</p></div>
+      <button type="button" onClick={() => { setError(""); void load().catch(() => setError("Requests could not be refreshed.")); }} className={UI.btnSecondary}>Refresh requests</button></div>
+    {error && <InlineAlert tone="error">{error}</InlineAlert>}
+    {notice && <InlineAlert tone="info">{notice}</InlineAlert>}
+    <div className="flex flex-wrap items-end gap-3"><label className="min-w-60 flex-1 space-y-1"><span className={UI.label}>Client account</span><select value={client} onChange={event => setClient(event.target.value)} className={UI.input}><option value="">Select a client</option>{data?.clients.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      <button type="button" disabled={!client || busy !== null} onClick={() => void create()} className={UI.btnPrimary}>Create client invitation</button></div>
+    {link && <div className="space-y-2 rounded-[8px] border border-[#E5E7EB] bg-[#F7F8F9] p-3"><label className="block space-y-1"><span className={UI.label}>Copy and share this private, single-use link</span><input readOnly value={link} onFocus={event => event.target.select()} className={`${UI.input} font-mono text-[12px]`} /></label><button type="button" onClick={() => { void navigator.clipboard.writeText(link).then(() => setNotice("Invitation link copied."), () => setError("Select and copy the invitation link from the field above.")); }} className="text-[12px] font-medium text-[#4F46E5] hover:underline cursor-pointer">Copy invitation link</button></div>}
+    {!data && !error && <p className="text-[12.5px] text-[#606673]">Loading requests…</p>}
+    {data?.requests.length === 0 && <p className="text-[12.5px] text-[#606673]">No Zoho authorization requests yet.</p>}
     <div className="space-y-3">{data?.requests.map(request => {
       const existing = data.connections.find(connection => connection.clientAccountId === request.clientAccountId);
       const selected = confirmation[request.id] || {};
       const pending = ["PENDING", "AUTHORIZING", "PROCESSING", "REVIEW"].includes(request.status);
-      return <article key={request.id} className="space-y-3 rounded-lg border border-slate-200 p-4">
-        <div className="flex flex-wrap justify-between gap-2"><h3 className="font-medium text-slate-900">{request.clientAccount.name}</h3><span className="text-sm text-slate-600">{statusLabels[request.status] || request.status}</span></div>
-        {request.providerOrganizationId && <p className="text-sm text-slate-700">Verified organization: <strong>{request.providerOrganizationName || "Zoho organization"}</strong><br />Authorized by: {request.providerUserName}</p>}
-        <p className="text-xs text-slate-500">{request.source === "DIRECT" ? "Direct authorization" : "Client invitation"} · Request expires {new Date(request.expiresAt).toLocaleString()}</p>
+      return <article key={request.id} className="space-y-2.5 rounded-[9px] border border-[#E5E7EB] bg-[#F9FAFB]/70 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-[13px] font-semibold text-[#0D0E11]">{request.clientAccount.name}</h3><StatusBadge dot={false} tone={request.status === "APPROVED" ? "success" : request.status === "REVIEW" ? "warning" : "neutral"} label={statusLabels[request.status] || request.status} /></div>
+        {request.providerOrganizationId && <p className="text-[12.5px] text-[#4B5162]">Verified organization: <strong className="text-[#0D0E11]">{request.providerOrganizationName || "Zoho organization"}</strong><br />Authorized by: {request.providerUserName}</p>}
+        <p className="text-[11.5px] tabular-nums text-[#606673]">{request.source === "DIRECT" ? "Direct authorization" : "Client invitation"} · Request expires {new Date(request.expiresAt).toLocaleString()}</p>
         {request.status === "REVIEW" && <>
-          <label className="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" checked={selected.identity || false} onChange={event => setConfirmation(previous => ({ ...previous, [request.id]: { ...previous[request.id], identity: event.target.checked } }))} />I confirm that {request.providerOrganizationName || "the verified Zoho organization"} belongs to {request.clientAccount.name}.</label>
-          {existing && <label className="flex items-start gap-2 text-sm text-amber-900"><input type="checkbox" checked={selected.replacement || false} onChange={event => setConfirmation(previous => ({ ...previous, [request.id]: { ...previous[request.id], replacement: event.target.checked } }))} />Replace the existing connection: {existing.providerAccountName || "Unverified Zoho organization"}. Organization changes with existing record mappings are blocked.</label>}
-          <button disabled={busy !== null || !selected.identity || Boolean(existing && !selected.replacement)} onClick={() => void action(request, "approve")} className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Approve verified connection</button>
+          <label className="flex items-start gap-2 text-[12.5px] text-[#4B5162]"><input type="checkbox" checked={selected.identity || false} onChange={event => setConfirmation(previous => ({ ...previous, [request.id]: { ...previous[request.id], identity: event.target.checked } }))} />I confirm that {request.providerOrganizationName || "the verified Zoho organization"} belongs to {request.clientAccount.name}.</label>
+          {existing && <label className="flex items-start gap-2 text-[12.5px] text-amber-900"><input type="checkbox" checked={selected.replacement || false} onChange={event => setConfirmation(previous => ({ ...previous, [request.id]: { ...previous[request.id], replacement: event.target.checked } }))} />Replace the existing connection: {existing.providerAccountName || "Unverified Zoho organization"}. Organization changes with existing record mappings are blocked.</label>}
+          <div className="flex items-center gap-2 pt-1">
+            <button type="button" disabled={busy !== null || !selected.identity || Boolean(existing && !selected.replacement)} onClick={() => void action(request, "approve")} className={UI.btnPrimary}>Approve verified connection</button>
+            {pending && <button type="button" disabled={busy !== null} onClick={() => void action(request, "revoke")} className={UI.btnDanger}>Revoke request</button>}
+          </div>
         </>}
-        {pending && <button disabled={busy !== null} onClick={() => void action(request, "revoke")} className="ml-3 text-sm text-red-700 disabled:opacity-50">Revoke request</button>}
+        {pending && request.status !== "REVIEW" && <button type="button" disabled={busy !== null} onClick={() => void action(request, "revoke")} className={UI.btnDanger}>Revoke request</button>}
       </article>;
     })}</div>
   </section>;

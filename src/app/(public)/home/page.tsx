@@ -12,9 +12,9 @@ export default function PublicHome() {
       <section className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <h1 className="max-w-4xl text-4xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-6xl">Keep client work connected.</h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-600">Work with agency leads, client handoffs, conversations and meetings in one place.</p>
-        <div className="mt-9 flex flex-wrap gap-4">
-          <Link href="/signup" className="rounded-lg bg-blue-700 px-6 py-3 font-medium text-white hover:bg-blue-800">Create a workspace</Link>
-          <a href="#connections" className="rounded-lg border border-slate-300 px-6 py-3 font-medium hover:bg-slate-50">Explore connections</a>
+        <div className="mt-9 flex flex-wrap gap-3">
+          <Link href="/signup" className="rounded-lg bg-[#0D0E11] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#23262F]">Create a workspace</Link>
+          <a href="#connections" className="rounded-lg border border-[#D1D5DB] bg-white px-5 py-2.5 text-sm font-medium text-[#0D0E11] transition-colors hover:bg-[#F7F8F9]">Explore connections</a>
         </div>
       </section>
       <section id="connections" className="border-y border-slate-200 bg-slate-50">

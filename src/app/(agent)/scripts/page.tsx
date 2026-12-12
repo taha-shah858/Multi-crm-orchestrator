@@ -1,19 +1,60 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FilePenLine, FileText, Mail, Plus, Save, Sparkles, UserRound } from "lucide-react";
-import { MultiCrmCard, MultiCrmTag } from "@/components/ui/MultiCrmCard";
-import { EmptyState, InlineAlert, PageHeader, TemperatureBadge, UI } from "@/components/ui/DesignSystem";
+import { FilePenLine, FileText, Mail, Plus, Save, Sparkles } from "lucide-react";
 import { useClientAccount } from "@/context/ClientAccountContext";
 import { readApiJson } from "@/lib/http/client-api";
 import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
 import { generationLabel, generationMessage } from "@/lib/ai/content-provenance";
+import {
+  EmptyState,
+  InlineAlert,
+  PageHeader,
+  SegmentedControl,
+  StatusBadge,
+  TemperatureBadge,
+  UI,
+} from "@/components/ui/DesignSystem";
 
 type Channel = "CALL" | "SMS" | "EMAIL";
-interface Contact { id: string; firstName: string; lastName: string; email: string | null; company: string | null; }
-interface Analysis { contactId: string | null; id: string; leadScore: number; temperature: string; contact: { firstName: string; lastName: string } | null; }
-interface Template { key: string; name: string; channel: Channel; purpose: string; }
-interface Script { id: string; title: string; purpose: string; content: string; channel: Channel; source: "GENERATED" | "MANUAL" | "TEMPLATE"; contextSnapshot?: unknown; isManualOverride: boolean; contact: { id?: string; firstName: string; lastName: string; email?: string | null; company: string | null } | null; leadAnalysis?: { id: string; leadScore: number; temperature: string } | null; }
+interface Contact {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  company: string | null;
+}
+interface Analysis {
+  contactId: string | null;
+  id: string;
+  leadScore: number;
+  temperature: string;
+  contact: { firstName: string; lastName: string } | null;
+}
+interface Template {
+  key: string;
+  name: string;
+  channel: Channel;
+  purpose: string;
+}
+interface Script {
+  id: string;
+  title: string;
+  purpose: string;
+  content: string;
+  channel: Channel;
+  source: "GENERATED" | "MANUAL" | "TEMPLATE";
+  contextSnapshot?: unknown;
+  isManualOverride: boolean;
+  contact: {
+    id?: string;
+    firstName: string;
+    lastName: string;
+    email?: string | null;
+    company: string | null;
+  } | null;
+  leadAnalysis?: { id: string; leadScore: number; temperature: string } | null;
+}
 
 const INVALID_EMAILS = new Set(["no-email@crm.invalid", "noemail@crm.invalid"]);
 
@@ -30,10 +71,6 @@ function buildGmailComposeUrl(to: string | null | undefined, title: string, purp
   if (subject) params.set("su", subject);
   if (body) params.set("body", body);
   return `https://mail.google.com/mail/?${params.toString()}`;
-}
-
-function ScriptWarmthBadge({ temperature, score }: { temperature: string; score: number }) {
-  return <TemperatureBadge temperature={temperature} score={score} />;
 }
 
 export default function ScriptsPage() {
@@ -55,14 +92,15 @@ export default function ScriptsPage() {
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const clientRequestVersion = useRef(0);
   const currentClientAccountId = useRef(activeClientAccount.id);
-  useLayoutEffect(() => { currentClientAccountId.current = activeClientAccount.id; }, [activeClientAccount.id]);
+  useLayoutEffect(() => {
+    currentClientAccountId.current = activeClientAccount.id;
+  }, [activeClientAccount.id]);
 
   useEffect(() => {
     if (!isClientAccountReady) return;
     const controller = new AbortController();
     const requestVersion = ++clientRequestVersion.current;
     const clientAccountId = activeClientAccount.id;
-
     const cacheScope = `client:${clientAccountId}`;
     const cachedContacts = getCachedApiValue<{ success: true; contacts: Contact[] }>(cacheScope, "/api/ai/contacts");
     const cachedAnalyses = getCachedApiValue<{ success: true; analyses: Analysis[] }>(cacheScope, "/api/lead-analyses");
@@ -71,46 +109,79 @@ export default function ScriptsPage() {
     const hasWarmCache = Boolean(cachedContacts && cachedAnalyses && cachedScripts && cachedTemplates);
 
     queueMicrotask(() => {
-    if (controller.signal.aborted) return;
-    setMessage(null);
-    setSelected(null);
-    setContactId("");
-    setBrief("");
-    setLeadAnalysisId("");
-    setDraft({ title: "", purpose: "", content: "", channel: "EMAIL" });
-    if (hasWarmCache) {
-      setContacts(cachedContacts!.contacts);
-      setAnalyses(cachedAnalyses!.analyses.filter(item => !item.contactId || cachedContacts!.contacts.some(contact => contact.id === item.contactId)));
-      setScripts(cachedScripts!.scripts);
-      setTemplates(cachedTemplates!.templates);
-      setIsLoading(false);
-    } else {
-      setIsLoading(true);
-      setContacts([]);
-      setAnalyses([]);
-      setTemplates([]);
-      setScripts([]);
-    }
+      if (controller.signal.aborted) return;
+      setMessage(null);
+      setSelected(null);
+      setContactId("");
+      setBrief("");
+      setLeadAnalysisId("");
+      setDraft({ title: "", purpose: "", content: "", channel: "EMAIL" });
+      if (hasWarmCache) {
+        setContacts(cachedContacts!.contacts);
+        setAnalyses(
+          cachedAnalyses!.analyses.filter(
+            (item) => !item.contactId || cachedContacts!.contacts.some((contact) => contact.id === item.contactId),
+          ),
+        );
+        setScripts(cachedScripts!.scripts);
+        setTemplates(cachedTemplates!.templates);
+        setIsLoading(false);
+      } else {
+        setIsLoading(true);
+        setContacts([]);
+        setAnalyses([]);
+        setTemplates([]);
+        setScripts([]);
+      }
     });
 
     const load = async () => {
       try {
         const [contactsPayload, analysesPayload, scriptsPayload, templatesPayload] = await Promise.all([
-          fetchCachedApiJson<{ success: true; contacts: Contact[] }>(cacheScope, "/api/ai/contacts", { signal: controller.signal }),
-          fetchCachedApiJson<{ success: true; analyses: Analysis[] }>(cacheScope, "/api/lead-analyses", { signal: controller.signal }),
-          fetchCachedApiJson<{ success: true; scripts: Script[] }>(cacheScope, "/api/scripts", { signal: controller.signal }),
-          fetchCachedApiJson<{ success: true; templates: Template[] }>(cacheScope, "/api/scripts/templates", { signal: controller.signal }),
+          fetchCachedApiJson<{ success: true; contacts: Contact[] }>(cacheScope, "/api/ai/contacts", {
+            signal: controller.signal,
+          }),
+          fetchCachedApiJson<{ success: true; analyses: Analysis[] }>(cacheScope, "/api/lead-analyses", {
+            signal: controller.signal,
+          }),
+          fetchCachedApiJson<{ success: true; scripts: Script[] }>(cacheScope, "/api/scripts", {
+            signal: controller.signal,
+          }),
+          fetchCachedApiJson<{ success: true; templates: Template[] }>(cacheScope, "/api/scripts/templates", {
+            signal: controller.signal,
+          }),
         ]);
-        if (controller.signal.aborted || requestVersion !== clientRequestVersion.current || currentClientAccountId.current !== clientAccountId) return;
+        if (
+          controller.signal.aborted ||
+          requestVersion !== clientRequestVersion.current ||
+          currentClientAccountId.current !== clientAccountId
+        )
+          return;
         setContacts(contactsPayload.contacts);
-        setAnalyses(analysesPayload.analyses.filter(item => !item.contactId || contactsPayload.contacts.some(contact => contact.id === item.contactId)));
+        setAnalyses(
+          analysesPayload.analyses.filter(
+            (item) => !item.contactId || contactsPayload.contacts.some((contact) => contact.id === item.contactId),
+          ),
+        );
         setScripts(scriptsPayload.scripts);
         setTemplates(templatesPayload.templates);
       } catch (error) {
-        if (controller.signal.aborted || requestVersion !== clientRequestVersion.current || currentClientAccountId.current !== clientAccountId) return;
-        setMessage({ tone: "error", text: error instanceof Error ? error.message : "Script workspace data could not be loaded." });
+        if (
+          controller.signal.aborted ||
+          requestVersion !== clientRequestVersion.current ||
+          currentClientAccountId.current !== clientAccountId
+        )
+          return;
+        setMessage({
+          tone: "error",
+          text: error instanceof Error ? error.message : "Script workspace data could not be loaded.",
+        });
       } finally {
-        if (!controller.signal.aborted && requestVersion === clientRequestVersion.current && currentClientAccountId.current === clientAccountId) {
+        if (
+          !controller.signal.aborted &&
+          requestVersion === clientRequestVersion.current &&
+          currentClientAccountId.current === clientAccountId
+        ) {
           setIsLoading(false);
         }
       }
@@ -143,7 +214,14 @@ export default function ScriptsPage() {
       const response = await fetch("/api/scripts/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contactId: contactId || undefined, leadAnalysisId: leadAnalysisId || undefined, templateKey, channel, purpose, brief }),
+        body: JSON.stringify({
+          contactId: contactId || undefined,
+          leadAnalysisId: leadAnalysisId || undefined,
+          templateKey,
+          channel,
+          purpose,
+          brief,
+        }),
       });
       const data = await readApiJson<{ success: true; script: Script }>(response);
       if (requestVersion !== clientRequestVersion.current || currentClientAccountId.current !== clientAccountId) return;
@@ -177,13 +255,21 @@ export default function ScriptsPage() {
       const response = await fetch(endpoint, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...draft, contactId: contactId || undefined, leadAnalysisId: leadAnalysisId || undefined }),
+        body: JSON.stringify({
+          ...draft,
+          contactId: contactId || undefined,
+          leadAnalysisId: leadAnalysisId || undefined,
+        }),
       });
       const data = await readApiJson<{ success: true; script: Script }>(response);
       if (requestVersion !== clientRequestVersion.current || currentClientAccountId.current !== clientAccountId) return;
       const script = data.script;
       invalidateApiCache("/api/scripts", `client:${clientAccountId}`);
-      setScripts((current) => current.some((item) => item.id === script.id) ? current.map((item) => item.id === script.id ? script : item) : [script, ...current]);
+      setScripts((current) =>
+        current.some((item) => item.id === script.id)
+          ? current.map((item) => (item.id === script.id ? script : item))
+          : [script, ...current],
+      );
       chooseScript(script);
       setMessage({ tone: "success", text: manual ? "Manual script saved." : "Script correction saved and audited." });
     } catch (error) {
@@ -205,188 +291,295 @@ export default function ScriptsPage() {
       ? buildGmailComposeUrl(activeRecipientEmail, draft.title, draft.purpose, draft.content)
       : null;
 
-  const inputCls = UI.input;
-  const labelCls = UI.label;
-
   return (
     <div className={UI.pageContainer}>
       <PageHeader
         title="Sales Script Architect"
-        description="Generate channel-specific call, SMS, and email scripts grounded in client branding and lead analysis."
-        icon={<FilePenLine className="h-4 w-4 text-blue-600" />}
+        description="Compose call, SMS, and email scripts tailored to client branding and saved lead intelligence."
+        icon={<FilePenLine className="h-3.5 w-3.5" />}
+        count={scripts.length}
         clientBadge={activeClientAccount.id ? activeClientAccount.name : null}
       />
 
-      <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
-        <MultiCrmCard className="xl:col-span-2 space-y-4">
-          <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-            <Sparkles className="w-4 h-4 text-blue-600" />
-            <h2 className="text-base font-semibold text-slate-900">Generate with context</h2>
-          </div>
+      {message && (
+        <InlineAlert tone={message.tone === "success" ? "success" : "error"}>{message.text}</InlineAlert>
+      )}
 
-          <div className="space-y-1.5">
-            <label className={labelCls}>Reusable template</label>
-            <select value={templateKey} onChange={(event) => applyTemplate(event.target.value)} className={inputCls}>
-              <option value="">Custom generation</option>
-              {templates.map((template) => <option key={template.key} value={template.key}>{template.name}</option>)}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className={labelCls}>Channel</label>
-            <select value={channel} onChange={(event) => setChannel(event.target.value as Channel)} className={inputCls}>
-              <option value="CALL">Call script</option>
-              <option value="SMS">SMS follow-up</option>
-              <option value="EMAIL">Email follow-up</option>
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className={labelCls}>Contact context</label>
-            <select value={contactId} onChange={(event) => setContactId(event.target.value)} className={inputCls}>
-              <option value="">Account-level script</option>
-              {contacts.map((contact) => (
-                <option key={contact.id} value={contact.id}>
-                  {contact.firstName} {contact.lastName}{contact.company ? ` · ${contact.company}` : ""}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className={labelCls}>Lead-analysis context</label>
-            <select value={leadAnalysisId} onChange={(event) => setLeadAnalysisId(event.target.value)} className={inputCls}>
-              <option value="">No analysis selected</option>
-              {analyses.map((analysis) => (
-                <option key={analysis.id} value={analysis.id}>
-                  {analysis.contact ? `${analysis.contact.firstName} ${analysis.contact.lastName}` : "Account"} · {analysis.temperature} · {analysis.leadScore}/100
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className={labelCls}>Purpose</label>
-            <input value={purpose} onChange={(event) => setPurpose(event.target.value)} className={inputCls} placeholder="e.g. Discovery follow-up" />
-          </div>
-
-          <label className="block space-y-1.5">
-            <span className={labelCls}>Writing brief (optional)</span>
-            <textarea value={brief} maxLength={4000} rows={4} onChange={event => setBrief(event.target.value)} className={inputCls} placeholder="Describe the service, desired tone, relevant facts and next step. Leave unknown facts for confirmation." />
-          </label>
-          <button
-            onClick={() => void generate()}
-            disabled={isWorking}
-            className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            {isWorking ? "Generating…" : "Generate and save script"}
-          </button>
-        </MultiCrmCard>
-
-        <MultiCrmCard className="xl:col-span-3 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-            <div className="flex items-center gap-2">
-              <FileText className="w-4 h-4 text-blue-600" />
-              <h2 className="text-base font-semibold text-slate-900">Full manual editor</h2>
-            </div>
-            {selected && <div className="flex items-center gap-2">{selected.leadAnalysis && <ScriptWarmthBadge temperature={selected.leadAnalysis.temperature} score={selected.leadAnalysis.leadScore} />}<MultiCrmTag variant={selected.isManualOverride ? "magenta" : "cyan"}>{selected.isManualOverride ? "EDITED" : generationLabel(selected)}</MultiCrmTag></div>}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <label className={labelCls}>Title</label>
-              <input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="e.g. Discovery follow-up" className={`mt-1 ${inputCls}`} />
-            </div>
-            <div>
-              <label className={labelCls}>Purpose</label>
-              <input value={draft.purpose} onChange={(event) => setDraft({ ...draft, purpose: event.target.value })} placeholder="What should this achieve?" className={`mt-1 ${inputCls}`} />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className={labelCls}>Script content</label>
-            <textarea
-              rows={14}
-              value={draft.content}
-              onChange={(event) => setDraft({ ...draft, content: event.target.value })}
-              placeholder="Write a script manually or generate one from the context panel…"
-              className="w-full bg-white border border-slate-300 rounded-lg p-3 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs"
+      {/* Split Writing Studio */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+        {/* Left: Context Generator Rail */}
+        <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white xl:col-span-5">
+          <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5">
+            <span className="flex items-center gap-2 text-[13px] font-semibold text-[#0D0E11]">
+              <Sparkles className="h-3.5 w-3.5 text-[#4F46E5]" />
+              Context generator
+            </span>
+            <SegmentedControl
+              value={channel}
+              onChange={(next) => {
+                setChannel(next);
+                if (!selected) setDraft((d) => ({ ...d, channel: next }));
+              }}
+              options={[
+                { value: "CALL", label: "Call" },
+                { value: "SMS", label: "SMS" },
+                { value: "EMAIL", label: "Email" },
+              ]}
             />
           </div>
 
-          <div className="flex flex-wrap justify-end gap-3 pt-3 border-t border-slate-200">
-            {gmailComposeUrl && (
-              <a
-                href={gmailComposeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm shadow-xs transition-colors inline-flex items-center gap-1.5"
+          <div className="space-y-3.5 p-4">
+            <label className="block space-y-1">
+              <span className={UI.label}>Reusable template</span>
+              <select
+                value={templateKey}
+                onChange={(event) => applyTemplate(event.target.value)}
+                className={UI.inputCompact}
               >
-                <Mail className="w-3.5 h-3.5" />Open in Gmail
-              </a>
-            )}
+                <option value="">Custom generation</option>
+                {templates.map((template) => (
+                  <option key={template.key} value={template.key}>
+                    {template.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className={UI.label}>Contact</span>
+                <select
+                  value={contactId}
+                  onChange={(event) => setContactId(event.target.value)}
+                  className={UI.inputCompact}
+                >
+                  <option value="">Account-level</option>
+                  {contacts.map((contact) => (
+                    <option key={contact.id} value={contact.id}>
+                      {contact.firstName} {contact.lastName}
+                      {contact.company ? ` · ${contact.company}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block space-y-1">
+                <span className={UI.label}>Lead analysis</span>
+                <select
+                  value={leadAnalysisId}
+                  onChange={(event) => setLeadAnalysisId(event.target.value)}
+                  className={UI.inputCompact}
+                >
+                  <option value="">None</option>
+                  {analyses.map((analysis) => (
+                    <option key={analysis.id} value={analysis.id}>
+                      {analysis.contact ? `${analysis.contact.firstName} ${analysis.contact.lastName}` : "Account"} ·{" "}
+                      {analysis.temperature} ({analysis.leadScore})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <label className="block space-y-1">
+              <span className={UI.label}>Purpose</span>
+              <input
+                value={purpose}
+                onChange={(event) => setPurpose(event.target.value)}
+                className={UI.input}
+                placeholder="e.g. Discovery follow-up"
+              />
+            </label>
+
+            <label className="block space-y-1">
+              <span className={UI.label}>Writing brief (optional)</span>
+              <textarea
+                value={brief}
+                maxLength={4000}
+                rows={4}
+                onChange={(event) => setBrief(event.target.value)}
+                className={UI.input}
+                placeholder="Describe the offer, tone, key facts, and desired next step…"
+              />
+            </label>
+
             <button
-              onClick={() => { setSelected(null); setDraft({ title: "", purpose: "", content: "", channel }); }}
-              className="px-4 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium text-sm shadow-xs transition-colors cursor-pointer"
-            >
-              <Plus className="inline w-3.5 h-3.5 mr-1" />New manual
-            </button>
-            <button
-              onClick={() => void save(!selected)}
+              type="button"
+              onClick={() => void generate()}
               disabled={isWorking}
-              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+              className={`${UI.btnAccent} w-full py-2`}
             >
-              <Save className="inline w-3.5 h-3.5 mr-1" />{isWorking ? "Saving…" : "Save script"}
+              <Sparkles className="h-3.5 w-3.5" />
+              {isWorking ? "Generating…" : "Generate & save script"}
             </button>
           </div>
-        </MultiCrmCard>
+        </section>
+
+        {/* Right: Clean Document Editor Canvas */}
+        <section className="flex flex-col overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white xl:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5">
+            <span className="flex items-center gap-2 text-[13px] font-semibold text-[#0D0E11]">
+              <FileText className="h-3.5 w-3.5 text-[#606673]" />
+              Editor
+              <StatusBadge dot={false} tone="neutral" label={draft.channel} />
+            </span>
+            {selected && (
+              <div className="flex items-center gap-1.5">
+                {selected.leadAnalysis && (
+                  <TemperatureBadge
+                    temperature={selected.leadAnalysis.temperature}
+                    score={selected.leadAnalysis.leadScore}
+                  />
+                )}
+                <StatusBadge
+                  dot={false}
+                  tone={selected.isManualOverride ? "warning" : "info"}
+                  label={selected.isManualOverride ? "Edited" : generationLabel(selected)}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="flex-1 space-y-3.5 p-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className={UI.label}>Title</span>
+                <input
+                  value={draft.title}
+                  onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+                  placeholder="e.g. Discovery follow-up"
+                  className={UI.input}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className={UI.label}>Purpose</span>
+                <input
+                  value={draft.purpose}
+                  onChange={(event) => setDraft({ ...draft, purpose: event.target.value })}
+                  placeholder="What should this script achieve?"
+                  className={UI.input}
+                />
+              </label>
+            </div>
+
+            <label className="block space-y-1">
+              <span className={UI.label}>Script content</span>
+              <textarea
+                rows={13}
+                value={draft.content}
+                onChange={(event) => setDraft({ ...draft, content: event.target.value })}
+                placeholder="Write a script manually or generate one from the context panel…"
+                className={`${UI.input} leading-relaxed`}
+              />
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setSelected(null);
+                setDraft({ title: "", purpose: "", content: "", channel });
+              }}
+              className={UI.btnSecondary}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              New manual
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {gmailComposeUrl && (
+                <a
+                  href={gmailComposeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-[7px] bg-emerald-600 px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-emerald-700"
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  Open in Gmail
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => void save(!selected)}
+                disabled={isWorking}
+                className={UI.btnPrimary}
+              >
+                <Save className="h-3.5 w-3.5" />
+                {isWorking ? "Saving…" : "Save script"}
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
 
-      {message && (
-        <InlineAlert tone={message.tone === "success" ? "success" : "error"}>
-          {message.text}
-        </InlineAlert>
-      )}
+      {/* Saved Scripts Table */}
+      <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5">
+          <h2 className="text-[13px] font-semibold text-[#0D0E11]">Saved scripts</h2>
+          <span className="font-mono text-[11px] tabular-nums text-[#6E7485]">
+            {isLoading ? "Loading…" : `${scripts.length} records`}
+          </span>
+        </div>
 
-      <MultiCrmCard className="space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-          <div className="flex items-center gap-2">
-            <UserRound className="w-4 h-4 text-blue-600" />
-            <h2 className="text-base font-semibold text-slate-900">Saved scripts</h2>
+        {scripts.length ? (
+          <div className="crm-table-flush">
+            <table className="crm-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Channel</th>
+                  <th>Contact</th>
+                  <th>Preview</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {scripts.map((script) => (
+                  <tr
+                    key={script.id}
+                    onClick={() => chooseScript(script)}
+                    className={`cursor-pointer ${selected?.id === script.id ? "bg-[#EEF2FF]/60" : ""}`}
+                  >
+                    <td className="font-medium text-[#0D0E11]">{script.title}</td>
+                    <td>
+                      <StatusBadge dot={false} tone="neutral" label={script.channel} />
+                    </td>
+                    <td className="text-[#4B5162]">
+                      {script.contact ? `${script.contact.firstName} ${script.contact.lastName}` : "Account"}
+                    </td>
+                    <td className="max-w-md truncate text-[#606673]">{script.content}</td>
+                    <td>
+                      <div className="flex items-center gap-1.5">
+                        <StatusBadge
+                          dot={false}
+                          tone={script.isManualOverride ? "warning" : "info"}
+                          label={script.isManualOverride ? "Edited" : generationLabel(script)}
+                        />
+                        {script.leadAnalysis && (
+                          <TemperatureBadge
+                            temperature={script.leadAnalysis.temperature}
+                            score={script.leadAnalysis.leadScore}
+                          />
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <span className="text-xs text-slate-500">{isLoading ? "Loading…" : `${scripts.length} records`}</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {scripts.map((script) => (
-            <button
-              key={script.id}
-              onClick={() => chooseScript(script)}
-              className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
-                selected?.id === script.id ? "border-blue-500 bg-blue-50/50 shadow-xs ring-1 ring-blue-500" : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-xs"
-              }`}
-            >
-              <div className="flex justify-between gap-2">
-                <span className="text-sm font-semibold text-slate-900 truncate">{script.title}</span>
-                <span className="text-xs font-semibold text-blue-600 uppercase">{script.channel}</span>
-              </div>
-              <p className="mt-2 text-xs text-slate-600 line-clamp-2">{script.content}</p>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-                <span>{script.contact ? `${script.contact.firstName} ${script.contact.lastName}` : "Account"} · {script.isManualOverride ? "Edited" : generationLabel(script)}</span>
-                {script.leadAnalysis && <ScriptWarmthBadge temperature={script.leadAnalysis.temperature} score={script.leadAnalysis.leadScore} />}
-              </div>
-            </button>
-          ))}
-        </div>
-        {!isLoading && !scripts.length && (
-          <EmptyState
-            compact
-            icon={<FileText className="h-5 w-5" />}
-            title="No saved scripts yet"
-            description="Generate a call, SMS, or email script from the context panel or create one manually."
-          />
+        ) : (
+          <div className="p-5">
+            <EmptyState
+              compact
+              icon={<FileText className="h-4 w-4" />}
+              title="No scripts saved yet"
+              description="Generate a call, SMS, or email script above or draft one manually."
+            />
+          </div>
         )}
-      </MultiCrmCard>
+      </section>
     </div>
   );
 }

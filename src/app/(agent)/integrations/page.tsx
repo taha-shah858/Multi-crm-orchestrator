@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Building2, DatabaseZap, LockKeyhole, RefreshCw, Briefcase } from "lucide-react";
+import { ArrowUpRight, Briefcase, Building2, DatabaseZap, LockKeyhole, Network, RefreshCw } from "lucide-react";
 import { useClientAccount } from "@/context/ClientAccountContext";
 import { readApiJson } from "@/lib/http/client-api";
 import type { IntegrationConnectionSummary } from "@/lib/models/canonical";
-import { MultiCrmCard, MultiCrmTag } from "@/components/ui/MultiCrmCard";
+import { InlineAlert, PageHeader, StatusBadge, UI } from "@/components/ui/DesignSystem";
 
 interface IntegrationPayload {
   success: true;
@@ -13,14 +13,16 @@ interface IntegrationPayload {
   permissions: { canConnectCompany: boolean; canConnectClient: boolean; canConnectUser: boolean };
 }
 
-const statusTone = (status: IntegrationConnectionSummary["status"]) =>
-  status === "CONNECTED"
-    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-    : status === "DEGRADED"
-    ? "bg-amber-50 text-amber-700 border-amber-200"
-    : "bg-red-50 text-red-700 border-red-200";
+function connectionTone(status: IntegrationConnectionSummary["status"]): "success" | "warning" | "danger" {
+  if (status === "CONNECTED") return "success";
+  if (status === "DEGRADED") return "warning";
+  return "danger";
+}
 
-const formatDate = (value: string | null) => (value ? new Date(value).toLocaleString() : "Not yet");
+const formatDate = (value: string | null) =>
+  value
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
+    : "Not yet";
 
 export default function IntegrationsAppCenter() {
   const { activeClientAccount, isClientAccountReady } = useClientAccount();
@@ -42,11 +44,12 @@ export default function IntegrationsAppCenter() {
       setConnections(data.connections);
       setCanConnectCompany(data.permissions.canConnectCompany);
     } catch (error) {
-      if (version === requestVersion.current)
+      if (version === requestVersion.current) {
         setMessage({
           tone: "error",
           text: error instanceof Error ? error.message : "Integrations could not be loaded.",
         });
+      }
     } finally {
       if (version === requestVersion.current) setIsLoading(false);
     }
@@ -62,13 +65,18 @@ export default function IntegrationsAppCenter() {
     if (!state) return;
     const provider = params.get("provider") === "zoho" ? "Zoho CRM" : "HubSpot";
     const text =
-      state === "review" ? "Zoho organization verified and submitted for agency approval. Your administrator must confirm the organization before the connection changes." : state === "connected"
+      state === "review"
+        ? "Zoho organization verified and submitted for agency approval. Your administrator must confirm the organization before the connection changes."
+        : state === "connected"
         ? `${provider} connected successfully.`
         : state === "denied"
         ? `${provider} authorization was cancelled.`
         : params.get("message") || `${provider} could not be connected.`;
     queueMicrotask(() => {
-      setMessage({ tone: state === "connected" ? "success" : state === "denied" || state === "review" ? "info" : "error", text });
+      setMessage({
+        tone: state === "connected" ? "success" : state === "denied" || state === "review" ? "info" : "error",
+        text,
+      });
       window.history.replaceState({}, "", window.location.pathname);
     });
   }, []);
@@ -123,212 +131,199 @@ export default function IntegrationsAppCenter() {
   const clientConnections = connections.filter(
     (item) => item.ownershipType === "CLIENT_ACCOUNT" && item.clientAccountId === activeClientAccount.id,
   );
-  // The agency connection is stable across client switches and excludes personal accounts.
   const hubSpot = connections.find((item) => item.provider === "HUBSPOT" && item.ownershipType === "COMPANY");
-
-  // Zoho is the Client CRM (scoped to the active client account)
   const zoho = clientConnections.find((item) => item.provider === "ZOHO");
 
   return (
-    <div className="space-y-6 text-slate-900 font-sans">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="mb-2 flex items-center gap-2">
-            <MultiCrmTag variant="cyan">INTEGRATION HUB</MultiCrmTag>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Integration Hub</h1>
-        </div>
-        <button
-          onClick={() => void loadConnections()}
-          disabled={isLoading}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
-        >
-          <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
-          Refresh status
-        </button>
-      </div>
+    <div className={UI.pageContainer}>
+      <PageHeader
+        title="Integrations"
+        description="Manage agency-wide HubSpot sync and client-scoped Zoho CRM connections."
+        icon={<Network className="h-3.5 w-3.5" />}
+        clientBadge={activeClientAccount.id ? activeClientAccount.name : null}
+        actions={
+          <button
+            type="button"
+            onClick={() => void loadConnections()}
+            disabled={isLoading}
+            className={UI.btnSecondary}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
+            Refresh status
+          </button>
+        }
+      />
 
-      {message && (
-        <div
-          className={`rounded-lg border px-4 py-3 text-sm font-medium ${
-            message.tone === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : message.tone === "info"
-              ? "border-blue-200 bg-blue-50 text-blue-800"
-              : "border-red-200 bg-red-50 text-red-700"
-          }`}
-        >
-          {message.text}
-        </div>
-      )}
+      {message && <InlineAlert tone={message.tone}>{message.text}</InlineAlert>}
 
-      {/* CRM Architectures: Agency CRM vs Client CRM */}
-      <div className="grid gap-6 xl:grid-cols-12">
+      <div className="grid gap-5 xl:grid-cols-2">
         {/* Agency CRM: HubSpot */}
-        <MultiCrmCard className="space-y-5 xl:col-span-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-                <Building2 className="h-4 w-4 text-orange-500" />
-                HubSpot Sales CRM
-              </h2>
-            </div>
-            {hubSpot && (
-              <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${statusTone(hubSpot.status)}`}>
-                ● {hubSpot.status.replaceAll("_", " ")}
+        <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+          <div className="flex items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-orange-600">
+                <Building2 className="h-3.5 w-3.5" />
               </span>
+              <div>
+                <h2 className="text-[13.5px] font-semibold text-[#0D0E11]">HubSpot Sales CRM</h2>
+                <p className="text-[11.5px] text-[#6E7485]">Agency-owned shared lead directory</p>
+              </div>
+            </div>
+            {hubSpot ? (
+              <StatusBadge
+                tone={connectionTone(hubSpot.status)}
+                label={hubSpot.status.replaceAll("_", " ")}
+              />
+            ) : (
+              <StatusBadge tone="neutral" label="Not connected" />
             )}
           </div>
 
-          {hubSpot ? (
-            <div className="bg-slate-50/70 border border-slate-200 rounded-lg p-4 space-y-4">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Metric
-                  label="Connected account"
-                  value={hubSpot.providerAccountName || "HubSpot account"}
-                />
-                <Metric label="Connected" value={formatDate(hubSpot.connectedAt)} />
-                <Metric label="Last sales sync" value={formatDate(hubSpot.lastSyncAt)} />
-              </div>
-              {hubSpot.lastError && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 font-medium">
-                  {hubSpot.lastError}
-                </div>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => void runSync(hubSpot)}
-                  disabled={workingId === hubSpot.id || !hubSpot.permissions.canSync}
-                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  <DatabaseZap className="h-4 w-4" />
-                  Sync agency leads
-                </button>
-                {(hubSpot.status === "DEGRADED" || hubSpot.status === "ERROR") && (
-                  <button
-                    onClick={() => void runSync(hubSpot, true)}
-                    disabled={workingId === hubSpot.id || !hubSpot.permissions.canRetry}
-                    className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3.5 py-2 text-xs font-medium text-amber-800 shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    Retry failed sync
-                  </button>
-                )}
-                {canConnectCompany && (
-                  <button
-                    onClick={() => void connectHubSpot()}
-                    disabled={workingId !== null}
-                    className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
-                  >
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                    Reconnect OAuth
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="bg-slate-50/70 border border-slate-200 rounded-lg p-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-semibold text-slate-900">No HubSpot account connected</p>
-                <p className="mt-1 text-[11px] font-sans text-slate-500">
-                  An Admin or Manager must connect the agency HubSpot CRM to populate unified leads and sales pipeline.
-                </p>
-              </div>
-              <button
-                onClick={() => void connectHubSpot()}
-                disabled={!canConnectCompany || workingId !== null}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-              >
-                <LockKeyhole className="h-4 w-4" />
-                Connect HubSpot
-              </button>
-            </div>
-          )}
-        </MultiCrmCard>
+          <div className="p-4 space-y-4">
+            {hubSpot ? (
+              <>
+                <dl className="grid grid-cols-1 gap-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5 sm:grid-cols-3">
+                  <Metric label="Account" value={hubSpot.providerAccountName || "HubSpot account"} />
+                  <Metric label="Connected" value={formatDate(hubSpot.connectedAt)} />
+                  <Metric label="Last sales sync" value={formatDate(hubSpot.lastSyncAt)} />
+                </dl>
 
-        {/* Client CRM Provider: Zoho CRM */}
-        <MultiCrmCard className="space-y-5 xl:col-span-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-                <Briefcase className="h-4 w-4 text-emerald-600" />
-                Zoho CRM
-              </h2>
+                {hubSpot.lastError && <InlineAlert tone="warning">{hubSpot.lastError}</InlineAlert>}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void runSync(hubSpot)}
+                    disabled={workingId === hubSpot.id || !hubSpot.permissions.canSync}
+                    className={UI.btnPrimary}
+                  >
+                    <DatabaseZap className="h-3.5 w-3.5" />
+                    {workingId === hubSpot.id ? "Syncing…" : "Sync agency leads"}
+                  </button>
+                  {(hubSpot.status === "DEGRADED" || hubSpot.status === "ERROR") && (
+                    <button
+                      type="button"
+                      onClick={() => void runSync(hubSpot, true)}
+                      disabled={workingId === hubSpot.id || !hubSpot.permissions.canRetry}
+                      className={UI.btnSecondary}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Retry failed sync
+                    </button>
+                  )}
+                  {canConnectCompany && (
+                    <button
+                      type="button"
+                      onClick={() => void connectHubSpot()}
+                      disabled={workingId !== null}
+                      className={UI.btnSecondary}
+                    >
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                      Reconnect OAuth
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-col gap-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-[13px] font-semibold text-[#0D0E11]">No HubSpot account connected</p>
+                  <p className="mt-0.5 text-[12px] text-[#606673]">
+                    An Admin or Manager must connect the agency HubSpot CRM to populate unified leads.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void connectHubSpot()}
+                  disabled={!canConnectCompany || workingId !== null}
+                  className={UI.btnPrimary}
+                >
+                  <LockKeyhole className="h-3.5 w-3.5" />
+                  Connect HubSpot
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Client CRM: Zoho */}
+        <section className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white">
+          <div className="flex items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-emerald-600">
+                <Briefcase className="h-3.5 w-3.5" />
+              </span>
+              <div>
+                <h2 className="text-[13.5px] font-semibold text-[#0D0E11]">Zoho CRM</h2>
+                <p className="text-[11.5px] text-[#6E7485]">Client-scoped records & Closed Won handoffs</p>
+              </div>
             </div>
             {zoho ? (
-              <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${statusTone(zoho.status)}`}>
-                ● {zoho.status.replaceAll("_", " ")}
-              </span>
+              <StatusBadge tone={connectionTone(zoho.status)} label={zoho.status.replaceAll("_", " ")} />
             ) : (
-              <span className="px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-200 bg-slate-100 text-slate-600">
-                ● NOT CONFIGURED
-              </span>
+              <StatusBadge tone="neutral" label="Not configured" />
             )}
           </div>
 
-          {zoho ? (
-            <div className="bg-slate-50/70 border border-slate-200 rounded-lg p-4 space-y-4">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Metric
-                  label="Client Connection"
-                  value={zoho.providerAccountName || "Zoho Account"}
-                />
-                <Metric label="Connected" value={formatDate(zoho.connectedAt)} />
-                <Metric label="Last sync" value={formatDate(zoho.lastSyncAt)} />
-              </div>
-              {zoho.lastError && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 font-medium">
-                  {zoho.lastError}
-                </div>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => void runSync(zoho)}
-                  disabled={workingId === zoho.id || !zoho.permissions.canSync}
-                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  <DatabaseZap className="h-4 w-4" />
-                  Sync Zoho CRM
-                </button>
-                {(zoho.status === "DEGRADED" || zoho.status === "ERROR") && (
-                  <button
-                    onClick={() => void runSync(zoho, true)}
-                    disabled={workingId === zoho.id || !zoho.permissions.canRetry}
-                    className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3.5 py-2 text-xs font-medium text-amber-800 shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    Retry sync
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="bg-slate-50/70 border border-slate-200 rounded-lg p-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-semibold text-slate-900">No Zoho CRM connected for this client</p>
-                <p className="mt-1 text-xs text-slate-500">
-                  An Administrator configures Zoho CRM in Admin Settings to enable deal handoffs for this client.
-                </p>
-              </div>
-              <span className="text-xs font-medium text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200 bg-white">
-                Admin Configured
-              </span>
-            </div>
-          )}
-        </MultiCrmCard>
-      </div>
+          <div className="p-4 space-y-4">
+            {zoho ? (
+              <>
+                <dl className="grid grid-cols-1 gap-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5 sm:grid-cols-3">
+                  <Metric label="Client org" value={zoho.providerAccountName || "Zoho Account"} />
+                  <Metric label="Connected" value={formatDate(zoho.connectedAt)} />
+                  <Metric label="Last sync" value={formatDate(zoho.lastSyncAt)} />
+                </dl>
 
+                {zoho.lastError && <InlineAlert tone="warning">{zoho.lastError}</InlineAlert>}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void runSync(zoho)}
+                    disabled={workingId === zoho.id || !zoho.permissions.canSync}
+                    className={UI.btnPrimary}
+                  >
+                    <DatabaseZap className="h-3.5 w-3.5" />
+                    {workingId === zoho.id ? "Syncing…" : "Sync Zoho CRM"}
+                  </button>
+                  {(zoho.status === "DEGRADED" || zoho.status === "ERROR") && (
+                    <button
+                      type="button"
+                      onClick={() => void runSync(zoho, true)}
+                      disabled={workingId === zoho.id || !zoho.permissions.canRetry}
+                      className={UI.btnSecondary}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Retry sync
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-col gap-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-[13px] font-semibold text-[#0D0E11]">No Zoho CRM connected for this client</p>
+                  <p className="mt-0.5 text-[12px] text-[#606673]">
+                    An Administrator connects Zoho CRM in Admin Settings to enable deal handoffs.
+                  </p>
+                </div>
+                <StatusBadge dot={false} tone="neutral" label="Admin configured" />
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</p>
-      <p className="mt-1 truncate text-xs font-medium text-slate-900" title={value}>
+    <div className="min-w-0">
+      <dt className="text-[11px] font-medium text-[#6E7485]">{label}</dt>
+      <dd className="mt-1 truncate text-[12.5px] font-medium tabular-nums text-[#0D0E11]" title={value}>
         {value}
-      </p>
+      </dd>
     </div>
   );
 }

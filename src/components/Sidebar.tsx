@@ -21,6 +21,9 @@ import {
   Shield,
   Clock3,
   FilePenLine,
+  Search,
+  ChevronsUpDown,
+  Check,
   X,
 } from "lucide-react";
 import { isAdminWorkspaceRole } from "@/lib/auth/roles";
@@ -31,30 +34,30 @@ export const WORKSPACE_NAV_GROUPS = [
   {
     label: "Workspace",
     items: [
-      { name: "Home Dashboard", href: "/", icon: LayoutGrid },
-      { name: "Integrations Hub", href: "/integrations", icon: Network },
+      { name: "Operations Hub", href: "/", icon: LayoutGrid },
+      { name: "Integrations", href: "/integrations", icon: Network },
     ],
   },
   {
-    label: "CRM & Pipeline",
+    label: "Records",
     items: [
-      { name: "Unified Lead Directory", href: "/leads", icon: Users },
+      { name: "Lead Directory", href: "/leads", icon: Users },
       { name: "Client CRM", href: "/client-crm", icon: Briefcase },
-      { name: "Aggregation Timeline", href: "/timeline", icon: TrendingUp },
+      { name: "Timeline", href: "/timeline", icon: TrendingUp },
     ],
   },
   {
     label: "Engage & AI",
     items: [
-      { name: "Twilio Smart Dialer", href: "/dialer", icon: Phone },
-      { name: "AI Copilot Suite", href: "/copilot", icon: Bot },
+      { name: "Smart Dialer", href: "/dialer", icon: Phone },
+      { name: "Lead Intelligence", href: "/copilot", icon: Bot },
       { name: "Script Architect", href: "/scripts", icon: FilePenLine },
-      { name: "Calendar Planner", href: "/calendar", icon: Calendar },
-      { name: "Documents & Proposals", href: "/documents", icon: FileText },
+      { name: "Calendar", href: "/calendar", icon: Calendar },
+      { name: "Documents", href: "/documents", icon: FileText },
     ],
   },
   {
-    label: "Operations",
+    label: "Revenue & Time",
     items: [
       { name: "Sales Operations", href: "/operations", icon: WalletCards },
       { name: "Time Audit", href: "/time-audit", icon: Clock3 },
@@ -75,25 +78,35 @@ export function getRouteTitle(pathname: string | null): string {
 export default function Sidebar({
   mobileOpen = false,
   onCloseMobile,
+  onOpenPalette,
 }: {
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
+  onOpenPalette?: () => void;
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user } = useClientAccount();
+  const {
+    user,
+    activeClientAccount,
+    clientAccounts,
+    selectClientAccount,
+    isClientAccountReady,
+  } = useClientAccount();
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(248);
+  const [sidebarWidth, setSidebarWidth] = useState(244);
   const [isResizing, setIsResizing] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [switcherError, setSwitcherError] = useState<string | null>(null);
   const sidebarRef = useRef<HTMLElement>(null);
+  const switcherRef = useRef<HTMLDivElement>(null);
 
-  /* Drag-to-resize */
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       if (!isResizing) return;
       const newWidth = e.clientX;
-      if (newWidth >= 216 && newWidth <= 360) setSidebarWidth(newWidth);
+      if (newWidth >= 216 && newWidth <= 320) setSidebarWidth(newWidth);
     };
     const handleMouseUp = () => setIsResizing(false);
     if (isResizing) {
@@ -105,6 +118,17 @@ export default function Sidebar({
       window.removeEventListener("mouseup", handleMouseUp);
     };
   }, [isResizing]);
+
+  useEffect(() => {
+    if (!switcherOpen) return;
+    const onOutside = (event: MouseEvent) => {
+      if (switcherRef.current && !switcherRef.current.contains(event.target as Node)) {
+        setSwitcherOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onOutside);
+    return () => window.removeEventListener("mousedown", onOutside);
+  }, [switcherOpen]);
 
   const signOut = async () => {
     if (isSigningOut) return;
@@ -120,62 +144,146 @@ export default function Sidebar({
     }
   };
 
+  const clientInitials = (activeClientAccount.name || "MC")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+
   const renderNavContent = (collapsed: boolean, isMobile = false) => (
-    <div className="flex h-full flex-col overflow-hidden">
-      {/* Brand Header */}
-      <div
-        className={`flex h-14 shrink-0 items-center border-b border-slate-800/90 px-3 ${
-          collapsed ? "justify-center" : "justify-between"
-        }`}
-      >
-        {!collapsed && (
-          <Link
-            href="/"
-            onClick={isMobile ? onCloseMobile : undefined}
-            className="flex items-center gap-2.5 overflow-hidden rounded-md py-1 focus-visible:outline-none"
-          >
-            <BrandIcon size={26} />
-            <div className="min-w-0 leading-tight">
-              <p className="truncate text-xs font-semibold tracking-tight text-white">
-                Multi-CRM
-              </p>
-              <p className="truncate text-[10px] font-medium text-slate-400">
-                Orchestrator
-              </p>
+    <div className="flex h-full flex-col overflow-hidden bg-[#F7F8F9] text-[#0D0E11]">
+      {/* Top Attio-Style Workspace & Client Switcher */}
+      <div className="relative shrink-0 border-b border-[#E5E7EB] px-2.5 py-2.5" ref={!isMobile ? switcherRef : undefined}>
+        <div className={`flex items-center gap-1.5 ${collapsed ? "justify-center" : "justify-between"}`}>
+          {!collapsed ? (
+            <button
+              type="button"
+              onClick={() => setSwitcherOpen((open) => !open)}
+              disabled={!isClientAccountReady || !clientAccounts.length}
+              aria-expanded={switcherOpen}
+              aria-label="Switch active client account"
+              className="group flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-[#ECEEF2] disabled:opacity-60 cursor-pointer"
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0D0E11] text-[10px] font-semibold tracking-tight text-white">
+                {clientInitials}
+              </span>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-[12.5px] font-semibold text-[#0D0E11]">
+                  {activeClientAccount.id ? activeClientAccount.name : "Multi-CRM"}
+                </span>
+                <span className="block truncate text-[10.5px] text-[#6E7485]">
+                  {activeClientAccount.id ? "Active client workspace" : "Loading workspace…"}
+                </span>
+              </span>
+              <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-[#868C98] group-hover:text-[#0D0E11]" />
+            </button>
+          ) : (
+            <Link
+              href="/"
+              title={activeClientAccount.name}
+              className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#ECEEF2]"
+            >
+              <BrandIcon size={22} />
+            </Link>
+          )}
+
+          {isMobile ? (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close navigation menu"
+              className="rounded-md p-1.5 text-[#606673] hover:bg-[#ECEEF2] hover:text-[#0D0E11] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setSwitcherOpen(false);
+                setIsCollapsed(!isCollapsed);
+              }}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="shrink-0 rounded-md p-1.5 text-[#6E7485] transition-colors hover:bg-[#ECEEF2] hover:text-[#0D0E11] cursor-pointer"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="h-3.5 w-3.5" />
+              ) : (
+                <PanelLeftClose className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
+        </div>
+
+        {/* Client Switcher Dropdown Popover */}
+        {switcherOpen && !collapsed && (
+          <div className="animate-palette-in absolute left-2.5 right-2.5 top-[calc(100%-2px)] z-50 rounded-lg border border-[#D1D5DB] bg-white p-1 shadow-lg">
+            <p className="px-2 py-1 text-[10.5px] font-medium text-[#868C98]">
+              Switch client account
+            </p>
+            <div className="max-h-60 overflow-y-auto">
+              {clientAccounts.map((account) => {
+                const isCurrent = account.id === activeClientAccount.id;
+                return (
+                  <button
+                    key={account.id}
+                    type="button"
+                    onClick={() => {
+                      setSwitcherError(null);
+                      setSwitcherOpen(false);
+                      void selectClientAccount(account.id).catch((reason) =>
+                        setSwitcherError(
+                          reason instanceof Error ? reason.message : "Client selection failed.",
+                        ),
+                      );
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] transition-colors cursor-pointer ${
+                      isCurrent
+                        ? "bg-[#F2F4F7] font-medium text-[#0D0E11]"
+                        : "text-[#374151] hover:bg-[#F7F8F9]"
+                    }`}
+                  >
+                    <span className="truncate">{account.name}</span>
+                    {isCurrent && <Check className="h-3.5 w-3.5 shrink-0 text-[#4F46E5]" />}
+                  </button>
+                );
+              })}
             </div>
-          </Link>
+            {switcherError && (
+              <p role="alert" className="px-2 py-1 text-[11px] text-rose-700">
+                {switcherError}
+              </p>
+            )}
+          </div>
         )}
 
-        {isMobile ? (
+        {/* Quick Search / Command Palette Entry (⌘K) */}
+        {!collapsed && onOpenPalette && (
           <button
             type="button"
-            onClick={onCloseMobile}
-            aria-label="Close navigation menu"
-            className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white cursor-pointer"
+            onClick={() => {
+              if (isMobile) onCloseMobile?.();
+              onOpenPalette();
+            }}
+            className="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-[12px] text-[#6E7485] transition-colors hover:border-[#D1D5DB] hover:text-[#0D0E11] cursor-pointer"
           >
-            <X className="h-4 w-4" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="shrink-0 rounded-md p-1.5 text-slate-400 transition-colors duration-150 hover:bg-slate-800 hover:text-white cursor-pointer"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4 text-blue-400" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
-            )}
+            <span className="flex items-center gap-2">
+              <Search className="h-3.5 w-3.5 text-[#868C98]" />
+              <span>Quick jump…</span>
+            </span>
+            <kbd className="rounded border border-[#E5E7EB] bg-[#F7F8F9] px-1 font-mono text-[10px] text-[#6E7485]">
+              ⌘K
+            </kbd>
           </button>
         )}
       </div>
 
-      {/* Grouped Navigation */}
+      {/* Grouped High-Density Navigation */}
       <nav
         aria-label="Agent workspace navigation"
-        className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3"
+        className="flex-1 space-y-4 overflow-y-auto px-2 py-3"
       >
         {user && isAdminWorkspaceRole(user.role) && (
           <div className="space-y-0.5">
@@ -184,11 +292,11 @@ export default function Sidebar({
               prefetch={true}
               onClick={isMobile ? onCloseMobile : undefined}
               title={collapsed ? "Admin Console" : undefined}
-              className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-amber-200 transition-colors duration-150 hover:bg-slate-800 hover:text-white ${
+              className={`flex items-center gap-2 rounded-[7px] px-2 py-1.5 text-[12.5px] font-medium text-[#3730A3] bg-[#EEF2FF]/70 hover:bg-[#EEF2FF] transition-colors ${
                 collapsed ? "justify-center" : ""
               }`}
             >
-              <Shield strokeWidth={1.75} className="h-4 w-4 shrink-0 text-amber-400" />
+              <Shield strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0 text-[#4F46E5]" />
               {!collapsed && <span className="truncate">Admin Console</span>}
             </Link>
           </div>
@@ -197,7 +305,7 @@ export default function Sidebar({
         {WORKSPACE_NAV_GROUPS.map((group) => (
           <div key={group.label} className="space-y-0.5">
             {!collapsed && (
-              <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <p className="px-2 pb-1 text-[10.5px] font-medium text-[#868C98]">
                 {group.label}
               </p>
             )}
@@ -212,18 +320,18 @@ export default function Sidebar({
                   aria-current={isActive ? "page" : undefined}
                   onClick={isMobile ? onCloseMobile : undefined}
                   title={collapsed ? item.name : undefined}
-                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                  className={`flex items-center gap-2 rounded-[7px] px-2 py-1.5 text-[13px] transition-colors duration-100 ${
                     collapsed ? "justify-center py-2" : ""
                   } ${
                     isActive
-                      ? "bg-blue-600 text-white shadow-2xs"
-                      : "text-slate-300 hover:bg-slate-800/90 hover:text-white"
+                      ? "bg-[#ECEEF2] font-medium text-[#0D0E11]"
+                      : "font-normal text-[#4B5162] hover:bg-[#EFEFF2]/80 hover:text-[#0D0E11]"
                   }`}
                 >
                   <Icon
-                    strokeWidth={1.75}
-                    className={`h-4 w-4 shrink-0 ${
-                      isActive ? "text-white" : "text-slate-400"
+                    strokeWidth={isActive ? 2 : 1.75}
+                    className={`h-[15px] w-[15px] shrink-0 ${
+                      isActive ? "text-[#4F46E5]" : "text-[#7C8292]"
                     }`}
                   />
                   {!collapsed && <span className="truncate">{item.name}</span>}
@@ -234,22 +342,22 @@ export default function Sidebar({
         ))}
       </nav>
 
-      {/* User Profile Bar */}
-      <div
-        className={`mx-2.5 mb-2.5 shrink-0 rounded-lg border border-slate-800 bg-slate-800/50 ${
-          collapsed ? "flex flex-col items-center p-2" : "p-2.5"
-        }`}
-      >
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-blue-500/30 bg-blue-600/20 text-[11px] font-semibold text-blue-200">
+      {/* Bottom Profile & Sign Out */}
+      <div className="shrink-0 border-t border-[#E5E7EB] p-2">
+        <div
+          className={`flex items-center gap-2 rounded-lg px-2 py-1.5 ${
+            collapsed ? "flex-col justify-center" : ""
+          }`}
+        >
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#D1D5DB] bg-white text-[10.5px] font-semibold text-[#0D0E11]">
             {user?.name?.slice(0, 2).toUpperCase() ?? "—"}
           </div>
           {!collapsed && (
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-white">
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate text-[12px] font-medium text-[#0D0E11]">
                 {user?.name ?? "Loading…"}
               </p>
-              <p className="truncate text-[11px] text-slate-400">
+              <p className="truncate text-[10.5px] text-[#6E7485]">
                 {user?.role === "ADMIN"
                   ? "Administrator"
                   : user?.role === "MANAGER"
@@ -258,66 +366,49 @@ export default function Sidebar({
               </p>
             </div>
           )}
-          {!collapsed && (
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              disabled={isSigningOut}
-              aria-label="Sign out"
-              title="Sign out"
-              className="shrink-0 rounded-md border border-slate-700/80 p-1.5 text-slate-400 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:cursor-wait disabled:opacity-50 cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-
-        {collapsed && (
           <button
             type="button"
             onClick={() => void signOut()}
             disabled={isSigningOut}
             aria-label="Sign out"
             title="Sign out"
-            className="mt-2 flex h-7 w-7 items-center justify-center rounded-md border border-slate-700 text-slate-400 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:cursor-wait disabled:opacity-50 cursor-pointer"
+            className="shrink-0 rounded-md p-1.5 text-[#6E7485] transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
           </button>
-        )}
+        </div>
       </div>
     </div>
   );
 
   return (
     <>
-      {/* Desktop Rail */}
       <aside
         ref={sidebarRef}
-        className={`relative hidden lg:flex shrink-0 flex-col justify-between h-dvh sticky top-0 z-30 bg-slate-900 border-r border-slate-800 ${
-          isResizing ? "transition-none" : "transition-[width] duration-200 ease-out"
+        className={`relative hidden lg:flex shrink-0 flex-col h-dvh sticky top-0 z-30 border-r border-[#E5E7EB] bg-[#F7F8F9] ${
+          isResizing ? "transition-none" : "transition-[width] duration-150 ease-out"
         }`}
-        style={{ width: isCollapsed ? "64px" : `${sidebarWidth}px` }}
+        style={{ width: isCollapsed ? "58px" : `${sidebarWidth}px` }}
       >
         {renderNavContent(isCollapsed, false)}
 
         {!isCollapsed && (
           <div
-            className="absolute top-0 right-0 z-40 h-full w-1 cursor-col-resize transition-colors hover:bg-blue-500/50"
+            className="absolute top-0 right-0 z-40 h-full w-1 cursor-col-resize transition-colors hover:bg-[#4F46E5]/30"
             onMouseDown={() => setIsResizing(true)}
-            title="Drag to resize sidebar width"
+            title="Drag to resize sidebar"
           />
         )}
       </aside>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-[80] flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-[#0D0E11]/35 backdrop-blur-[1px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 flex h-dvh w-64 max-w-[82vw] flex-col bg-slate-900 border-r border-slate-800 shadow-xl">
+          <aside className="relative z-10 flex h-dvh w-64 max-w-[82vw] flex-col border-r border-[#E5E7EB] bg-[#F7F8F9] shadow-xl">
             {renderNavContent(false, true)}
           </aside>
         </div>

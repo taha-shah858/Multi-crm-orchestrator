@@ -5,7 +5,7 @@ interface MultiCrmCardProps extends React.HTMLAttributes<HTMLDivElement> {
   className?: string;
 }
 
-/** Utilitarian surface container — crisp 1px slate border on white elevated surface. */
+/** Hairline-bordered structural container — pure white surface, zero muddy drop shadow. */
 export function MultiCrmCard({
   children,
   className = "",
@@ -13,7 +13,7 @@ export function MultiCrmCard({
 }: MultiCrmCardProps) {
   return (
     <div
-      className={`bg-white border border-slate-200/90 rounded-xl p-5 ${className}`}
+      className={`bg-white border border-[#E5E7EB] rounded-[10px] p-5 ${className}`}
       {...props}
     >
       {children}
@@ -21,7 +21,7 @@ export function MultiCrmCard({
   );
 }
 
-/** Recessed structural panel — subtle slate-50 surface for nested grouping without stacked shadows. */
+/** Subtle recessed tonal block for grouping metadata without stacked elevation. */
 export function MultiCrmInnerPanel({
   children,
   className = "",
@@ -29,7 +29,7 @@ export function MultiCrmInnerPanel({
 }: MultiCrmCardProps) {
   return (
     <div
-      className={`bg-slate-50/80 border border-slate-200/80 rounded-lg p-3.5 ${className}`}
+      className={`bg-[#F7F8F9] border border-[#E5E7EB] rounded-lg p-3.5 ${className}`}
       {...props}
     >
       {children}
@@ -47,7 +47,7 @@ export type MultiCrmTagVariant =
   | "danger"
   | "info";
 
-/** Unified semantic status badge — single-line, accessible contrast, crisp hairline border. */
+/** Restrained Linear/Attio semantic pill. */
 export function MultiCrmTag({
   children,
   variant = "neutral",
@@ -58,14 +58,14 @@ export function MultiCrmTag({
   className?: string;
 }) {
   const variants: Record<MultiCrmTagVariant, string> = {
-    cyan: "bg-blue-50 text-blue-700 border-blue-200/80",
-    info: "bg-blue-50 text-blue-700 border-blue-200/80",
-    magenta: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
-    purple: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+    cyan: "bg-[#EEF2FF] text-[#3730A3] border-[#C7D2FE]/70",
+    info: "bg-[#EEF2FF] text-[#3730A3] border-[#C7D2FE]/70",
+    magenta: "bg-violet-50 text-violet-700 border-violet-200/80",
+    purple: "bg-violet-50 text-violet-700 border-violet-200/80",
     success: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
     warning: "bg-amber-50 text-amber-800 border-amber-200/80",
     danger: "bg-rose-50 text-rose-700 border-rose-200/80",
-    neutral: "bg-slate-100 text-slate-700 border-slate-200/80",
+    neutral: "bg-[#F3F4F6] text-[#4B5162] border-[#E5E7EB]",
   };
 
   return (

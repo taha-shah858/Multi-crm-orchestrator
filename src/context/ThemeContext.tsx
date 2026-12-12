@@ -20,28 +20,28 @@ export interface ThemeDefinition {
   colors: ThemeColors;
 }
 
-const ENTERPRISE_LIGHT_COLORS: ThemeColors = {
-  crmBase: "#F8FAFC",
+const SWISS_LIGHT_COLORS: ThemeColors = {
+  crmBase: "#FFFFFF",
   crmSurface: "#FFFFFF",
   crmCard: "#FFFFFF",
-  crmInner: "#F1F5F9",
-  primaryCyan: "#2563EB",
-  secondaryPink: "#4F46E5",
+  crmInner: "#F7F8F9",
+  primaryCyan: "#4F46E5",
+  secondaryPink: "#4338CA",
   tertiaryPurple: "#4F46E5",
-  crmText: "#0F172A",
-  crmTextMuted: "#64748B",
+  crmText: "#0D0E11",
+  crmTextMuted: "#606673",
 };
 
 export const THEME_PRESETS: Record<string, ThemeDefinition> = {
   lumina: {
     name: "lumina",
-    label: "Enterprise Light (Default)",
-    colors: ENTERPRISE_LIGHT_COLORS,
+    label: "Swiss Minimalist (Default)",
+    colors: SWISS_LIGHT_COLORS,
   },
   light: {
     name: "light",
-    label: "Enterprise Light",
-    colors: ENTERPRISE_LIGHT_COLORS,
+    label: "Swiss Minimalist",
+    colors: SWISS_LIGHT_COLORS,
   },
 };
 
@@ -57,7 +57,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [currentTheme, setCurrentTheme] = useState<string>("lumina");
-  const [colors, setColors] = useState<ThemeColors>(ENTERPRISE_LIGHT_COLORS);
+  const [colors, setColors] = useState<ThemeColors>(SWISS_LIGHT_COLORS);
 
   useEffect(() => {
     const root = document.documentElement;
