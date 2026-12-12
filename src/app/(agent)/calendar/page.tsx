@@ -54,7 +54,7 @@ export default function CalendarPage() {
       try {
         const [calendarResponse, contactsResponse] = await Promise.all([
           fetch("/api/calendar/events", { cache: "no-store", signal: controller.signal }),
-          fetch("/api/contacts", { cache: "no-store", signal: controller.signal }),
+          fetch("/api/contacts?view=summary", { cache: "no-store", signal: controller.signal }),
         ]);
         const [calendar, contactsPayload] = await Promise.all([
           readApiJson<{ success: true; appointments: Appointment[]; intents: Intent[] }>(calendarResponse),

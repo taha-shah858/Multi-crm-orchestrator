@@ -1,11 +1,11 @@
 import ClientLayoutWrapper from "@/components/ClientLayoutWrapper";
 import { ClientAccountProvider } from "@/context/ClientAccountContext";
-import { requireAgentWorkspaceUser } from "@/lib/auth/server-workspace";
+import { getAgentWorkspaceBootstrap } from "@/lib/auth/server-workspace";
 
 export default async function AgentLayout({ children }: { children: React.ReactNode }) {
-  await requireAgentWorkspaceUser();
+  const initialSession = await getAgentWorkspaceBootstrap();
   return (
-    <ClientAccountProvider>
+    <ClientAccountProvider initialSession={initialSession}>
       <ClientLayoutWrapper>{children}</ClientLayoutWrapper>
     </ClientAccountProvider>
   );

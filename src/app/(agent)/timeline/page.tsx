@@ -181,7 +181,7 @@ export default function TimelinePage() {
     setIsLoadingContacts(true);
 
     try {
-      const response = await fetch("/api/contacts", { cache: "no-store" });
+      const response = await fetch("/api/contacts?view=summary", { cache: "no-store" });
       const data = await response.json();
 
       if (version !== requestVersion.current || currentClientAccountId.current !== clientAccountId) return;

@@ -56,7 +56,7 @@ function generatedContent(channel: Channel, purpose: string, data: Awaited<Retur
 export async function listSalesScripts(context: RequestContext) {
   await prepareActiveClientSync(context);
   const contacts = await listAiClientContacts(context);
-  return prisma.salesScript.findMany({ where: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, OR: [{ contactId: null }, { contactId: { in: contacts.map(contact => contact.id) } }] }, include: { contact: { select: { id: true, firstName: true, lastName: true, company: true } }, leadAnalysis: { select: { id: true, leadScore: true, temperature: true } } }, orderBy: { updatedAt: "desc" }, take: 100 });
+  return prisma.salesScript.findMany({ where: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, OR: [{ contactId: null }, { contactId: { in: contacts.map(contact => contact.id) } }] }, include: { contact: { select: { id: true, firstName: true, lastName: true, email: true, company: true } }, leadAnalysis: { select: { id: true, leadScore: true, temperature: true } } }, orderBy: { updatedAt: "desc" }, take: 100 });
 }
 
 export async function generateSalesScript(context: RequestContext, input: ScriptInput, requestId: string) {
@@ -75,7 +75,7 @@ export async function generateSalesScript(context: RequestContext, input: Script
     recentConversations: data.interactions.map(item => ({ ...item, body: item.body?.slice(0, 6000), excerpt: (item.body?.length ?? 0) > 6000 })),
   });
   const content = generated.content ?? generatedContent(selectedChannel, purpose, data);
-  const script = await prisma.salesScript.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: data.contact?.id, leadAnalysisId: data.analysis?.id, userId: context.user.id, channel: selectedChannel, source: generated.content ? "GENERATED" : "TEMPLATE", templateKey: selectedTemplate?.key, title: `${selectedChannel} · ${data.contact ? `${data.contact.firstName} ${data.contact.lastName}` : data.account.brandName}`, purpose, content, contextSnapshot: { brand: data.account.brandName, interactionCount: data.interactions.length, analysisScore: data.analysis?.leadScore ?? null, analysisTemperature: data.analysis?.temperature ?? null, brief, generation: generated.generation } }, include: { contact: { select: { id: true, firstName: true, lastName: true, company: true } }, leadAnalysis: { select: { id: true, leadScore: true, temperature: true } } } });
+  const script = await prisma.salesScript.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: data.contact?.id, leadAnalysisId: data.analysis?.id, userId: context.user.id, channel: selectedChannel, source: generated.content ? "GENERATED" : "TEMPLATE", templateKey: selectedTemplate?.key, title: `${selectedChannel} · ${data.contact ? `${data.contact.firstName} ${data.contact.lastName}` : data.account.brandName}`, purpose, content, contextSnapshot: { brand: data.account.brandName, interactionCount: data.interactions.length, analysisScore: data.analysis?.leadScore ?? null, analysisTemperature: data.analysis?.temperature ?? null, brief, generation: generated.generation } }, include: { contact: { select: { id: true, firstName: true, lastName: true, email: true, company: true } }, leadAnalysis: { select: { id: true, leadScore: true, temperature: true } } } });
   await recordAuditEvent(context, { action: "SCRIPT_CREATED", entityType: "SALES_SCRIPT", entityId: script.id, requestId, source: "PLATFORM", metadata: { channel: script.channel, source: script.source, templateKey: script.templateKey } });
   return script;
 }
@@ -88,7 +88,7 @@ export async function createManualSalesScript(context: RequestContext, input: Sc
   const content = typeof input.content === "string" ? input.content.trim() : "";
   if (!title || !purpose || !content) throw new AppError("INVALID_SCRIPT_INPUT", 422, "Manual script details are required.", "Enter a title, purpose, and script content before saving.");
   const data = await contextFor(context, input);
-  const script = await prisma.salesScript.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: data.contact?.id, leadAnalysisId: data.analysis?.id, userId: context.user.id, channel: selectedChannel, source: "MANUAL", title, purpose, content, contextSnapshot: { brand: data.account.brandName } }, include: { contact: { select: { id: true, firstName: true, lastName: true, company: true } }, leadAnalysis: { select: { id: true, leadScore: true, temperature: true } } } });
+  const script = await prisma.salesScript.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: data.contact?.id, leadAnalysisId: data.analysis?.id, userId: context.user.id, channel: selectedChannel, source: "MANUAL", title, purpose, content, contextSnapshot: { brand: data.account.brandName } }, include: { contact: { select: { id: true, firstName: true, lastName: true, email: true, company: true } }, leadAnalysis: { select: { id: true, leadScore: true, temperature: true } } } });
   await recordAuditEvent(context, { action: "SCRIPT_CREATED", entityType: "SALES_SCRIPT", entityId: script.id, requestId, source: "PLATFORM", metadata: { channel: script.channel, source: script.source } });
   return script;
 }
@@ -99,7 +99,7 @@ export async function updateSalesScript(context: RequestContext, id: string, inp
   if (!existing) throw new AppError("SCRIPT_NOT_FOUND", 404, "Script is outside active client.", "Choose a script from the active client account.");
   if (existing.contactId) await requireAiClientContact(context, existing.contactId);
   const text = (value: unknown, fallback: string) => typeof value === "string" && value.trim() ? value.trim() : fallback;
-  const script = await prisma.salesScript.update({ where: { id }, data: { title: text(input.title, existing.title), purpose: text(input.purpose, existing.purpose), content: text(input.content, existing.content), isManualOverride: true }, include: { contact: { select: { id: true, firstName: true, lastName: true, company: true } }, leadAnalysis: { select: { id: true, leadScore: true, temperature: true } } } });
+  const script = await prisma.salesScript.update({ where: { id }, data: { title: text(input.title, existing.title), purpose: text(input.purpose, existing.purpose), content: text(input.content, existing.content), isManualOverride: true }, include: { contact: { select: { id: true, firstName: true, lastName: true, email: true, company: true } }, leadAnalysis: { select: { id: true, leadScore: true, temperature: true } } } });
   await recordAuditEvent(context, { action: "SCRIPT_UPDATED", entityType: "SALES_SCRIPT", entityId: script.id, requestId, source: "PLATFORM", metadata: { channel: script.channel, manualOverride: true } });
   return script;
 }

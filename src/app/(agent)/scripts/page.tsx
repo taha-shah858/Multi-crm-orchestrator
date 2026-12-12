@@ -1,17 +1,35 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FilePenLine, FileText, Plus, Save, Sparkles, UserRound } from "lucide-react";
+import { FilePenLine, FileText, Mail, Plus, Save, Sparkles, UserRound } from "lucide-react";
 import { MultiCrmCard, MultiCrmTag } from "@/components/ui/MultiCrmCard";
 import { useClientAccount } from "@/context/ClientAccountContext";
 import { readApiJson } from "@/lib/http/client-api";
+import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
 import { generationLabel, generationMessage } from "@/lib/ai/content-provenance";
 
 type Channel = "CALL" | "SMS" | "EMAIL";
-interface Contact { id: string; firstName: string; lastName: string; company: string | null; }
+interface Contact { id: string; firstName: string; lastName: string; email: string | null; company: string | null; }
 interface Analysis { contactId: string | null; id: string; leadScore: number; temperature: string; contact: { firstName: string; lastName: string } | null; }
 interface Template { key: string; name: string; channel: Channel; purpose: string; }
-interface Script { id: string; title: string; purpose: string; content: string; channel: Channel; source: "GENERATED" | "MANUAL" | "TEMPLATE"; contextSnapshot?: unknown; isManualOverride: boolean; contact: { firstName: string; lastName: string; company: string | null } | null; leadAnalysis?: { id: string; leadScore: number; temperature: string } | null; }
+interface Script { id: string; title: string; purpose: string; content: string; channel: Channel; source: "GENERATED" | "MANUAL" | "TEMPLATE"; contextSnapshot?: unknown; isManualOverride: boolean; contact: { id?: string; firstName: string; lastName: string; email?: string | null; company: string | null } | null; leadAnalysis?: { id: string; leadScore: number; temperature: string } | null; }
+
+const INVALID_EMAILS = new Set(["no-email@crm.invalid", "noemail@crm.invalid"]);
+
+function buildGmailComposeUrl(to: string | null | undefined, title: string, purpose: string, content: string) {
+  const params = new URLSearchParams({ view: "cm", fs: "1" });
+  const recipient = to?.trim();
+  if (recipient && !INVALID_EMAILS.has(recipient.toLowerCase())) {
+    params.set("to", recipient);
+  }
+  const trimmedContent = content.trim();
+  const subjectMatch = trimmedContent.match(/^(?:subject\s*:\s*)(.+)(?:\r?\n|$)/i);
+  const subject = subjectMatch?.[1]?.trim() || title.trim() || purpose.trim();
+  const body = subjectMatch ? trimmedContent.slice(subjectMatch[0].length).trimStart() : trimmedContent;
+  if (subject) params.set("su", subject);
+  if (body) params.set("body", body);
+  return `https://mail.google.com/mail/?${params.toString()}`;
+}
 
 function ScriptWarmthBadge({ temperature, score }: { temperature: string; score: number }) {
   const t = temperature.toLowerCase();
@@ -47,34 +65,43 @@ export default function ScriptsPage() {
     const requestVersion = ++clientRequestVersion.current;
     const clientAccountId = activeClientAccount.id;
 
+    const cacheScope = `client:${clientAccountId}`;
+    const cachedContacts = getCachedApiValue<{ success: true; contacts: Contact[] }>(cacheScope, "/api/ai/contacts");
+    const cachedAnalyses = getCachedApiValue<{ success: true; analyses: Analysis[] }>(cacheScope, "/api/lead-analyses");
+    const cachedScripts = getCachedApiValue<{ success: true; scripts: Script[] }>(cacheScope, "/api/scripts");
+    const cachedTemplates = getCachedApiValue<{ success: true; templates: Template[] }>(cacheScope, "/api/scripts/templates");
+    const hasWarmCache = Boolean(cachedContacts && cachedAnalyses && cachedScripts && cachedTemplates);
+
     queueMicrotask(() => {
     if (controller.signal.aborted) return;
-    setIsLoading(true);
     setMessage(null);
-    setContacts([]);
-    setAnalyses([]);
-    setTemplates([]);
-    setScripts([]);
     setSelected(null);
     setContactId("");
     setBrief("");
     setLeadAnalysisId("");
     setDraft({ title: "", purpose: "", content: "", channel: "EMAIL" });
+    if (hasWarmCache) {
+      setContacts(cachedContacts!.contacts);
+      setAnalyses(cachedAnalyses!.analyses.filter(item => !item.contactId || cachedContacts!.contacts.some(contact => contact.id === item.contactId)));
+      setScripts(cachedScripts!.scripts);
+      setTemplates(cachedTemplates!.templates);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+      setContacts([]);
+      setAnalyses([]);
+      setTemplates([]);
+      setScripts([]);
+    }
     });
 
     const load = async () => {
       try {
-        const [contactsResponse, analysesResponse, scriptsResponse, templatesResponse] = await Promise.all([
-          fetch("/api/ai/contacts", { cache: "no-store", signal: controller.signal }),
-          fetch("/api/lead-analyses", { cache: "no-store", signal: controller.signal }),
-          fetch("/api/scripts", { cache: "no-store", signal: controller.signal }),
-          fetch("/api/scripts/templates", { cache: "no-store", signal: controller.signal }),
-        ]);
         const [contactsPayload, analysesPayload, scriptsPayload, templatesPayload] = await Promise.all([
-          readApiJson<{ success: true; contacts: Contact[] }>(contactsResponse),
-          readApiJson<{ success: true; analyses: Analysis[] }>(analysesResponse),
-          readApiJson<{ success: true; scripts: Script[] }>(scriptsResponse),
-          readApiJson<{ success: true; templates: Template[] }>(templatesResponse),
+          fetchCachedApiJson<{ success: true; contacts: Contact[] }>(cacheScope, "/api/ai/contacts", { signal: controller.signal }),
+          fetchCachedApiJson<{ success: true; analyses: Analysis[] }>(cacheScope, "/api/lead-analyses", { signal: controller.signal }),
+          fetchCachedApiJson<{ success: true; scripts: Script[] }>(cacheScope, "/api/scripts", { signal: controller.signal }),
+          fetchCachedApiJson<{ success: true; templates: Template[] }>(cacheScope, "/api/scripts/templates", { signal: controller.signal }),
         ]);
         if (controller.signal.aborted || requestVersion !== clientRequestVersion.current || currentClientAccountId.current !== clientAccountId) return;
         setContacts(contactsPayload.contacts);
@@ -123,6 +150,7 @@ export default function ScriptsPage() {
       const data = await readApiJson<{ success: true; script: Script }>(response);
       if (requestVersion !== clientRequestVersion.current || currentClientAccountId.current !== clientAccountId) return;
       const script = data.script;
+      invalidateApiCache("/api/scripts", `client:${clientAccountId}`);
       setScripts((current) => [script, ...current]);
       chooseScript(script);
       setMessage({ tone: "success", text: generationMessage(script) });
@@ -156,6 +184,7 @@ export default function ScriptsPage() {
       const data = await readApiJson<{ success: true; script: Script }>(response);
       if (requestVersion !== clientRequestVersion.current || currentClientAccountId.current !== clientAccountId) return;
       const script = data.script;
+      invalidateApiCache("/api/scripts", `client:${clientAccountId}`);
       setScripts((current) => current.some((item) => item.id === script.id) ? current.map((item) => item.id === script.id ? script : item) : [script, ...current]);
       chooseScript(script);
       setMessage({ tone: "success", text: manual ? "Manual script saved." : "Script correction saved and audited." });
@@ -168,6 +197,15 @@ export default function ScriptsPage() {
       }
     }
   };
+
+  const activeRecipientEmail =
+    selected?.contact?.email ??
+    contacts.find((contact) => contact.id === contactId)?.email ??
+    null;
+  const gmailComposeUrl =
+    draft.channel === "EMAIL" && draft.content.trim()
+      ? buildGmailComposeUrl(activeRecipientEmail, draft.title, draft.purpose, draft.content)
+      : null;
 
   const inputCls = "w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600";
   const labelCls = "block text-xs font-semibold uppercase tracking-wider text-slate-700";
@@ -279,6 +317,16 @@ export default function ScriptsPage() {
           </div>
 
           <div className="flex flex-wrap justify-end gap-3 pt-3 border-t border-slate-200">
+            {gmailComposeUrl && (
+              <a
+                href={gmailComposeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm shadow-xs transition-colors inline-flex items-center gap-1.5"
+              >
+                <Mail className="w-3.5 h-3.5" />Open in Gmail
+              </a>
+            )}
             <button
               onClick={() => { setSelected(null); setDraft({ title: "", purpose: "", content: "", channel }); }}
               className="px-4 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium text-sm shadow-xs transition-colors cursor-pointer"

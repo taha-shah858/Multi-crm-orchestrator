@@ -108,7 +108,7 @@ export default function OperationsPage() {
       const signal = controller?.signal;
       const [commissionsRes, contactsRes, salesRes] = await Promise.all([
         fetch(`/api/commissions?${reportQuery(reportDates)}`, { cache: "no-store", signal }),
-        fetch("/api/contacts", { cache: "no-store", signal }),
+        fetch("/api/contacts?view=summary", { cache: "no-store", signal }),
         fetch(`/api/agent-sales?${reportQuery(reportDates)}`, { cache: "no-store", signal }),
       ]);
 

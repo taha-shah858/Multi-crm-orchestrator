@@ -28,7 +28,7 @@ export async function getAdminDashboard(user: AuthenticatedUser, filters: Reconc
   requireElevated(user);
   const organizationId = user.organizationId;
   const commissionWhere = { organizationId, ...commissionPeriodWhere(filters) };
-  const [clients, agents, commissions, timeLogs, audits, syncRuns, balances, timeTotal] = await prisma.$transaction([
+  const [clients, agents, commissions, timeLogs, audits, syncRuns, balances, timeTotal] = await Promise.all([
     prisma.clientAccount.findMany({
       where: { organizationId },
       select: {
@@ -128,7 +128,7 @@ export async function getAdminDashboard(user: AuthenticatedUser, filters: Reconc
     }),
     prisma.commissionRecord.findMany({ where: commissionWhere, select: { expectedCents: true, receivedCents: true, currency: true, deal: { select: { valueCents: true, status: true } } } }),
     prisma.timeLog.groupBy({ by: ["source", "isManualOverride"], orderBy: { source: "asc" }, where: { organizationId, loggedAt: reconciliationDateRange(filters) }, _sum: { minutes: true, trackedSeconds: true } }),
-  ], { isolationLevel: "RepeatableRead" });
+  ]);
 
 
   return {

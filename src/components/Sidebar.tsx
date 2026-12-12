@@ -22,6 +22,7 @@ import {
   Clock3,
 } from "lucide-react";
 import { isAdminWorkspaceRole } from "@/lib/auth/roles";
+import { invalidateApiCache } from "@/lib/http/client-cache";
 import BrandIcon from "@/components/ui/BrandIcon";
 
 const workspaceNavigation = [
@@ -73,6 +74,7 @@ export default function Sidebar() {
     try {
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error("Logout failed");
+      invalidateApiCache();
       router.replace("/login");
       router.refresh();
     } catch {
@@ -137,6 +139,7 @@ export default function Sidebar() {
               <Link
                 key={item.name}
                 href={item.href}
+                prefetch={true}
                 title={isCollapsed ? item.name : undefined}
                 className={`flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium transition-colors duration-150 ${
                   isCollapsed ? "justify-center" : ""

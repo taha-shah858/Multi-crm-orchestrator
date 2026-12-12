@@ -166,15 +166,89 @@ export async function deleteSession(token: string | undefined) {
   ]);
 }
 
+const LAST_SEEN_THROTTLE_MS = 5 * 60 * 1000;
+
 export async function findAuthenticatedUser(sessionToken: string | undefined) {
   if (!sessionToken) return null;
-  const session = await prisma.authSession.findUnique({ where: { tokenHash: tokenHash(sessionToken) }, include: { user: true } });
-  if (!session || session.expiresAt <= new Date() || session.user.status !== "ACTIVE") {
-    if (session) await prisma.authSession.delete({ where: { id: session.id } });
+  const session = await prisma.authSession.findUnique({
+    where: { tokenHash: tokenHash(sessionToken) },
+    select: {
+      id: true,
+      expiresAt: true,
+      lastSeenAt: true,
+      user: {
+        select: { id: true, organizationId: true, name: true, email: true, role: true, status: true },
+      },
+    },
+  });
+  const now = Date.now();
+  if (!session || session.expiresAt.getTime() <= now || session.user.status !== "ACTIVE") {
+    if (session) await prisma.authSession.delete({ where: { id: session.id } }).catch(() => {});
     return null;
   }
-  void prisma.authSession.update({ where: { id: session.id }, data: { lastSeenAt: new Date() } });
+  if (now - session.lastSeenAt.getTime() > LAST_SEEN_THROTTLE_MS) {
+    void prisma.authSession.update({ where: { id: session.id }, data: { lastSeenAt: new Date(now) } }).catch(() => {});
+  }
   return toAuthenticatedUser(session.user);
+}
+
+/**
+ * Resolves the session user and verifies access to the active client account in
+ * a single database round-trip (zero stale auth cache, zero redundant queries).
+ */
+export async function findAuthenticatedUserWithClientAccess(
+  sessionToken: string | undefined,
+  activeClientAccountId: string,
+): Promise<{ user: AuthenticatedUser; hasClientAccess: boolean } | null> {
+  if (!sessionToken) return null;
+  const session = await prisma.authSession.findUnique({
+    where: { tokenHash: tokenHash(sessionToken) },
+    select: {
+      id: true,
+      expiresAt: true,
+      lastSeenAt: true,
+      user: {
+        select: {
+          id: true,
+          organizationId: true,
+          name: true,
+          email: true,
+          role: true,
+          status: true,
+          organization: {
+            select: {
+              clients: {
+                where: { id: activeClientAccountId, status: "ACTIVE" },
+                select: {
+                  id: true,
+                  agentAssignments: {
+                    where: { clientAccountId: activeClientAccountId },
+                    select: { userId: true },
+                  },
+                },
+                take: 1,
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  const now = Date.now();
+  if (!session || session.expiresAt.getTime() <= now || session.user.status !== "ACTIVE") {
+    if (session) await prisma.authSession.delete({ where: { id: session.id } }).catch(() => {});
+    return null;
+  }
+  if (now - session.lastSeenAt.getTime() > LAST_SEEN_THROTTLE_MS) {
+    void prisma.authSession.update({ where: { id: session.id }, data: { lastSeenAt: new Date(now) } }).catch(() => {});
+  }
+  const matchedAccount = session.user.organization.clients[0];
+  const hasClientAccess = Boolean(
+    matchedAccount &&
+    (session.user.role !== "AGENT" ||
+      matchedAccount.agentAssignments.some((assignment) => assignment.userId === session.user.id)),
+  );
+  return { user: toAuthenticatedUser(session.user), hasClientAccess };
 }
 
 export async function listAccessibleClientAccounts(user: AuthenticatedUser): Promise<ClientAccountSummary[]> {

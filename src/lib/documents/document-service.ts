@@ -11,7 +11,29 @@ type DocumentKind = "PROPOSAL" | "FOLLOW_UP_EMAIL" | "FOLLOW_UP_MESSAGE" | "MANU
 type DocumentStatus = "DRAFT" | "FINAL";
 const kinds = ["PROPOSAL", "FOLLOW_UP_EMAIL", "FOLLOW_UP_MESSAGE", "MANUAL_NOTE", "FILE_UPLOAD"] as const;
 const editableKinds = ["PROPOSAL", "FOLLOW_UP_EMAIL", "FOLLOW_UP_MESSAGE", "MANUAL_NOTE"] as const;
-const documentInclude = { contact: { select: { id: true, firstName: true, lastName: true, company: true, email: true } }, leadAnalysis: { select: { id: true, summary: true, requirements: true, timeline: true, budget: true, leadScore: true } }, deal: { select: { id: true, title: true, valueCents: true, currency: true, status: true } } } as const;
+const documentSelect = {
+  id: true,
+  organizationId: true,
+  clientAccountId: true,
+  contactId: true,
+  leadAnalysisId: true,
+  dealId: true,
+  userId: true,
+  type: true,
+  source: true,
+  status: true,
+  title: true,
+  content: true,
+  fileName: true,
+  mimeType: true,
+  contextSnapshot: true,
+  isManualOverride: true,
+  createdAt: true,
+  updatedAt: true,
+  contact: { select: { id: true, firstName: true, lastName: true, company: true, email: true } },
+  leadAnalysis: { select: { id: true, summary: true, requirements: true, timeline: true, budget: true, leadScore: true } },
+  deal: { select: { id: true, title: true, valueCents: true, currency: true, status: true } },
+} as const;
 
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
 const kind = (value: unknown, options: readonly DocumentKind[] = kinds): DocumentKind => { if (options.includes(value as DocumentKind)) return value as DocumentKind; throw new AppError("INVALID_DOCUMENT_INPUT", 422, "Invalid document type.", "Choose a supported document type."); };
@@ -59,7 +81,7 @@ function generatedDocument(type: Exclude<DocumentKind, "MANUAL_NOTE" | "FILE_UPL
 export async function listDocuments(context: RequestContext) {
   await prepareActiveClientSync(context);
   const contacts = await listAiClientContacts(context);
-  return prisma.document.findMany({ where: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, OR: [{ contactId: null }, { contactId: { in: contacts.map(contact => contact.id) } }] }, include: documentInclude, orderBy: { updatedAt: "desc" }, take: 100 });
+  return prisma.document.findMany({ where: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, OR: [{ contactId: null }, { contactId: { in: contacts.map(contact => contact.id) } }] }, select: documentSelect, orderBy: { updatedAt: "desc" }, take: 100 });
 }
 
 export async function generateDocument(context: RequestContext, input: Input, requestId: string) {
@@ -79,21 +101,21 @@ export async function generateDocument(context: RequestContext, input: Input, re
     recentConversations: data.selectedInteraction ? [] : type === "PROPOSAL" ? data.interactions : [],
   }, { strict: true });
   const content = generated.content ? generated.content + (type === "PROPOSAL" ? "\n\n## Commercial terms — review required\nPrice: [To confirm]\nPayment terms: [To confirm]\nDelivery dates: [To confirm]\nNo prospect budget or deal value has been treated as an approved quotation." : "") : draft.content;
-  const document = await prisma.document.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: data.contactId, leadAnalysisId: data.leadAnalysisId, dealId: data.dealId, userId: context.user.id, type, source: "GENERATED", title: draft.title, content, contextSnapshot: { brand: data.account.brandName, contact: data.contact ? `${data.contact.firstName} ${data.contact.lastName}` : null, analysisScore: data.leadAnalysis?.leadScore ?? null, dealId: data.deal?.id ?? null, interactionId: data.selectedInteraction?.id ?? null, brief, generation: generated.generation } }, include: documentInclude });
+  const document = await prisma.document.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: data.contactId, leadAnalysisId: data.leadAnalysisId, dealId: data.dealId, userId: context.user.id, type, source: "GENERATED", title: draft.title, content, contextSnapshot: { brand: data.account.brandName, contact: data.contact ? `${data.contact.firstName} ${data.contact.lastName}` : null, analysisScore: data.leadAnalysis?.leadScore ?? null, dealId: data.deal?.id ?? null, interactionId: data.selectedInteraction?.id ?? null, brief, generation: generated.generation } }, select: documentSelect });
   await recordAuditEvent(context, { action: "DOCUMENT_GENERATED", entityType: "DOCUMENT", entityId: document.id, requestId, source: "PLATFORM", metadata: { type, provider: generated.generation.provider } });
   return document;
 }
 
 export async function createManualDocument(context: RequestContext, input: Input, requestId: string) {
-  await prepareActiveClientSync(context); const type = kind(input.type, editableKinds); const title = text(input.title); const content = text(input.content); if (!title || !content) throw new AppError("INVALID_DOCUMENT_INPUT", 422, "Document details are required.", "Enter a title and document content before saving."); const data = await documentContext(context, input); const document = await prisma.document.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: data.contactId, leadAnalysisId: data.leadAnalysisId, dealId: data.dealId, userId: context.user.id, type, source: "MANUAL", status: status(input.status), title, content, contextSnapshot: { brand: data.account.brandName } }, include: documentInclude }); await recordAuditEvent(context, { action: "DOCUMENT_CREATED", entityType: "DOCUMENT", entityId: document.id, requestId, source: "PLATFORM", metadata: { type, source: document.source } }); return document;
+  await prepareActiveClientSync(context); const type = kind(input.type, editableKinds); const title = text(input.title); const content = text(input.content); if (!title || !content) throw new AppError("INVALID_DOCUMENT_INPUT", 422, "Document details are required.", "Enter a title and document content before saving."); const data = await documentContext(context, input); const document = await prisma.document.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: data.contactId, leadAnalysisId: data.leadAnalysisId, dealId: data.dealId, userId: context.user.id, type, source: "MANUAL", status: status(input.status), title, content, contextSnapshot: { brand: data.account.brandName } }, select: documentSelect }); await recordAuditEvent(context, { action: "DOCUMENT_CREATED", entityType: "DOCUMENT", entityId: document.id, requestId, source: "PLATFORM", metadata: { type, source: document.source } }); return document;
 }
 
 export async function updateDocument(context: RequestContext, id: string, input: Input, requestId: string) {
-  await prepareActiveClientSync(context); const existing = await prisma.document.findFirst({ where: { id, organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId } }); if (!existing) throw new AppError("DOCUMENT_NOT_FOUND", 404, "Document is outside active client.", "Choose a document from the active client account."); if (existing.contactId) await requireAiClientContact(context, existing.contactId); if (existing.source === "UPLOADED") throw new AppError("INVALID_DOCUMENT_INPUT", 422, "Uploaded files cannot be edited as text.", "Download the PDF, revise it, then upload the new version."); const title = input.title === undefined ? existing.title : text(input.title); const content = input.content === undefined ? existing.content : text(input.content); if (!title || !content) throw new AppError("INVALID_DOCUMENT_INPUT", 422, "Document details are required.", "Enter a title and document content before saving."); const document = await prisma.document.update({ where: { id }, data: { title, content, status: status(input.status, existing.status), isManualOverride: true }, include: documentInclude }); await recordAuditEvent(context, { action: "DOCUMENT_UPDATED", entityType: "DOCUMENT", entityId: document.id, requestId, source: "PLATFORM", metadata: { type: document.type, manualOverride: true } }); return document;
+  await prepareActiveClientSync(context); const existing = await prisma.document.findFirst({ where: { id, organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId } }); if (!existing) throw new AppError("DOCUMENT_NOT_FOUND", 404, "Document is outside active client.", "Choose a document from the active client account."); if (existing.contactId) await requireAiClientContact(context, existing.contactId); if (existing.source === "UPLOADED") throw new AppError("INVALID_DOCUMENT_INPUT", 422, "Uploaded files cannot be edited as text.", "Download the PDF, revise it, then upload the new version."); const title = input.title === undefined ? existing.title : text(input.title); const content = input.content === undefined ? existing.content : text(input.content); if (!title || !content) throw new AppError("INVALID_DOCUMENT_INPUT", 422, "Document details are required.", "Enter a title and document content before saving."); const document = await prisma.document.update({ where: { id }, data: { title, content, status: status(input.status, existing.status), isManualOverride: true }, select: documentSelect }); await recordAuditEvent(context, { action: "DOCUMENT_UPDATED", entityType: "DOCUMENT", entityId: document.id, requestId, source: "PLATFORM", metadata: { type: document.type, manualOverride: true } }); return document;
 }
 
 export async function uploadPdfDocument(context: RequestContext, input: { file: File; title?: string; contactId?: string; leadAnalysisId?: string; dealId?: string }, requestId: string) {
-  await prepareActiveClientSync(context); const file = input.file; if (file.type !== "application/pdf" || file.size === 0 || file.size > 5 * 1024 * 1024) throw new AppError("DOCUMENT_FILE_INVALID", 422, "Invalid PDF file.", "Upload a non-empty PDF smaller than 5 MB."); const fileBytes = Buffer.from(await file.arrayBuffer()); if (!fileBytes.subarray(0, 1024).includes(Buffer.from("%PDF-"))) throw new AppError("DOCUMENT_FILE_INVALID", 422, "Invalid PDF contents.", "Choose a valid PDF file, not a renamed text or image file."); const data = await documentContext(context, input); const document = await prisma.document.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: data.contactId, leadAnalysisId: data.leadAnalysisId, dealId: data.dealId, userId: context.user.id, type: "FILE_UPLOAD", source: "UPLOADED", status: "FINAL", title: text(input.title) || file.name, fileName: file.name, mimeType: file.type, fileData: fileBytes, contextSnapshot: { brand: data.account.brandName, uploadedFile: file.name } }, include: documentInclude }); await recordAuditEvent(context, { action: "DOCUMENT_UPLOADED", entityType: "DOCUMENT", entityId: document.id, requestId, source: "PLATFORM", metadata: { type: document.type, bytes: file.size } }); return document;
+  await prepareActiveClientSync(context); const file = input.file; if (file.type !== "application/pdf" || file.size === 0 || file.size > 5 * 1024 * 1024) throw new AppError("DOCUMENT_FILE_INVALID", 422, "Invalid PDF file.", "Upload a non-empty PDF smaller than 5 MB."); const fileBytes = Buffer.from(await file.arrayBuffer()); if (!fileBytes.subarray(0, 1024).includes(Buffer.from("%PDF-"))) throw new AppError("DOCUMENT_FILE_INVALID", 422, "Invalid PDF contents.", "Choose a valid PDF file, not a renamed text or image file."); const data = await documentContext(context, input); const document = await prisma.document.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: data.contactId, leadAnalysisId: data.leadAnalysisId, dealId: data.dealId, userId: context.user.id, type: "FILE_UPLOAD", source: "UPLOADED", status: "FINAL", title: text(input.title) || file.name, fileName: file.name, mimeType: file.type, fileData: fileBytes, contextSnapshot: { brand: data.account.brandName, uploadedFile: file.name } }, select: documentSelect }); await recordAuditEvent(context, { action: "DOCUMENT_UPLOADED", entityType: "DOCUMENT", entityId: document.id, requestId, source: "PLATFORM", metadata: { type: document.type, bytes: file.size } }); return document;
 }
 
 export async function downloadDocument(context: RequestContext, id: string) { await prepareActiveClientSync(context); const document = await prisma.document.findFirst({ where: { id, organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId }, select: { fileData: true, fileName: true, mimeType: true } }); if (!document || !document.fileData) throw new AppError("DOCUMENT_NOT_FOUND", 404, "Document is outside active client.", "Choose an uploaded document from the active client account."); return document; }

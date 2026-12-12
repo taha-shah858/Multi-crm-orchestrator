@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Building2, PhoneCall, Search, Delete, Headphones } from "lucide-react";
 import { useClientAccount } from "@/context/ClientAccountContext";
-import { readApiJson } from "@/lib/http/client-api";
+import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
 import BrowserCallControls from "@/components/BrowserCallControls";
 
 interface CommunicationIdentity {
@@ -41,27 +41,42 @@ export default function SmartDialerPage() {
     currentClientAccountId.current = activeClientAccount.id;
   }, [activeClientAccount.id]);
 
-  const loadGateway = useCallback(async () => {
+  const loadGateway = useCallback(async (forceRefresh = false) => {
     if (!isClientAccountReady) return;
     const version = ++requestVersion.current;
     const clientAccountId = activeClientAccount.id;
-    setIsLoading(true);
+    const cacheScope = `dialer:${clientAccountId}`;
+    if (forceRefresh) {
+      invalidateApiCache("/api/communications/identities", cacheScope);
+      invalidateApiCache("/api/contacts?view=summary", cacheScope);
+    }
+    const cachedIdentities = !forceRefresh ? getCachedApiValue<{ success: true; identities: CommunicationIdentity[] }>(cacheScope, "/api/communications/identities") : null;
+    const cachedContacts = !forceRefresh ? getCachedApiValue<{ success: true; contacts: Contact[] }>(cacheScope, "/api/contacts?view=summary") : null;
+
     setFeedback(null);
-    setIdentities([]);
-    setContacts([]);
-    setIdentityId("");
+    if (cachedIdentities && cachedContacts) {
+      const available = cachedIdentities.identities;
+      setIdentities(available);
+      setContacts(cachedContacts.contacts);
+      setIdentityId((current) =>
+        available.some((identity) => identity.id === current)
+          ? current
+          : available.find((identity) => identity.isDefault)?.id ?? available[0]?.id ?? "",
+      );
+    } else {
+      setIsLoading(true);
+      setIdentities([]);
+      setContacts([]);
+      setIdentityId("");
+    }
     setContactId("");
     setPhoneNumber("");
     setContactSearch("");
 
     try {
-      const [identityResponse, contactResponse] = await Promise.all([
-        fetch("/api/communications/identities", { cache: "no-store" }),
-        fetch("/api/contacts", { cache: "no-store" }),
-      ]);
       const [identityData, contactData] = await Promise.all([
-        readApiJson<{ success: true; identities: CommunicationIdentity[] }>(identityResponse),
-        readApiJson<{ success: true; contacts: Contact[] }>(contactResponse),
+        fetchCachedApiJson<{ success: true; identities: CommunicationIdentity[] }>(cacheScope, "/api/communications/identities"),
+        fetchCachedApiJson<{ success: true; contacts: Contact[] }>(cacheScope, "/api/contacts?view=summary"),
       ]);
       if (version !== requestVersion.current || currentClientAccountId.current !== clientAccountId) return;
 
@@ -73,13 +88,12 @@ export default function SmartDialerPage() {
           ? current
           : availableIdentities.find((identity) => identity.isDefault)?.id ?? availableIdentities[0]?.id ?? "",
       );
-      setContactId("");
-      setPhoneNumber("");
-      setContactSearch("");
     } catch (error) {
       if (version !== requestVersion.current || currentClientAccountId.current !== clientAccountId) return;
-      setIdentities([]);
-      setContacts([]);
+      if (!cachedIdentities && !cachedContacts) {
+        setIdentities([]);
+        setContacts([]);
+      }
       setFeedback({
         tone: "error",
         text: error instanceof Error ? error.message : "The communication gateway could not be loaded.",
@@ -132,7 +146,7 @@ export default function SmartDialerPage() {
           <h1 className="text-3xl font-semibold tracking-tight">Smart Dialer</h1>
           <p className="mt-2 text-sm text-slate-500">Choose a contact or dial a number. Talk through your laptop.</p>
         </div>
-        <button type="button" onClick={() => void loadGateway()} disabled={isLoading}
+        <button type="button" onClick={() => void loadGateway(true)} disabled={isLoading}
           className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50">
           {isLoading ? "Loading…" : "Refresh contacts"}
         </button>

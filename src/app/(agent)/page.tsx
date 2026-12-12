@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Activity, ArrowUpRight, Calendar, CheckCircle2, Layers, PhoneCall, RefreshCw, Sparkles, Users } from "lucide-react";
 import { useClientAccount } from "@/context/ClientAccountContext";
 import { MultiCrmCard } from "@/components/ui/MultiCrmCard";
-import { readApiJson } from "@/lib/http/client-api";
+import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
 
 interface Dashboard {
   success: boolean;
@@ -25,23 +25,27 @@ function Status({ value }: { value: string }) {
 }
 export default function HomeDashboard() {
   const { user, activeClientAccount } = useClientAccount();
-  const [data, setData] = useState<Dashboard | null>(null);
+  const cacheScope = `agent:${user?.id ?? ""}:${activeClientAccount.id}`;
+  const [data, setData] = useState<Dashboard | null>(() => getCachedApiValue<Dashboard>(cacheScope, "/api/agent-dashboard"));
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !getCachedApiValue<Dashboard>(cacheScope, "/api/agent-dashboard"));
   const [refreshKey, setRefreshKey] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
+    const cached = getCachedApiValue<Dashboard>(cacheScope, "/api/agent-dashboard");
+    if (cached) setData(cached);
     const load = async () => {
-      setLoading(true); setError(null);
+      if (!cached) setLoading(true);
+      setError(null);
       try {
-        const payload = await readApiJson<Dashboard>(await fetch("/api/agent-dashboard", { cache: "no-store", signal: controller.signal }));
+        const payload = await fetchCachedApiJson<Dashboard>(cacheScope, "/api/agent-dashboard", { signal: controller.signal });
         if (!controller.signal.aborted) setData(payload);
       } catch (reason) {
         if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Your dashboard could not be loaded.");
       } finally { if (!controller.signal.aborted) setLoading(false); }
     };
     void load(); return () => controller.abort();
-  }, [refreshKey, activeClientAccount.id]);
+  }, [refreshKey, cacheScope]);
   const metrics = [
     { title: "Unified agency leads", value: data?.metrics.agencyLeads, icon: Users, href: "/leads" },
     { title: "Your calls today", value: data?.metrics.callsToday, icon: PhoneCall, href: "/timeline" },
@@ -51,7 +55,7 @@ export default function HomeDashboard() {
   return <div className="space-y-6 text-slate-900">
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
       <div><h1 className="flex items-center gap-2 text-2xl font-semibold"><Activity className="h-6 w-6 text-blue-500" />Your operations hub</h1><p className="mt-2 text-sm text-slate-600">{user ? `Welcome, ${user.name}.` : ""}</p></div>
-      <div className="flex gap-2"><Link className={button} href="/integrations">Manage integrations<ArrowUpRight className="h-4 w-4" /></Link><button className={button} disabled={loading} onClick={() => setRefreshKey(value => value + 1)}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{loading ? "Refreshing…" : "Refresh"}</button></div>
+      <div className="flex gap-2"><Link className={button} href="/integrations">Manage integrations<ArrowUpRight className="h-4 w-4" /></Link><button className={button} disabled={loading} onClick={() => { invalidateApiCache("/api/agent-dashboard", cacheScope); setRefreshKey(value => value + 1); }}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{loading ? "Refreshing…" : "Refresh"}</button></div>
     </header>
     {error && <p role="alert" className="rounded-lg border border-red-400/30 p-4 text-sm text-red-500">{error}{data && " Showing your last loaded data."}</p>}
     {data?.clients.length === 0 && <MultiCrmCard className="p-5"><h2 className="font-semibold">Waiting for client assignment</h2><p className="mt-2 text-sm text-slate-600">Your account is ready. Your administrator needs to assign a client account before you can work with agency leads and client data.</p></MultiCrmCard>}

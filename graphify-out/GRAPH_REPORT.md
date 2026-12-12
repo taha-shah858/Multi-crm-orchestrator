@@ -1,21 +1,21 @@
-# Graph Report - Multi-crm-orchestrator  (2026-12-07)
+# Graph Report - Multi-crm-orchestrator  (2026-12-12)
 
 ## Corpus Check
-- 340 files · ~199,430 words
+- 349 files · ~204,635 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2112 nodes · 5308 edges · 130 communities (121 shown, 9 thin omitted)
+- 2169 nodes · 5516 edges · 124 communities (115 shown, 9 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 17 edges (avg confidence: 0.71)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1ae4cdba`
+- Built from commit: `e73b293f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- copilot/page.tsx
+- useClientAccount
 - dependencies
 - compilerOptions
 - ThemeContext.tsx
@@ -28,42 +28,42 @@
 - success
 - integration-service.ts
 - validations.ts
-- prepareActiveClientSync
+- calendar-service.ts
 - eslint.config.mjs
 - compilerOptions
 - postcss.config.mjs
-- api-response.ts
+- request-context.ts
 - browser-call-controller-test.cjs
 - zoho-onboarding-test.cjs
 - Network Background Image
 - calendar-provider-sync-test.cjs
 - calendly-event-types.ts
-- request-context.ts
+- sales-crm-service.ts
 - connection-requests.ts
 - auth-merge-integration-test.cjs
 - commission-reconciliation-test.cjs
 - admin-service.ts
 - password-reset-test.cjs
 - agent-sales-service.ts
-- sales-crm-service.ts
+- closed-deal-commission-test.cjs
 - contact-sync-service.ts
 - AdminWorkspacePage.tsx
 - phase10-system-test.cjs
 - stage2-6-sales-crm-test.cjs
 - readApiJson
-- ZohoConnectionRequests.tsx
-- isAdminWorkspaceRole
+- email-service.ts
+- ClientAccountContext.tsx
 - calendar/page.tsx
 - sales-operations-service.ts
-- document-service.ts
-- useClientAccount
+- recordAuditEvent
+- time-tracking-policy.ts
 - hubspot-sales-sync-service.ts
 - documents/page.tsx
 - (agent)/operations/page.tsx
-- email-service.ts
-- stage2-9-agent-clickup-sales-crm-test.cjs
 - reconciliation.ts
-- prisma.ts
+- stage2-9-agent-clickup-sales-crm-test.cjs
+- time-audit/route.ts
+- app-error.ts
 - hubspot/oauth.ts
 - gemini-content-test.cjs
 - MultiCrmCard.tsx
@@ -72,19 +72,19 @@
 - calendar-connections.ts
 - scripts
 - check-axel-deals.cjs
-- app-error.ts
+- signals/route.ts
 - stage2-7-agency-client-crm-test.cjs
-- time-audit/route.ts
+- signUp
 - Q: Trace the existing authentication, RBAC, route layouts, sidebar, and Admin-Agent workspace dependencies for the Stage 2 correction.
 - zoho/oauth.ts
-- calendar-oauth-pkce-test.cjs
+- client-lead-matching.ts
 - member-service.ts
 - ActiveTimeController
 - Current baseline and verification
 - .next
 - include
 - Database reference
-- auth-service.ts
+- google-oauth.ts
 - calendar-adapters.ts
 - Current architecture
 - Module 6.8: calendar connections and meeting sync
@@ -92,61 +92,55 @@
 - Project requirements and working memory
 - package.json
 - stage2-8-agency-hubspot-zoho-client-crm-test.cjs
-- signUp
+- verifySignUpOtp
 - lead-analysis-service.ts
 - twilio-gateway-test.cjs
 - zoho/client.ts
-- time-tracking-policy.ts
+- time-tracking-service.ts
 - assertClientAccess
 - PostgreSQL persistence audit
-- (agent)/page.tsx
+- import/route.ts
 - Zoho client connection invitations
-- password-reset-service.ts
+- interactions/route.ts
 - activecampaign/client.ts
 - Authentication validation integration — 2026-10-07
 - Commission reconciliation — modules 6.6 and the financial report portion of 6.7
-- gemini-analysis-test.cjs
+- identities/route.ts
 - Gemini sales content
-- interactions/route.ts
-- companies/[id]/sync/route.ts
+- deals/[id]/route.ts
+- withApiErrorHandling
 - Documentation
 - Q: what is after that which is currently missing also start that
 - Q: whichever module is incomplete after this finishes start implementing that
-- leads/page.tsx
 - Q: yes i do want that
-- sales-script-service.ts
-- communications/route.ts
-- withApiErrorHandling
+- browser-call/route.ts
 - time-tracking/route.ts
 - build_modules.py
 - Automatic active work time — module 6.7
-- identities/route.ts
 - privacy/page.tsx
 - lib
 - client-directory-contacts.md
-- requests/route.ts
-- companies/[id]/route.ts
 - lead-scoring-config.ts
 - docker-entrypoint.sh
 - calendar-scheduling-signals.md
 - Twilio gateway (6.2 / 6.3)
-- gemini-content.ts
-- clickup/oauth.ts
 - history/route.ts
 
 ## God Nodes (most connected - your core abstractions)
-1. `withApiErrorHandling()` - 204 edges
-2. `success()` - 163 edges
-3. `requireRequestContext()` - 105 edges
-4. `requireAuthenticatedUser()` - 91 edges
-5. `AppError` - 74 edges
-6. `prisma` - 53 edges
-7. `prepareActiveClientSync()` - 53 edges
+1. `withApiErrorHandling()` - 209 edges
+2. `success()` - 165 edges
+3. `requireRequestContext()` - 106 edges
+4. `requireAuthenticatedUser()` - 93 edges
+5. `AppError` - 77 edges
+6. `prepareActiveClientSync()` - 58 edges
+7. `prisma` - 54 edges
 8. `Every table and column` - 42 edges
 9. `recordAuditEvent()` - 40 edges
-10. `assertClientAccess()` - 38 edges
+10. `useClientAccount()` - 35 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `submit()` --indirect_call--> `token()`  [INFERRED]
+  src/components/auth/PasswordRecoveryForm.tsx → scripts/calendar-provider-sync-test.cjs
 - `main()` --indirect_call--> `email()`  [INFERRED]
   scripts/password-reset-test.cjs → src/lib/admin/admin-service.ts
 - `track()` --calls--> `trackActiveTime()`  [EXTRACTED]
@@ -155,8 +149,6 @@
   scripts/active-time-tracking-test.cjs → src/lib/admin/admin-service.ts
 - `databaseChecks()` --calls--> `createManualTimeLog()`  [EXTRACTED]
   scripts/active-time-tracking-test.cjs → src/lib/operations/sales-operations-service.ts
-- `databaseChecks()` --calls--> `listSalesOperations()`  [EXTRACTED]
-  scripts/active-time-tracking-test.cjs → src/lib/operations/sales-operations-service.ts
 
 ## Import Cycles
 - None detected.
@@ -164,11 +156,11 @@
 ## Hyperedges (group relationships)
 - **Static Assets** — public_file_svg, public_globe_svg, public_next_svg, public_vercel_svg, public_window_svg [INFERRED 0.90]
 
-## Communities (130 total, 9 thin omitted)
+## Communities (124 total, 9 thin omitted)
 
-### Community 0 - "copilot/page.tsx"
-Cohesion: 0.25
-Nodes (7): Analysis, Contact, CopilotPage(), EditableAnalysis, editableFrom(), Interaction, MultiCrmInnerPanel()
+### Community 0 - "useClientAccount"
+Cohesion: 0.10
+Nodes (33): Analysis, Contact, CopilotPage(), EditableAnalysis, editableFrom(), Interaction, CommunicationIdentity, Contact (+25 more)
 
 ### Community 1 - "dependencies"
 Cohesion: 0.08
@@ -208,27 +200,27 @@ Nodes (34): { ActiveTimeController }, admin, assert, auditApi, base, browserChec
 
 ### Community 10 - "success"
 Cohesion: 0.06
-Nodes (49): dynamic, GET(), GET(), PATCH(), dynamic, GET(), POST(), dynamic (+41 more)
+Nodes (50): dynamic, GET(), GET(), PATCH(), POST(), PATCH(), POST(), dynamic (+42 more)
 
 ### Community 11 - "integration-service.ts"
-Cohesion: 0.18
-Nodes (22): GET(), GET(), POST(), GET(), encryptedClickUpCredentialData(), encryptedHubSpotCredentialData(), beginClickUpOAuth(), beginHubSpotOAuth() (+14 more)
+Cohesion: 0.15
+Nodes (29): GET(), GET(), POST(), GET(), GET(), isAdminWorkspaceRole(), isAppError(), encryptedClickUpCredentialData() (+21 more)
 
 ### Community 12 - "validations.ts"
-Cohesion: 0.11
-Nodes (16): metadata, metadata, PasswordRecoveryForm(), acceptInviteSchema, createMemberSchema, emailValidator, forgotPasswordSchema, inviteMemberSchema (+8 more)
+Cohesion: 0.09
+Nodes (23): metadata, metadata, PasswordRecoveryForm(), RecoveryForm(), submit(), EMAIL_REQUIREMENTS, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH (+15 more)
 
-### Community 13 - "prepareActiveClientSync"
-Cohesion: 0.21
-Nodes (21): calendarAccessToken(), AppointmentInput, AppointmentStatus, createAppointment(), date(), detectSchedulingIntent(), listCalendarWorkspace(), meetingTimeZone() (+13 more)
+### Community 13 - "calendar-service.ts"
+Cohesion: 0.22
+Nodes (19): calendarAdapterFor(), requireCalendarAgent(), AppointmentInput, AppointmentStatus, createAppointment(), date(), detectSchedulingIntent(), listCalendarWorkspace() (+11 more)
 
 ### Community 15 - "compilerOptions"
 Cohesion: 0.12
 Nodes (16): compilerOptions, allowJs, baseUrl, esModuleInterop, incremental, isolatedModules, jsx, module (+8 more)
 
-### Community 17 - "api-response.ts"
-Cohesion: 0.07
-Nodes (34): dynamic, PATCH(), dynamic, GET(), POST(), dynamic, PATCH(), dynamic (+26 more)
+### Community 17 - "request-context.ts"
+Cohesion: 0.06
+Nodes (42): dynamic, PATCH(), dynamic, PATCH(), dynamic, PATCH(), dynamic, GET() (+34 more)
 
 ### Community 18 - "browser-call-controller-test.cjs"
 Cohesion: 0.10
@@ -240,51 +232,51 @@ Nodes (31): admin, adminApi, agent, assert, callback, clients, confirmation(), c
 
 ### Community 30 - "calendar-provider-sync-test.cjs"
 Cohesion: 0.07
-Nodes (30): assert, { beginCalendarConnection, completeCalendarConnection, disconnectCalendar, listCalendarConnections }, booking(), calls, context, { createAppointment, updateAppointment, listCalendarWorkspace }, { createHash, randomUUID, randomBytes }, { encryptIntegrationSecret, decryptIntegrationSecret } (+22 more)
+Nodes (32): assert, { beginCalendarConnection, completeCalendarConnection, disconnectCalendar, listCalendarConnections }, booking(), calls, context, { createAppointment, updateAppointment, listCalendarWorkspace }, { createHash, randomUUID, randomBytes }, { encryptIntegrationSecret, decryptIntegrationSecret } (+24 more)
 
 ### Community 31 - "calendly-event-types.ts"
-Cohesion: 0.15
-Nodes (27): blank, CalendlyEventTypeManager(), days, calendarRequest(), CalendarRequestError, calendlyEventTypes(), calendlyInviteePath(), calendlyResourcePath() (+19 more)
+Cohesion: 0.18
+Nodes (24): GET(), calendarRequest(), CalendarRequestError, calendlyEventTypes(), calendlyInviteePath(), calendlyResourcePath(), eventPayload(), origins (+16 more)
 
-### Community 32 - "request-context.ts"
-Cohesion: 0.10
-Nodes (21): dynamic, GET(), dynamic, dynamic, POST(), dynamic, POST(), dynamic (+13 more)
+### Community 32 - "sales-crm-service.ts"
+Cohesion: 0.26
+Nodes (15): hubspotConnectionWhere(), adapters, getIntegrationAdapter(), IntegrationProvider, ensureClosedDealCommission(), createActiveClientDeal, createAgencyDeal(), dateValue() (+7 more)
 
 ### Community 33 - "connection-requests.ts"
-Cohesion: 0.18
-Nodes (23): GET(), POST(), recordZohoOAuthDenial(), appOrigin(), approveZohoRequest(), beginInvitedZohoOAuth(), createZohoInvitation(), currentConnection() (+15 more)
+Cohesion: 0.17
+Nodes (24): POST(), dynamic, POST(), POST(), approveZohoRequest(), assertSameOrigin(), beginInvitedZohoOAuth(), createZohoInvitation() (+16 more)
 
 ### Community 34 - "auth-merge-integration-test.cjs"
-Cohesion: 0.12
-Nodes (19): assert, delivered, emails, fs, inputFor(), invitationFor(), { inviteMember, acceptMemberInvite, revokeMember }, main() (+11 more)
+Cohesion: 0.11
+Nodes (23): assert, delivered, emails, fs, inputFor(), invitationFor(), { inviteMember, acceptMemberInvite, revokeMember }, main() (+15 more)
 
 ### Community 35 - "commission-reconciliation-test.cjs"
 Cohesion: 0.08
-Nodes (26): admin, adminExport, agentExport, assert, commissionApi, context, { createHash, randomUUID }, { csvCell } (+18 more)
+Nodes (29): admin, adminExport, agentExport, assert, commissionApi, context, { createHash, randomUUID }, { csvCell } (+21 more)
 
 ### Community 36 - "admin-service.ts"
-Cohesion: 0.12
-Nodes (27): assert, {createManagedUser}, fs, {isValidEmail,isValidNewPassword}, main(), Module, path, pending (+19 more)
+Cohesion: 0.14
+Nodes (25): assert, {createManagedUser}, fs, {isValidEmail,isValidNewPassword}, main(), Module, path, pending (+17 more)
 
 ### Community 37 - "password-reset-test.cjs"
-Cohesion: 0.15
-Nodes (14): age(), assert, fs, { hashPassword, createSession, signIn }, main(), messages, Module, { NextRequest } (+6 more)
+Cohesion: 0.13
+Nodes (21): age(), assert, fs, { hashPassword, createSession, signIn }, main(), messages, Module, { NextRequest } (+13 more)
 
 ### Community 38 - "agent-sales-service.ts"
-Cohesion: 0.08
-Nodes (45): denied(), assert, clickup, fs, {getAgentDashboard}, {hashPassword,createSession}, main(), Module (+37 more)
+Cohesion: 0.07
+Nodes (53): denied(), assert, clickup, fs, {getAgentDashboard}, {hashPassword,createSession}, main(), Module (+45 more)
 
-### Community 39 - "sales-crm-service.ts"
+### Community 39 - "closed-deal-commission-test.cjs"
 Cohesion: 0.10
-Nodes (36): admin, adminContext, assert, context, { createDealHandoffFromAgencyDeal, dispatchHandoffToClientCrm }, deal(), { ensureClosedDealCommission }, fs (+28 more)
+Nodes (21): admin, adminContext, assert, context, { createDealHandoffFromAgencyDeal, dispatchHandoffToClientCrm }, deal(), { ensureClosedDealCommission }, fs (+13 more)
 
 ### Community 40 - "contact-sync-service.ts"
-Cohesion: 0.10
-Nodes (28): dynamic, GET(), handleManualSync(), POST(), activeClientIntegrationWhere(), agencyIntegrationWhere(), SYNCABLE_CONNECTION_STATUSES, getCrmAdapter (+20 more)
+Cohesion: 0.12
+Nodes (29): dynamic, GET(), listAiClientContacts(), listLeadAnalyses(), isClientAccessVerified(), listClientDirectoryContacts(), listDocuments(), activeClientIntegrationWhere() (+21 more)
 
 ### Community 41 - "AdminWorkspacePage.tsx"
 Cohesion: 0.05
-Nodes (16): AdminManageProps, AdminView, AdminWorkspacePage(), AgentsView(), AuditRows(), CommissionsView(), dateTime(), headings (+8 more)
+Nodes (14): AdminManageProps, AdminView, AdminWorkspacePage(), AgentsView(), AuditRows(), CommissionsView(), dateTime(), headings (+6 more)
 
 ### Community 42 - "phase10-system-test.cjs"
 Cohesion: 0.10
@@ -295,16 +287,16 @@ Cohesion: 0.11
 Nodes (17): assert(), calls, { encryptIntegrationSecret, decryptIntegrationSecret }, fs, ids, { listInteractions }, main(), Module (+9 more)
 
 ### Community 44 - "readApiJson"
-Cohesion: 0.12
-Nodes (15): assert, fs, main(), { readApiJson }, { streamJsonResponse }, ts, metadata, AdminIntegrationManager() (+7 more)
+Cohesion: 0.07
+Nodes (24): assert, fs, main(), { readApiJson }, { streamJsonResponse }, ts, metadata, TwilioSetup() (+16 more)
 
-### Community 45 - "ZohoConnectionRequests.tsx"
-Cohesion: 0.25
-Nodes (5): ConnectionRequest, Data, statusLabels, ZohoConnectionRequests(), action()
+### Community 45 - "email-service.ts"
+Cohesion: 0.24
+Nodes (14): dynamic, POST(), resendOtpSchema, buildOtpEmailHtml(), cooldown(), generate6DigitOtp(), hashSha256(), PendingSignup (+6 more)
 
-### Community 46 - "isAdminWorkspaceRole"
-Cohesion: 0.09
-Nodes (29): AcceptInviteContent(), AdminLayout(), AgentLayout(), AuthLayout(), LoginContent(), AdminWorkspaceShell(), ClientAccountSwitcher(), ClientLayoutWrapper() (+21 more)
+### Community 46 - "ClientAccountContext.tsx"
+Cohesion: 0.13
+Nodes (17): AdminLayout(), AgentLayout(), AdminWorkspaceContext, AdminWorkspaceShell(), navigation, ClientAccountSwitcher(), ClientLayoutWrapper(), workspaceNavigation (+9 more)
 
 ### Community 47 - "calendar/page.tsx"
 Cohesion: 0.12
@@ -314,29 +306,29 @@ Nodes (27): addDays(), Appointment, blankForm(), CalendarPage(), Contact, contac
 Cohesion: 0.24
 Nodes (16): saveRate(), cents(), commissionStatus(), contactFor(), contactSelection, createManualCommission(), createManualTimeLog(), currency() (+8 more)
 
-### Community 49 - "document-service.ts"
-Cohesion: 0.23
-Nodes (15): createManualDocument(), documentContext(), documentInclude, DocumentKind, DocumentStatus, editableKinds, generatedDocument(), generateDocument() (+7 more)
+### Community 49 - "recordAuditEvent"
+Cohesion: 0.10
+Nodes (32): ContentKind, generateGeminiContent(), GenerationInfo, guidance, sections, writingBrief(), recordAuditEvent(), createManualDocument() (+24 more)
 
-### Community 50 - "useClientAccount"
-Cohesion: 0.15
-Nodes (18): ClientCrmPage(), CommunicationIdentity, Contact, SmartDialerPage(), money(), TimeAuditPage(), TimeReport, Contact (+10 more)
+### Community 50 - "time-tracking-policy.ts"
+Cohesion: 0.19
+Nodes (15): money(), TimeAuditPage(), TimeReport, TIME_LOG_UPDATED_EVENT, Contact, EditableLog, localDate(), TimeLedgerEditor() (+7 more)
 
 ### Community 51 - "hubspot-sales-sync-service.ts"
-Cohesion: 0.23
-Nodes (19): activityDirection(), activityPlainText(), activityText(), applyContactAssociations(), CategoryCounts, clean(), Counts, dealStatus() (+11 more)
+Cohesion: 0.19
+Nodes (22): persistContacts(), activityDirection(), activityPlainText(), activityText(), applyContactAssociations(), CategoryCounts, clean(), Counts (+14 more)
 
 ### Community 52 - "documents/page.tsx"
-Cohesion: 0.12
-Nodes (21): Analysis, blankForm(), CallContext, Contact, contactName(), Deal, DocumentRecord, DocumentSource (+13 more)
+Cohesion: 0.18
+Nodes (15): Analysis, blankForm(), CallContext, Contact, contactName(), Deal, DocumentRecord, DocumentSource (+7 more)
 
 ### Community 53 - "(agent)/operations/page.tsx"
-Cohesion: 0.16
-Nodes (18): AgentSale, ClickUpConnectionInfo, Commission, CommissionStatus, Contact, contactName(), dateTime(), LedgerEntry (+10 more)
+Cohesion: 0.15
+Nodes (20): AgentSale, ClickUpConnectionInfo, Commission, CommissionStatus, Contact, contactName(), dateTime(), LedgerEntry (+12 more)
 
-### Community 54 - "email-service.ts"
-Cohesion: 0.22
-Nodes (15): dynamic, POST(), resendOtpSchema, buildInviteEmailHtml(), buildOtpEmailHtml(), cooldown(), generate6DigitOtp(), PendingSignup (+7 more)
+### Community 54 - "reconciliation.ts"
+Cohesion: 0.25
+Nodes (13): getAdminDashboard(), requireElevated(), Balance, commissionPeriodWhere(), reconciliationDateRange(), ReconciliationFilters, summarizeCommissions(), listSalesOperations() (+5 more)
 
 ### Community 55 - "stage2-9-agent-clickup-sales-crm-test.cjs"
 Cohesion: 0.12
@@ -356,25 +348,25 @@ Nodes (17): assert(), { buildClickUpTaskTitle, buildClickUpTaskDescription }, {
   connectZoho,
 }, { createDealHandoffFromAgencyDeal }, { encryptIntegrationSecret, decryptIntegrationSecret }, fs (+9 more)
 
-### Community 56 - "reconciliation.ts"
-Cohesion: 0.18
-Nodes (20): dynamic, GET(), dynamic, GET(), getAdminDashboard(), commissionReportCsv(), commissionReportResponse(), getCommissionReport() (+12 more)
+### Community 56 - "time-audit/route.ts"
+Cohesion: 0.11
+Nodes (20): dynamic, GET(), dynamic, GET(), GET(), POST(), dynamic, GET() (+12 more)
 
-### Community 57 - "prisma.ts"
-Cohesion: 0.12
-Nodes (22): AuditEvent, listClientDirectoryContacts(), ClientAccountTarget, ContactCandidate, doesContactMatchClient(), MatchResult, normalizeCompanyName(), normalizePhone() (+14 more)
+### Community 57 - "app-error.ts"
+Cohesion: 0.10
+Nodes (32): admin(), GET(), POST(), dynamic, POST(), AuditEvent, scrypt, sessionCookieOptions (+24 more)
 
 ### Community 58 - "hubspot/oauth.ts"
-Cohesion: 0.25
-Nodes (14): decryptIntegrationSecret(), encryptIntegrationSecret(), encryptionKey(), buildHubSpotAuthorizationUrl(), exchangeHubSpotAuthorizationCode(), getValidHubSpotAccessToken(), HUBSPOT_CONTACT_SCOPES, HUBSPOT_SALES_SCOPES (+6 more)
+Cohesion: 0.31
+Nodes (9): encryptedHubSpotCredentialData(), exchangeHubSpotAuthorizationCode(), HUBSPOT_CONTACT_SCOPES, HUBSPOT_SALES_SCOPES, HubSpotTokenResponse, oauthConfig(), refreshHubSpotToken(), revokeHubSpotCredential() (+1 more)
 
 ### Community 59 - "gemini-content-test.cjs"
 Cohesion: 0.14
 Nodes (14): assert, calls, documents, fs, {generateGeminiContent}, main(), Module, pass() (+6 more)
 
 ### Community 60 - "MultiCrmCard.tsx"
-Cohesion: 0.11
-Nodes (20): DealHandoffTarget, TabType, formatDate(), IntegrationPayload, IntegrationsAppCenter(), statusTone(), ContactOption, emptyInteractionForm() (+12 more)
+Cohesion: 0.08
+Nodes (30): ClientCrmPage(), DealHandoffTarget, TabType, formatDate(), IntegrationPayload, IntegrationsAppCenter(), statusTone(), AssessmentForm (+22 more)
 
 ### Community 61 - "documentation/README.md"
 Cohesion: 0.23
@@ -385,8 +377,8 @@ Cohesion: 0.25
 Nodes (6): DELETE, dynamic, GET, PATCH, POST, PUT
 
 ### Community 63 - "calendar-connections.ts"
-Cohesion: 0.25
-Nodes (14): connect(), GET(), beginCalendarConnection(), completeCalendarConnection(), disconnectCalendar(), listCalendarConnections(), requireCalendarAgent(), calendarAuthorizationUrl() (+6 more)
+Cohesion: 0.11
+Nodes (29): assert, { beginCalendarConnection, completeCalendarConnection }, connections, { createHash, randomBytes }, { decryptIntegrationSecret }, exchanges, fs, Module (+21 more)
 
 ### Community 64 - "scripts"
 Cohesion: 0.08
@@ -396,17 +388,17 @@ Nodes (24): scripts, build, dev, lint, prebuild, start, test:auth-credentials, t
 Cohesion: 0.25
 Nodes (6): adapter, dotenv, path, prisma, { PrismaClient }, { PrismaPg }
 
-### Community 66 - "app-error.ts"
-Cohesion: 0.13
-Nodes (17): assert, context, fs, main(), Module, { parseSchedulingAnalysis, analyzeSchedulingTranscript }, path, persisted (+9 more)
+### Community 66 - "signals/route.ts"
+Cohesion: 0.16
+Nodes (15): assert, context, fs, main(), Module, { parseSchedulingAnalysis, analyzeSchedulingTranscript }, path, persisted (+7 more)
 
 ### Community 67 - "stage2-7-agency-client-crm-test.cjs"
 Cohesion: 0.12
 Nodes (17): { activeCampaignAdapter }, { agencyIntegrationWhere, clientIntegrationWhere }, assert(), { createDealHandoffFromAgencyDeal, dispatchHandoffToClientCrm, retryDealHandoff, listDealHandoffs }, { encryptIntegrationSecret, decryptIntegrationSecret }, { fetchActiveCampaignRecords }, fs, { getActiveClientContacts } (+9 more)
 
-### Community 68 - "time-audit/route.ts"
-Cohesion: 0.13
-Nodes (14): dynamic, GET(), GET(), POST(), dynamic, GET(), POST(), dynamic (+6 more)
+### Community 68 - "signUp"
+Cohesion: 0.38
+Nodes (5): dynamic, POST(), dynamic, POST(), signUp()
 
 ### Community 69 - "Q: Trace the existing authentication, RBAC, route layouts, sidebar, and Admin-Agent workspace dependencies for the Stage 2 correction."
 Cohesion: 0.40
@@ -416,13 +408,13 @@ Nodes (4): Answer, Outcome, Q: Trace the existing authentication, RBAC, route la
 Cohesion: 0.31
 Nodes (12): stageZohoConsent(), accountsForApi(), verifyZohoIdentity(), ZOHO_REGIONS, zohoOrigin(), buildZohoAuthorizationUrl(), encryptedZohoCredentialData(), exchangeZohoAuthorizationCode() (+4 more)
 
-### Community 71 - "calendar-oauth-pkce-test.cjs"
-Cohesion: 0.14
-Nodes (13): assert, { beginCalendarConnection, completeCalendarConnection }, connections, { createHash, randomBytes }, { decryptIntegrationSecret }, exchanges, fs, Module (+5 more)
+### Community 71 - "client-lead-matching.ts"
+Cohesion: 0.40
+Nodes (5): ClientAccountTarget, ContactCandidate, doesContactMatchClient(), MatchResult, normalizeCompanyName()
 
 ### Community 72 - "member-service.ts"
 Cohesion: 0.18
-Nodes (14): dynamic, GET(), POST(), DELETE(), dynamic, DELETE(), dynamic, deleteSession() (+6 more)
+Nodes (14): DELETE(), dynamic, dynamic, POST(), DELETE(), dynamic, acceptInviteSchema, buildInviteEmailHtml() (+6 more)
 
 ### Community 73 - "ActiveTimeController"
 Cohesion: 0.34
@@ -444,13 +436,13 @@ Nodes (9): exclude, include, **/*.mts, .next/dev/types/**/*.ts, next-env.d.ts, .
 Cohesion: 0.22
 Nodes (9): All foreign keys, All indexes, Database reference, Design and implementation, Enum types, Migration history, Primary, unique and check constraints, Table inventory (+1 more)
 
-### Community 78 - "auth-service.ts"
-Cohesion: 0.26
-Nodes (13): dynamic, POST(), createSession(), duplicateEmail(), findAuthenticatedUser(), normalizeEmail(), scrypt, signIn() (+5 more)
+### Community 78 - "google-oauth.ts"
+Cohesion: 0.07
+Nodes (50): AcceptInviteContent(), dynamic, errorRedirect(), GET(), dynamic, GET(), POST(), dynamic (+42 more)
 
 ### Community 79 - "calendar-adapters.ts"
-Cohesion: 0.20
-Nodes (6): adapters, CalendarAdapter, calendarAdapterFor(), CalendarAdapterInput, CalendarAdapterResult, mockCalendarAdapter
+Cohesion: 0.22
+Nodes (5): adapters, CalendarAdapter, CalendarAdapterInput, CalendarAdapterResult, mockCalendarAdapter
 
 ### Community 80 - "Current architecture"
 Cohesion: 0.29
@@ -476,45 +468,45 @@ Nodes (3): name, private, version
 Cohesion: 0.12
 Nodes (17): { agencyIntegrationWhere, clientIntegrationWhere }, assert(), { connectZoho }, { createDealHandoffFromAgencyDeal, dispatchHandoffToClientCrm, retryDealHandoff, listDealHandoffs }, { encryptIntegrationSecret, decryptIntegrationSecret }, { fetchZohoRecords, syncHandoffToZoho, resolveZohoCredentials, createOrUpdateZohoRecord }, fs, { getActiveClientContacts } (+9 more)
 
-### Community 86 - "signUp"
-Cohesion: 0.38
-Nodes (5): dynamic, POST(), dynamic, POST(), signUp()
+### Community 86 - "verifySignUpOtp"
+Cohesion: 0.50
+Nodes (4): dynamic, POST(), duplicateEmail(), verifySignUpOtp()
 
 ### Community 87 - "lead-analysis-service.ts"
-Cohesion: 0.26
-Nodes (14): main(), requireAiClientContact(), activeContact(), AnalysisInput, AnalysisResult, analyzeTranscript(), createLeadAnalysis(), firstMatch() (+6 more)
+Cohesion: 0.13
+Nodes (24): assert, { createLeadAnalysis, updateLeadAnalysis, leadAnalysisFailure, withGeminiCapacityRetry }, fs, main(), Module, path, { prisma }, root (+16 more)
 
 ### Community 88 - "twilio-gateway-test.cjs"
 Cohesion: 0.08
-Nodes (39): adminRoute, assert, browserRoute, { createHash }, { dispatchCommunication }, fs, main(), Module (+31 more)
+Nodes (36): adminRoute, assert, browserRoute, { createHash }, { dispatchCommunication }, fs, main(), Module (+28 more)
 
 ### Community 89 - "zoho/client.ts"
-Cohesion: 0.21
-Nodes (16): createOrUpdateZohoRecord(), fetchZohoModule(), fetchZohoRecords(), getZohoFixtureRecords(), objectValue(), providerRecordId(), resolveZohoCredentials(), textValue() (+8 more)
+Cohesion: 0.20
+Nodes (17): createOrUpdateZohoRecord(), fetchZohoModule(), fetchZohoRecords(), getZohoFixtureRecords(), objectValue(), providerRecordId(), resolveZohoCredentials(), syncHandoffToZoho() (+9 more)
 
-### Community 90 - "time-tracking-policy.ts"
-Cohesion: 0.22
-Nodes (15): TIME_LOG_UPDATED_EVENT, ActiveTimeState, ControllerOptions, effectiveTimeSeconds(), summarizeTime(), TIME_HEARTBEAT_MS, TIME_IDLE_MS, TIME_MAX_GAP_MS (+7 more)
+### Community 90 - "time-tracking-service.ts"
+Cohesion: 0.46
+Nodes (7): summarizeTime(), TIME_MAX_GAP_MS, accessibleClient(), createSegment(), creditInterval(), snapshot(), trackActiveTime()
 
 ### Community 91 - "assertClientAccess"
-Cohesion: 0.25
+Cohesion: 0.26
 Nodes (19): assertClientAccess(), ClientCrmOutboundStatus, formatClientCrmRecord(), listClientCrmRecords(), syncClientCrm(), updateClientCrmRecord(), assertClientMutationTarget(), ClientCrmProvider (+11 more)
 
 ### Community 92 - "PostgreSQL persistence audit"
 Cohesion: 0.33
 Nodes (6): Conclusion and limits, Concrete gaps and qualifications, Database verification, PostgreSQL persistence audit, Recommended next work, Saved records at the audit snapshot
 
-### Community 93 - "(agent)/page.tsx"
-Cohesion: 0.53
-Nodes (5): Dashboard, date(), HomeDashboard(), label(), Status()
+### Community 93 - "import/route.ts"
+Cohesion: 0.60
+Nodes (4): dynamic, GET(), handleManualSync(), POST()
 
 ### Community 94 - "Zoho client connection invitations"
 Cohesion: 0.33
 Nodes (6): Boundaries and recovery, Removing unwanted managed connections, Setup, Use the workflow, Verification, Zoho client connection invitations
 
-### Community 95 - "password-reset-service.ts"
-Cohesion: 0.25
-Nodes (12): token(), dynamic, POST(), RecoveryForm(), submit(), invalidLink(), requestPasswordReset(), resetPassword() (+4 more)
+### Community 95 - "interactions/route.ts"
+Cohesion: 0.50
+Nodes (4): dynamic, GET(), POST(), listInteractions()
 
 ### Community 96 - "activecampaign/client.ts"
 Cohesion: 0.23
@@ -528,21 +520,17 @@ Nodes (5): Authentication validation integration — 2026-10-07, Combined behavi
 Cohesion: 0.40
 Nodes (5): Accounting rules, Checks, Commission reconciliation — modules 6.6 and the financial report portion of 6.7, Remaining scope, Where to use it
 
-### Community 101 - "gemini-analysis-test.cjs"
-Cohesion: 0.18
-Nodes (10): assert, { createLeadAnalysis, updateLeadAnalysis, leadAnalysisFailure, withGeminiCapacityRetry }, fs, Module, path, { prisma }, root, sdk (+2 more)
+### Community 101 - "identities/route.ts"
+Cohesion: 0.67
+Nodes (3): dynamic, GET(), listCommunicationIdentities()
 
 ### Community 102 - "Gemini sales content"
 Cohesion: 0.40
 Nodes (5): Document scope fixes — 2026-11-15, Fallback and manual work, Gemini sales content, Setup and use, Verification and remaining work
 
-### Community 103 - "interactions/route.ts"
-Cohesion: 0.50
-Nodes (4): dynamic, GET(), POST(), createManualInteraction()
-
-### Community 104 - "companies/[id]/sync/route.ts"
-Cohesion: 0.40
-Nodes (4): POST(), PATCH(), retryActiveClientCompanySync, updateActiveClientDeal
+### Community 104 - "withApiErrorHandling"
+Cohesion: 0.10
+Nodes (23): dynamic, GET(), POST(), PATCH(), POST(), POST(), dynamic, GET() (+15 more)
 
 ### Community 105 - "Documentation"
 Cohesion: 0.40
@@ -556,25 +544,13 @@ Nodes (4): Answer, Outcome, Q: what is after that which is currently missing als
 Cohesion: 0.40
 Nodes (4): Answer, Outcome, Q: whichever module is incomplete after this finishes start implementing that, Source Nodes
 
-### Community 108 - "leads/page.tsx"
-Cohesion: 0.22
-Nodes (8): AssessmentForm, CompanyForm, DealForm, Lead, LeadsPage(), PersistedContact, PersistedLeadAnalysis, loadAgencyDirectory()
-
 ### Community 109 - "Q: yes i do want that"
 Cohesion: 0.40
 Nodes (4): Answer, Outcome, Q: yes i do want that, Source Nodes
 
-### Community 110 - "sales-script-service.ts"
-Cohesion: 0.22
-Nodes (12): listAiClientContacts(), writingBrief(), listLeadAnalyses(), listDocuments(), Channel, contextFor(), createManualSalesScript(), generatedContent() (+4 more)
-
-### Community 111 - "communications/route.ts"
-Cohesion: 0.70
-Nodes (4): admin(), GET(), POST(), browserVoiceConfiguration()
-
-### Community 112 - "withApiErrorHandling"
-Cohesion: 0.11
-Nodes (17): GET(), POST(), PATCH(), POST(), dynamic, GET(), DELETE(), POST() (+9 more)
+### Community 112 - "browser-call/route.ts"
+Cohesion: 0.50
+Nodes (4): DELETE(), POST(), runtime, cancelPreparedBrowserCall()
 
 ### Community 113 - "time-tracking/route.ts"
 Cohesion: 0.50
@@ -588,53 +564,37 @@ Nodes (4): cell_text(), configure_table(), module_table(), prevent_split()
 Cohesion: 0.50
 Nodes (4): Automatic active work time — module 6.7, Local setup and validation, Tracking rules, Where it appears
 
-### Community 116 - "identities/route.ts"
-Cohesion: 0.67
-Nodes (3): dynamic, GET(), listCommunicationIdentities()
-
 ### Community 118 - "lib"
 Cohesion: 0.50
 Nodes (4): lib, dom, dom.iterable, esnext
 
-### Community 120 - "requests/route.ts"
-Cohesion: 0.31
-Nodes (6): POST(), POST(), dynamic, GET(), POST(), assertSameOrigin()
-
 ### Community 122 - "lead-scoring-config.ts"
-Cohesion: 0.22
-Nodes (12): Summary, ClientScoringRulesEditor(), Props, AdminDashboardData, AdminRole, DEFAULT_INTENT_KEYWORDS, DEFAULT_LEAD_SCORING_CONFIG, DEFAULT_OBJECTION_KEYWORDS (+4 more)
-
-### Community 127 - "gemini-content.ts"
-Cohesion: 0.28
-Nodes (6): ContentKind, generateGeminiContent(), GenerationInfo, guidance, sections, withGeminiCapacityRetry()
-
-### Community 128 - "clickup/oauth.ts"
-Cohesion: 0.33
-Nodes (8): buildClickUpAuthorizationUrl(), CLICKUP_DEFAULT_API_URL, CLICKUP_DEFAULT_APP_URL, clickUpOauthConfig(), exchangeClickUpAuthorizationCode(), readEnvVar(), refreshClickUpToken(), ClickUpTokenResponse
+Cohesion: 0.26
+Nodes (10): ClientScoringRulesEditor(), Props, AdminDashboardData, AdminRole, DEFAULT_INTENT_KEYWORDS, DEFAULT_LEAD_SCORING_CONFIG, DEFAULT_OBJECTION_KEYWORDS, LeadScoringConfig (+2 more)
 
 ### Community 129 - "history/route.ts"
 Cohesion: 0.67
 Nodes (3): dynamic, GET(), getActiveClientSyncHistory()
 
 ## Knowledge Gaps
-- **843 isolated node(s):** `docker-entrypoint.sh script`, `eslintConfig`, `nextConfig`, `name`, `version` (+838 more)
+- **852 isolated node(s):** `docker-entrypoint.sh script`, `eslintConfig`, `nextConfig`, `name`, `version` (+847 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AppError` connect `app-error.ts` to `clickup/oauth.ts`, `hubspot/client.ts`, `success`, `integration-service.ts`, `prepareActiveClientSync`, `api-response.ts`, `calendly-event-types.ts`, `request-context.ts`, `connection-requests.ts`, `admin-service.ts`, `agent-sales-service.ts`, `sales-crm-service.ts`, `contact-sync-service.ts`, `sales-operations-service.ts`, `document-service.ts`, `hubspot-sales-sync-service.ts`, `email-service.ts`, `reconciliation.ts`, `prisma.ts`, `hubspot/oauth.ts`, `calendar-connections.ts`, `time-audit/route.ts`, `zoho/oauth.ts`, `member-service.ts`, `auth-service.ts`, `calendar-adapters.ts`, `lead-analysis-service.ts`, `twilio-gateway-test.cjs`, `zoho/client.ts`, `time-tracking-policy.ts`, `assertClientAccess`, `password-reset-service.ts`, `activecampaign/client.ts`, `sales-script-service.ts`, `communications/route.ts`, `withApiErrorHandling`, `time-tracking/route.ts`, `requests/route.ts`, `lead-scoring-config.ts`, `gemini-content.ts`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
-- **Why does `prisma` connect `prisma.ts` to `active-time-tracking-test.cjs`, `integration-service.ts`, `prepareActiveClientSync`, `zoho-onboarding-test.cjs`, `calendar-provider-sync-test.cjs`, `calendly-event-types.ts`, `connection-requests.ts`, `auth-merge-integration-test.cjs`, `commission-reconciliation-test.cjs`, `admin-service.ts`, `password-reset-test.cjs`, `agent-sales-service.ts`, `sales-crm-service.ts`, `contact-sync-service.ts`, `sales-operations-service.ts`, `document-service.ts`, `hubspot-sales-sync-service.ts`, `email-service.ts`, `reconciliation.ts`, `hubspot/oauth.ts`, `gemini-content-test.cjs`, `calendar-connections.ts`, `app-error.ts`, `member-service.ts`, `auth-service.ts`, `lead-analysis-service.ts`, `twilio-gateway-test.cjs`, `zoho/client.ts`, `time-tracking-policy.ts`, `assertClientAccess`, `password-reset-service.ts`, `activecampaign/client.ts`, `gemini-analysis-test.cjs`, `sales-script-service.ts`, `communications/route.ts`, `time-tracking/route.ts`?**
+- **Why does `AppError` connect `app-error.ts` to `hubspot/client.ts`, `success`, `integration-service.ts`, `calendar-service.ts`, `request-context.ts`, `calendly-event-types.ts`, `sales-crm-service.ts`, `connection-requests.ts`, `admin-service.ts`, `password-reset-test.cjs`, `agent-sales-service.ts`, `contact-sync-service.ts`, `email-service.ts`, `sales-operations-service.ts`, `recordAuditEvent`, `hubspot-sales-sync-service.ts`, `reconciliation.ts`, `time-audit/route.ts`, `hubspot/oauth.ts`, `calendar-connections.ts`, `signals/route.ts`, `zoho/oauth.ts`, `member-service.ts`, `google-oauth.ts`, `calendar-adapters.ts`, `lead-analysis-service.ts`, `zoho/client.ts`, `time-tracking-service.ts`, `assertClientAccess`, `activecampaign/client.ts`, `withApiErrorHandling`, `time-tracking/route.ts`, `lead-scoring-config.ts`?**
+  _High betweenness centrality (0.062) - this node is a cross-community bridge._
+- **Why does `readApiJson()` connect `readApiJson` to `useClientAccount`, `AdminWorkspacePage.tsx`, `calendar/page.tsx`, `browser-call-controller-test.cjs`, `documents/page.tsx`, `MultiCrmCard.tsx`?**
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+- **Why does `prisma` connect `app-error.ts` to `active-time-tracking-test.cjs`, `integration-service.ts`, `calendar-service.ts`, `zoho-onboarding-test.cjs`, `calendar-provider-sync-test.cjs`, `calendly-event-types.ts`, `sales-crm-service.ts`, `connection-requests.ts`, `auth-merge-integration-test.cjs`, `commission-reconciliation-test.cjs`, `admin-service.ts`, `password-reset-test.cjs`, `agent-sales-service.ts`, `closed-deal-commission-test.cjs`, `contact-sync-service.ts`, `email-service.ts`, `sales-operations-service.ts`, `recordAuditEvent`, `hubspot-sales-sync-service.ts`, `reconciliation.ts`, `hubspot/oauth.ts`, `gemini-content-test.cjs`, `calendar-connections.ts`, `signals/route.ts`, `member-service.ts`, `google-oauth.ts`, `lead-analysis-service.ts`, `twilio-gateway-test.cjs`, `zoho/client.ts`, `time-tracking-service.ts`, `assertClientAccess`, `activecampaign/client.ts`, `time-tracking/route.ts`?**
   _High betweenness centrality (0.053) - this node is a cross-community bridge._
-- **Why does `withApiErrorHandling()` connect `withApiErrorHandling` to `history/route.ts`, `success`, `integration-service.ts`, `prepareActiveClientSync`, `api-response.ts`, `request-context.ts`, `connection-requests.ts`, `contact-sync-service.ts`, `email-service.ts`, `reconciliation.ts`, `calendar-connections.ts`, `app-error.ts`, `time-audit/route.ts`, `member-service.ts`, `auth-service.ts`, `signUp`, `password-reset-service.ts`, `interactions/route.ts`, `companies/[id]/sync/route.ts`, `communications/route.ts`, `time-tracking/route.ts`, `identities/route.ts`, `requests/route.ts`, `companies/[id]/route.ts`?**
-  _High betweenness centrality (0.051) - this node is a cross-community bridge._
 - **What connects `docker-entrypoint.sh script`, `eslintConfig`, `nextConfig` to the rest of the system?**
-  _843 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _852 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `useClientAccount` be split into smaller, more focused modules?**
+  _Cohesion score 0.10256410256410256 - nodes in this community are weakly interconnected._
 - **Should `dependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.08 - nodes in this community are weakly interconnected._
 - **Should `compilerOptions` be split into smaller, more focused modules?**
   _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._
-- **Should `devDependencies` be split into smaller, more focused modules?**
-  _Cohesion score 0.08695652173913043 - nodes in this community are weakly interconnected._

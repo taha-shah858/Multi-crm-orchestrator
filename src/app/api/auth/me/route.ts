@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { assertClientAccess, listAccessibleClientAccounts, sessionCookieOptions } from "@/lib/auth/auth-service";
+import { listAccessibleClientAccounts, sessionCookieOptions } from "@/lib/auth/auth-service";
 import { ACTIVE_CLIENT_ACCOUNT_COOKIE, requireAuthenticatedUser } from "@/lib/auth/request-context";
 import { withApiErrorHandling } from "@/lib/http/api-response";
 
@@ -10,9 +10,9 @@ export async function GET(request: NextRequest) {
     const user = await requireAuthenticatedUser(request);
     const clientAccounts = await listAccessibleClientAccounts(user);
     const selectedId = request.cookies.get(ACTIVE_CLIENT_ACCOUNT_COOKIE)?.value;
-    const selectedIsAccessible = selectedId
-      ? await assertClientAccess(user, selectedId).then(() => true).catch(() => false)
-      : false;
+    const selectedIsAccessible = Boolean(
+      selectedId && clientAccounts.some((account) => account.id === selectedId),
+    );
     const activeClientAccountId = selectedIsAccessible
       ? selectedId
       : clientAccounts[0]?.id ?? null;

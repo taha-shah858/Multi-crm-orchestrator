@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { MultiCrmCard, MultiCrmInnerPanel, MultiCrmTag } from "@/components/ui/MultiCrmCard";
 import { readApiJson } from "@/lib/http/client-api";
+import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
 import { useClientAccount } from "@/context/ClientAccountContext";
 
 interface Contact { id: string; firstName: string; lastName: string; company: string | null; }
@@ -66,20 +67,32 @@ export default function CopilotPage() {
     setIsAnalyzing(false); setIsSaving(false);
     const version = ++requestVersion.current;
     const clientAccountId = activeClientAccount.id;
-    setIsLoading(true);
+    const cacheScope = `client:${clientAccountId}`;
+    const cachedContacts = !preserveDraft ? getCachedApiValue<{ success: true; contacts: Contact[] }>(cacheScope, "/api/ai/contacts") : null;
+    const cachedInteractions = !preserveDraft ? getCachedApiValue<{ success: true; interactions: Interaction[] }>(cacheScope, "/api/interactions") : null;
+    const cachedAnalyses = !preserveDraft ? getCachedApiValue<{ success: true; analyses: Analysis[] }>(cacheScope, "/api/lead-analyses") : null;
+    const hasWarmCache = Boolean(cachedContacts && cachedInteractions && cachedAnalyses);
     if (!preserveDraft) { setContactId(""); setInteractionId(""); setTranscript(""); }
-    setContacts([]); setInteractions([]); setAnalyses([]); setSelectedAnalysis(null); setEdit(null); setMessage(null);
+    setSelectedAnalysis(null); setEdit(null); setMessage(null);
+    if (hasWarmCache) {
+      const allowed = new Set(cachedContacts!.contacts.map(contact => contact.id));
+      setContacts(cachedContacts!.contacts);
+      setInteractions(cachedInteractions!.interactions.filter((item: Interaction) => !item.contact?.id || allowed.has(item.contact.id)));
+      setAnalyses(cachedAnalyses!.analyses.filter(item => !item.contactId || allowed.has(item.contactId)));
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+      setContacts([]); setInteractions([]); setAnalyses([]);
+    }
     try {
-      const [cr, ir, ar] = await Promise.all([
-        fetch("/api/ai/contacts", { cache: "no-store", signal: AbortSignal.timeout(20000) }),
-        fetch("/api/interactions", { cache: "no-store", signal: AbortSignal.timeout(20000) }),
-        fetch("/api/lead-analyses", { cache: "no-store", signal: AbortSignal.timeout(20000) }),
+      const [cd, id, ad] = await Promise.all([
+        fetchCachedApiJson<{ success: true; contacts: Contact[] }>(cacheScope, "/api/ai/contacts", { timeoutMs: 20000 }),
+        fetchCachedApiJson<{ success: true; interactions: Interaction[] }>(cacheScope, "/api/interactions", { timeoutMs: 20000 }),
+        fetchCachedApiJson<{ success: true; analyses: Analysis[] }>(cacheScope, "/api/lead-analyses", { timeoutMs: 20000 }),
       ]);
-      const [cd, id, ad] = await Promise.all([cr.json(), ir.json(), ar.json()]);
       if (version !== requestVersion.current || currentClientAccountId.current !== clientAccountId) return;
-      if (!cr.ok || !ir.ok || !ar.ok || !cd.success || !id.success || !ad.success) throw new Error("AI workspace data could not be loaded for this client account.");
-      const allowed = new Set((cd.contacts as Contact[]).map(contact => contact.id));
-      const visibleAnalyses = (ad.analyses as Analysis[]).filter(item => !item.contactId || allowed.has(item.contactId));
+      const allowed = new Set(cd.contacts.map(contact => contact.id));
+      const visibleAnalyses = ad.analyses.filter(item => !item.contactId || allowed.has(item.contactId));
       setContacts(cd.contacts); setInteractions(id.interactions.filter((item: Interaction) => !item.contact?.id || allowed.has(item.contact.id))); setAnalyses(visibleAnalyses);
       // Loading history must not open a previous assessment automatically.
       // Only a new successful analysis or an explicit history selection opens it.
@@ -142,6 +155,7 @@ export default function CopilotPage() {
       const data = await readApiJson<{ success: true; analysis: Analysis }>(response);
       if (version !== requestVersion.current || currentClientAccountId.current !== clientAccountId) return;
       const created = data.analysis as Analysis;
+      invalidateApiCache("/api/lead-analyses", `client:${clientAccountId}`);
       setAnalyses((c) => [created, ...c]); setSelectedAnalysis(created); setEdit(editableFrom(created));
       setMessage({ tone: "success", text: created.provider === "GEMINI" ? "Gemini analysis saved. Review the extracted fields." : "Basic rule-based analysis saved at your request. Review its limitations before use." });
     } catch (error) {

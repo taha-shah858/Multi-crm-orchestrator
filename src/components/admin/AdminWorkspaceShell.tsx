@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import type { AuthenticatedUser } from "@/lib/models/canonical";
+import { invalidateApiCache } from "@/lib/http/client-cache";
 import BrandIcon from "@/components/ui/BrandIcon";
 
 const navigation = [
@@ -45,6 +46,7 @@ export default function AdminWorkspaceShell({ user, children }: { user: Authenti
 
   const logout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
+    invalidateApiCache();
     router.replace("/login");
     router.refresh();
   };
@@ -74,6 +76,7 @@ export default function AdminWorkspaceShell({ user, children }: { user: Authenti
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={true}
                   className={`flex items-center gap-3 rounded-md px-3 py-2 text-xs font-medium transition-colors duration-150 ${
                     active
                       ? "bg-blue-600 text-white"

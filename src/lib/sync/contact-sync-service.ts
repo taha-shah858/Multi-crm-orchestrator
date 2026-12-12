@@ -7,6 +7,7 @@ import type { RequestContext } from "@/lib/models/canonical";
 import { prisma } from "@/lib/db/prisma";
 import { recordAuditEvent } from "@/lib/audit/audit-log";
 import { assertClientAccess } from "@/lib/auth/auth-service";
+import { isClientAccessVerified, markClientAccessVerified } from "@/lib/auth/request-context";
 import {
   activeClientIntegrationWhere,
   agencyIntegrationWhere,
@@ -120,7 +121,9 @@ function sourceCrmForProvider(
  * invoked outside their normal route handler boundary.
  */
 export async function prepareActiveClientSync(context: RequestContext) {
+  if (isClientAccessVerified(context, context.activeClientAccountId)) return;
   await assertClientAccess(context.user, context.activeClientAccountId);
+  markClientAccessVerified(context, context.activeClientAccountId);
 }
 
 export async function persistContacts(
@@ -566,6 +569,50 @@ export async function getActiveClientSyncHistory(context: RequestContext) {
       startedAt: true,
       completedAt: true,
     },
+  });
+}
+
+/** Lightweight contact summary query for dropdown pickers (dialer, calendar, timeline, operations). */
+export async function getActiveClientContactSummaries(
+  context: RequestContext,
+  options?: { scope?: "agency" | "client"; clientAccountId?: string },
+) {
+  await prepareActiveClientSync(context);
+  if (options?.clientAccountId) {
+    await assertClientAccess(context.user, options.clientAccountId);
+  }
+
+  const whereCondition: Record<string, unknown> = {
+    organizationId: context.user.organizationId,
+  };
+
+  if (options?.scope === "agency") {
+    whereCondition.externalRecords = {
+      some: {
+        objectType: "CONTACT",
+        connection: { organizationId: context.user.organizationId, ownershipType: "COMPANY", provider: "HUBSPOT" },
+      },
+    };
+    if (options.clientAccountId) {
+      whereCondition.clientAccountId = options.clientAccountId;
+    }
+  } else {
+    whereCondition.clientAccountId = options?.clientAccountId || context.activeClientAccountId;
+  }
+
+  return prisma.contact.findMany({
+    where: whereCondition,
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      phone: true,
+      company: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+    orderBy: { updatedAt: "desc" },
   });
 }
 

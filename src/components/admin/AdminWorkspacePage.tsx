@@ -26,6 +26,7 @@ import type { AdminDashboardData } from "@/lib/admin/admin-types";
 import { MultiCrmCard, MultiCrmInnerPanel, MultiCrmTag } from "@/components/ui/MultiCrmCard";
 import { useAdminWorkspaceUser } from "@/components/admin/AdminWorkspaceShell";
 import { readApiJson } from "@/lib/http/client-api";
+import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
 import { AdminIntegrationManager } from "@/components/admin/AdminIntegrationManager";
 import { ClientScoringRulesEditor } from "@/components/admin/ClientScoringRulesEditor";
 import TwilioSetup from "@/components/admin/TwilioSetup";
@@ -51,23 +52,35 @@ const dateTime = (value: string | null) => value ? new Date(value).toLocaleStrin
 
 export default function AdminWorkspacePage({ view }: { view: AdminView }) {
   const user = useAdminWorkspaceUser();
-  const [dashboard, setDashboard] = useState<AdminDashboardData | null>(null);
+  const [reportDates, setReportDates] = useState<ReportDates>({ from: "", to: "" });
+  const dashboardUrl = `/api/admin/dashboard?${view === "commissions" ? reportQuery({ from: reportDates.from, to: reportDates.to }) : ""}`;
+  const adminCacheScope = `admin:${user.organizationId}`;
+  const [dashboard, setDashboard] = useState<AdminDashboardData | null>(() =>
+    getCachedApiValue<AdminDashboardData>(adminCacheScope, dashboardUrl),
+  );
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [reportDates, setReportDates] = useState<ReportDates>({ from: "", to: "" });
 
-  const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
+  const refresh = useCallback(() => {
+    invalidateApiCache("/api/admin/dashboard", adminCacheScope);
+    setRefreshKey((value) => value + 1);
+  }, [adminCacheScope]);
 
   useEffect(() => {
     const controller = new AbortController();
     // Clear the previous request error when refreshing the server report.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setError(null);
+    const cached = getCachedApiValue<AdminDashboardData>(adminCacheScope, dashboardUrl);
+    if (cached) setDashboard(cached);
     const load = async () => {
       try {
-        const response = await fetch(`/api/admin/dashboard?${view === "commissions" ? reportQuery({ from: reportDates.from, to: reportDates.to }) : ""}`, { cache: "no-store", signal: controller.signal });
-        const payload = await readApiJson<AdminDashboardData & { success: true }>(response);
+        const payload = await fetchCachedApiJson<AdminDashboardData & { success: true }>(
+          adminCacheScope,
+          dashboardUrl,
+          { signal: controller.signal },
+        );
         if (!controller.signal.aborted) setDashboard(payload);
       } catch (reason) {
         if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "The admin workspace could not be loaded.");
@@ -75,7 +88,7 @@ export default function AdminWorkspacePage({ view }: { view: AdminView }) {
     };
     void load();
     return () => controller.abort();
-  }, [refreshKey, view, reportDates.from, reportDates.to]);
+  }, [refreshKey, adminCacheScope, dashboardUrl]);
 
   const mutate = useCallback(async (url: string, method: "POST" | "PATCH" | "DELETE", body: Record<string, unknown>, successMessage: string) => {
     setError(null);

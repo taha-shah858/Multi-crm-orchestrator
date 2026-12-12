@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { invalidateApiCache } from "@/lib/http/client-cache";
 import type { AuthenticatedUser, ClientAccountSummary } from "@/lib/models/canonical";
 
 const pendingAccount: ClientAccountSummary = {
@@ -10,6 +11,12 @@ const pendingAccount: ClientAccountSummary = {
   name: "Loading workspace",
   brandName: "Loading",
 };
+
+export interface InitialWorkspaceSession {
+  user: AuthenticatedUser;
+  clientAccounts: ClientAccountSummary[];
+  activeClientAccountId: string;
+}
 
 interface ClientAccountContextValue {
   user: AuthenticatedUser | null;
@@ -22,22 +29,36 @@ interface ClientAccountContextValue {
 
 const ClientAccountContext = createContext<ClientAccountContextValue | undefined>(undefined);
 
-export function ClientAccountProvider({ children }: { children: React.ReactNode }) {
+export function ClientAccountProvider({
+  children,
+  initialSession,
+}: {
+  children: React.ReactNode;
+  initialSession?: InitialWorkspaceSession;
+}) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<AuthenticatedUser | null>(null);
-  const [clientAccounts, setClientAccounts] = useState<ClientAccountSummary[]>([]);
-  const [activeClientAccountId, setActiveClientAccountId] = useState("");
-  const [isClientAccountReady, setIsClientAccountReady] = useState(false);
+  const [user, setUser] = useState<AuthenticatedUser | null>(initialSession?.user ?? null);
+  const [clientAccounts, setClientAccounts] = useState<ClientAccountSummary[]>(
+    initialSession?.clientAccounts ?? [],
+  );
+  const [activeClientAccountId, setActiveClientAccountId] = useState(
+    initialSession?.activeClientAccountId ?? initialSession?.clientAccounts[0]?.id ?? "",
+  );
+  const [isClientAccountReady, setIsClientAccountReady] = useState(Boolean(initialSession?.user));
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
 
   const refreshSession = useCallback(async () => {
-    if (pathname?.startsWith("/login") || pathname?.startsWith("/signup")) {
+    const currentPath = pathnameRef.current;
+    if (currentPath?.startsWith("/login") || currentPath?.startsWith("/signup")) {
       setIsClientAccountReady(false);
       return;
     }
     try {
       const response = await fetch("/api/auth/me", { cache: "no-store" });
       if (response.status === 401) {
+        invalidateApiCache();
         setUser(null);
         setClientAccounts([]);
         setActiveClientAccountId("");
@@ -67,9 +88,14 @@ export function ClientAccountProvider({ children }: { children: React.ReactNode 
     } catch (err) {
       console.warn("[ClientAccountContext] Error refreshing session:", err);
     }
-  }, [pathname, router]);
+  }, [router]);
 
-  useEffect(() => { void refreshSession(); }, [refreshSession]);
+  // Only fetch /api/auth/me on mount when no server-hydrated session was provided.
+  // Never re-fetch on every sidebar navigation.
+  useEffect(() => {
+    if (initialSession?.user) return;
+    void refreshSession();
+  }, [initialSession?.user, refreshSession]);
 
   const selectClientAccount = useCallback(async (clientAccountId: string) => {
     if (!clientAccounts.some((account) => account.id === clientAccountId) || clientAccountId === activeClientAccountId) return;
