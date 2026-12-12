@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FilePenLine, FileText, Mail, Plus, Save, Sparkles, UserRound } from "lucide-react";
 import { MultiCrmCard, MultiCrmTag } from "@/components/ui/MultiCrmCard";
+import { EmptyState, InlineAlert, PageHeader, TemperatureBadge, UI } from "@/components/ui/DesignSystem";
 import { useClientAccount } from "@/context/ClientAccountContext";
 import { readApiJson } from "@/lib/http/client-api";
 import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
@@ -32,10 +33,7 @@ function buildGmailComposeUrl(to: string | null | undefined, title: string, purp
 }
 
 function ScriptWarmthBadge({ temperature, score }: { temperature: string; score: number }) {
-  const t = temperature.toLowerCase();
-  if (t === "hot") return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">🔴 Hot · {score}/100</span>;
-  if (t === "warm") return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">🟡 Warm · {score}/100</span>;
-  return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">🔵 Cold · {score}/100</span>;
+  return <TemperatureBadge temperature={temperature} score={score} />;
 }
 
 export default function ScriptsPage() {
@@ -207,17 +205,17 @@ export default function ScriptsPage() {
       ? buildGmailComposeUrl(activeRecipientEmail, draft.title, draft.purpose, draft.content)
       : null;
 
-  const inputCls = "w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600";
-  const labelCls = "block text-xs font-semibold uppercase tracking-wider text-slate-700";
+  const inputCls = UI.input;
+  const labelCls = UI.label;
 
   return (
-    <div className="space-y-6 text-slate-900 font-sans">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <FilePenLine className="w-5 h-5 text-blue-600" />
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Sales Script Architect</h1>
-        </div>
-      </div>
+    <div className={UI.pageContainer}>
+      <PageHeader
+        title="Sales Script Architect"
+        description="Generate channel-specific call, SMS, and email scripts grounded in client branding and lead analysis."
+        icon={<FilePenLine className="h-4 w-4 text-blue-600" />}
+        clientBadge={activeClientAccount.id ? activeClientAccount.name : null}
+      />
 
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
         <MultiCrmCard className="xl:col-span-2 space-y-4">
@@ -345,9 +343,9 @@ export default function ScriptsPage() {
       </div>
 
       {message && (
-        <div role="status" className={`rounded-lg border px-4 py-3 text-sm ${message.tone === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`}>
+        <InlineAlert tone={message.tone === "success" ? "success" : "error"}>
           {message.text}
-        </div>
+        </InlineAlert>
       )}
 
       <MultiCrmCard className="space-y-4">
@@ -380,7 +378,14 @@ export default function ScriptsPage() {
             </button>
           ))}
         </div>
-        {!isLoading && !scripts.length && <p className="py-6 text-center text-sm text-slate-500">No scripts have been saved for this client account.</p>}
+        {!isLoading && !scripts.length && (
+          <EmptyState
+            compact
+            icon={<FileText className="h-5 w-5" />}
+            title="No saved scripts yet"
+            description="Generate a call, SMS, or email script from the context panel or create one manually."
+          />
+        )}
       </MultiCrmCard>
     </div>
   );

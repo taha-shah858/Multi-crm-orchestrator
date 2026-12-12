@@ -5,7 +5,7 @@ interface MultiCrmCardProps extends React.HTMLAttributes<HTMLDivElement> {
   className?: string;
 }
 
-/** Enterprise flat card — white bg, subtle slate border, minimal shadow. */
+/** Utilitarian surface container — crisp 1px slate border on white elevated surface. */
 export function MultiCrmCard({
   children,
   className = "",
@@ -13,7 +13,7 @@ export function MultiCrmCard({
 }: MultiCrmCardProps) {
   return (
     <div
-      className={`bg-white border border-slate-200 rounded-lg shadow-sm p-6 ${className}`}
+      className={`bg-white border border-slate-200/90 rounded-xl p-5 ${className}`}
       {...props}
     >
       {children}
@@ -21,7 +21,7 @@ export function MultiCrmCard({
   );
 }
 
-/** Enterprise inner panel — light slate surface inside a card. */
+/** Recessed structural panel — subtle slate-50 surface for nested grouping without stacked shadows. */
 export function MultiCrmInnerPanel({
   children,
   className = "",
@@ -29,7 +29,7 @@ export function MultiCrmInnerPanel({
 }: MultiCrmCardProps) {
   return (
     <div
-      className={`bg-slate-50 border border-slate-200 rounded-md p-4 ${className}`}
+      className={`bg-slate-50/80 border border-slate-200/80 rounded-lg p-3.5 ${className}`}
       {...props}
     >
       {children}
@@ -37,26 +37,40 @@ export function MultiCrmInnerPanel({
   );
 }
 
-/** Enterprise status tag / badge. */
+export type MultiCrmTagVariant =
+  | "cyan"
+  | "magenta"
+  | "purple"
+  | "neutral"
+  | "success"
+  | "warning"
+  | "danger"
+  | "info";
+
+/** Unified semantic status badge — single-line, accessible contrast, crisp hairline border. */
 export function MultiCrmTag({
   children,
-  variant = "cyan",
+  variant = "neutral",
   className = "",
 }: {
   children: React.ReactNode;
-  variant?: "cyan" | "magenta" | "purple" | "neutral";
+  variant?: MultiCrmTagVariant;
   className?: string;
 }) {
-  const variants: Record<string, string> = {
-    cyan:    "bg-blue-50  text-blue-700  border border-blue-200",
-    magenta: "bg-violet-50 text-violet-700 border border-violet-200",
-    purple:  "bg-violet-50 text-violet-700 border border-violet-200",
-    neutral: "bg-slate-100 text-slate-600  border border-slate-200",
+  const variants: Record<MultiCrmTagVariant, string> = {
+    cyan: "bg-blue-50 text-blue-700 border-blue-200/80",
+    info: "bg-blue-50 text-blue-700 border-blue-200/80",
+    magenta: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+    purple: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+    success: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+    warning: "bg-amber-50 text-amber-800 border-amber-200/80",
+    danger: "bg-rose-50 text-rose-700 border-rose-200/80",
+    neutral: "bg-slate-100 text-slate-700 border-slate-200/80",
   };
 
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${variants[variant] ?? variants.neutral} ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-0.5 rounded-md border text-[11px] font-medium leading-4 tabular-nums ${variants[variant] ?? variants.neutral} ${className}`}
     >
       {children}
     </span>

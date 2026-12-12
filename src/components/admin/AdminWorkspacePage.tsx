@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import type { AdminDashboardData } from "@/lib/admin/admin-types";
 import { MultiCrmCard, MultiCrmInnerPanel, MultiCrmTag } from "@/components/ui/MultiCrmCard";
+import { InlineAlert, PageHeader, UI } from "@/components/ui/DesignSystem";
 import { useAdminWorkspaceUser } from "@/components/admin/AdminWorkspaceShell";
 import { readApiJson } from "@/lib/http/client-api";
 import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
@@ -108,26 +109,34 @@ export default function AdminWorkspacePage({ view }: { view: AdminView }) {
   const heading = headings[view];
 
   return (
-    <div className="space-y-6 text-slate-900 font-sans">
-      <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-blue-600" />
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">{heading.title}</h1>
-          </div>
-          {heading.description && <p className="mt-1.5 max-w-3xl text-xs font-normal leading-relaxed text-slate-600">{heading.description}</p>}
-        </div>
-      </header>
+    <div className={UI.pageContainer}>
+      <PageHeader
+        title={heading.title}
+        description={heading.description}
+        icon={<ShieldCheck className="h-4 w-4 text-blue-600" />}
+      />
 
-      {view === "commissions" && <ReconciliationControls dates={reportDates} onChange={setReportDates}>
-        <button disabled={!dashboard?.summary.recordCount} onClick={async () => {
-          try { await downloadCommissionReport(`/api/admin/commissions/export?${reportQuery(reportDates)}`); }
-          catch (reason) { setError(reason instanceof Error ? reason.message : "Report export failed."); }
-        }} className="rounded-lg border border-crm-border px-3 py-2 text-xs text-blue-600 disabled:opacity-40">Export commissions CSV</button>
-      </ReconciliationControls>}
+      {view === "commissions" && (
+        <ReconciliationControls dates={reportDates} onChange={setReportDates}>
+          <button
+            type="button"
+            disabled={!dashboard?.summary.recordCount}
+            onClick={async () => {
+              try {
+                await downloadCommissionReport(`/api/admin/commissions/export?${reportQuery(reportDates)}`);
+              } catch (reason) {
+                setError(reason instanceof Error ? reason.message : "Report export failed.");
+              }
+            }}
+            className={UI.btnSecondary}
+          >
+            Export commissions CSV
+          </button>
+        </ReconciliationControls>
+      )}
 
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-sans text-red-700">{error}</p>}
-      {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-sans text-emerald-800">{notice}</p>}
+      {error && <InlineAlert tone="error">{error}</InlineAlert>}
+      {notice && <InlineAlert tone="success">{notice}</InlineAlert>}
       {!dashboard && !error && <LoadingState />}
       {dashboard && <ViewContent view={view} dashboard={dashboard} canManage={user.role === "ADMIN"} mutate={mutate} />}
     </div>

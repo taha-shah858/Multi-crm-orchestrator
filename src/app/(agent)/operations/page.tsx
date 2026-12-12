@@ -397,9 +397,9 @@ export default function OperationsPage() {
           <button
             onClick={exportCsv}
             disabled={!summary.recordCount || isLoading}
-            className="rounded-xl border border-crm-border-strong bg-crm-surface px-3.5 py-2 text-xs font-sans text-crm-text-muted disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-40 cursor-pointer"
           >
-            <FileSpreadsheet className="mr-1.5 inline h-3.5 w-3.5 text-blue-600" />
+            <FileSpreadsheet className="h-3.5 w-3.5 text-blue-600" />
             Export commissions CSV
           </button>
           <a
@@ -434,26 +434,25 @@ export default function OperationsPage() {
         </p>
       )}
 
-      {/* Top 4 Metric Cards */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <MultiCrmCard className="group p-5">
-          <p className="text-[10px] font-sans uppercase tracking-wider text-crm-text-muted">Expected payout</p>
-          <p className="mt-3 text-xl font-semibold tabular-nums text-crm-text">{currencySummary(summary.currencyTotals, "expectedCents")}</p>
-          <p className="mt-2 text-[11px] text-crm-text-muted">Across {summary.closedDeals} closed deals</p>
-        </MultiCrmCard>
+      {/* Top 3 Metric Strip */}
+      <section className="grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
+        <div className="p-4">
+          <p className="text-xs font-medium text-slate-500">Expected payout</p>
+          <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums text-slate-900">{currencySummary(summary.currencyTotals, "expectedCents")}</p>
+          <p className="mt-1 text-xs text-slate-500">Across {summary.closedDeals} closed deals</p>
+        </div>
 
-        <MultiCrmCard className="group p-5 border-emerald-500/20">
-          <p className="text-[10px] font-sans uppercase tracking-wider text-crm-text-muted">Received</p>
-          <p className="mt-3 text-xl font-semibold tabular-nums text-emerald-800">{currencySummary(summary.currencyTotals, "receivedCents")}</p>
-          <p className="mt-2 text-[11px] text-crm-text-muted">Posted payments</p>
-        </MultiCrmCard>
+        <div className="p-4">
+          <p className="text-xs font-medium text-slate-500">Received</p>
+          <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums text-emerald-700">{currencySummary(summary.currencyTotals, "receivedCents")}</p>
+          <p className="mt-1 text-xs text-slate-500">Posted payments</p>
+        </div>
 
-        <MultiCrmCard className="group p-5">
-          <p className="text-[10px] font-sans uppercase tracking-wider text-crm-text-muted">Still pending</p>
-          <p className="mt-3 text-xl font-semibold tabular-nums text-blue-600">{currencySummary(summary.currencyTotals, "pendingCents")}</p>
-          <p className="mt-2 text-[11px] text-crm-text-muted">Unpaid balance summed per deal</p>
-        </MultiCrmCard>
-
+        <div className="p-4">
+          <p className="text-xs font-medium text-slate-500">Still pending</p>
+          <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums text-blue-700">{currencySummary(summary.currencyTotals, "pendingCents")}</p>
+          <p className="mt-1 text-xs text-slate-500">Unpaid balance summed per deal</p>
+        </div>
       </section>
 
       {/* Main Section: My Closed Deals Table & ClickUp Integration Card */}
@@ -680,7 +679,7 @@ export default function OperationsPage() {
           <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
               <p className="text-sm font-semibold">Commission ledger</p>
-              <p className="mt-1 text-[10px] font-sans text-crm-text-muted">
+              <p className="mt-1 text-[10px] font-sans text-slate-500">
                 Showing {commissions.length} of {summary.recordCount} records. Export CSV includes every matching commission.
               </p>
             </div>
@@ -770,7 +769,7 @@ export default function OperationsPage() {
             })}
 
             {!isLoading && !commissions.length && (
-              <div className="rounded-xl border border-dashed border-crm-border-strong px-6 py-14 text-center">
+              <div className="rounded-xl border border-dashed border-slate-300 px-6 py-14 text-center">
                 <Sparkles className="mx-auto h-5 w-5 text-blue-600" />
                 <p className="mt-3 text-sm font-semibold">Start with a closed deal</p>
                 <button onClick={openDeal} className="mt-4 text-xs font-semibold text-blue-600 hover:underline cursor-pointer">

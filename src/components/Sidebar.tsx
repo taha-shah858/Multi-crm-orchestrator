@@ -20,33 +20,71 @@ import {
   Briefcase,
   Shield,
   Clock3,
+  FilePenLine,
+  X,
 } from "lucide-react";
 import { isAdminWorkspaceRole } from "@/lib/auth/roles";
 import { invalidateApiCache } from "@/lib/http/client-cache";
 import BrandIcon from "@/components/ui/BrandIcon";
 
-const workspaceNavigation = [
-  { name: "Home Dashboard",       href: "/",            icon: LayoutGrid  },
-  { name: "Integrations Hub",     href: "/integrations", icon: Network    },
-  { name: "Unified Lead Directory", href: "/leads",      icon: Users      },
-  { name: "Client CRM",           href: "/client-crm",   icon: Briefcase  },
-  { name: "Twilio Smart Dialer",  href: "/dialer",       icon: Phone      },
-  { name: "Aggregation Timeline", href: "/timeline",     icon: TrendingUp },
-  { name: "AI Copilot Suite",     href: "/copilot",      icon: Bot        },
-  { name: "Script Architect",     href: "/scripts",      icon: FileText   },
-  { name: "Calendar Planner",     href: "/calendar",     icon: Calendar   },
-  { name: "Sales Operations",     href: "/operations",   icon: WalletCards},
-  { name: "Time Audit",           href: "/time-audit",   icon: Clock3},
-  { name: "Documents & Proposals",href: "/documents",    icon: FileText   },
-];
+export const WORKSPACE_NAV_GROUPS = [
+  {
+    label: "Workspace",
+    items: [
+      { name: "Home Dashboard", href: "/", icon: LayoutGrid },
+      { name: "Integrations Hub", href: "/integrations", icon: Network },
+    ],
+  },
+  {
+    label: "CRM & Pipeline",
+    items: [
+      { name: "Unified Lead Directory", href: "/leads", icon: Users },
+      { name: "Client CRM", href: "/client-crm", icon: Briefcase },
+      { name: "Aggregation Timeline", href: "/timeline", icon: TrendingUp },
+    ],
+  },
+  {
+    label: "Engage & AI",
+    items: [
+      { name: "Twilio Smart Dialer", href: "/dialer", icon: Phone },
+      { name: "AI Copilot Suite", href: "/copilot", icon: Bot },
+      { name: "Script Architect", href: "/scripts", icon: FilePenLine },
+      { name: "Calendar Planner", href: "/calendar", icon: Calendar },
+      { name: "Documents & Proposals", href: "/documents", icon: FileText },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [
+      { name: "Sales Operations", href: "/operations", icon: WalletCards },
+      { name: "Time Audit", href: "/time-audit", icon: Clock3 },
+    ],
+  },
+] as const;
 
-export default function Sidebar() {
-  const pathname  = usePathname();
-  const router    = useRouter();
-  const { user }  = useClientAccount();
-  const [isCollapsed,  setIsCollapsed]  = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(256);
-  const [isResizing,   setIsResizing]   = useState(false);
+export function getRouteTitle(pathname: string | null): string {
+  if (!pathname) return "Workspace";
+  for (const group of WORKSPACE_NAV_GROUPS) {
+    for (const item of group.items) {
+      if (item.href === pathname) return item.name;
+    }
+  }
+  return "Workspace";
+}
+
+export default function Sidebar({
+  mobileOpen = false,
+  onCloseMobile,
+}: {
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user } = useClientAccount();
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(248);
+  const [isResizing, setIsResizing] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
 
@@ -55,16 +93,16 @@ export default function Sidebar() {
     const handleMouseMove = (e: MouseEvent) => {
       if (!isResizing) return;
       const newWidth = e.clientX;
-      if (newWidth >= 200 && newWidth <= 440) setSidebarWidth(newWidth);
+      if (newWidth >= 216 && newWidth <= 360) setSidebarWidth(newWidth);
     };
     const handleMouseUp = () => setIsResizing(false);
     if (isResizing) {
       window.addEventListener("mousemove", handleMouseMove);
-      window.addEventListener("mouseup",  handleMouseUp);
+      window.addEventListener("mouseup", handleMouseUp);
     }
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup",  handleMouseUp);
+      window.removeEventListener("mouseup", handleMouseUp);
     };
   }, [isResizing]);
 
@@ -82,126 +120,208 @@ export default function Sidebar() {
     }
   };
 
-  return (
-    <aside
-      ref={sidebarRef}
-      className={`flex flex-col justify-between shrink-0 h-screen sticky top-0 z-30 bg-slate-900 border-r border-slate-800 transition-all ${
-        isResizing ? "transition-none" : "duration-300 ease-in-out"
-      }`}
-      style={{ width: isCollapsed ? "64px" : `${sidebarWidth}px` }}
-    >
-      <div className="overflow-hidden flex flex-col h-full">
+  const renderNavContent = (collapsed: boolean, isMobile = false) => (
+    <div className="flex h-full flex-col overflow-hidden">
+      {/* Brand Header */}
+      <div
+        className={`flex h-14 shrink-0 items-center border-b border-slate-800/90 px-3 ${
+          collapsed ? "justify-center" : "justify-between"
+        }`}
+      >
+        {!collapsed && (
+          <Link
+            href="/"
+            onClick={isMobile ? onCloseMobile : undefined}
+            className="flex items-center gap-2.5 overflow-hidden rounded-md py-1 focus-visible:outline-none"
+          >
+            <BrandIcon size={26} />
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-xs font-semibold tracking-tight text-white">
+                Multi-CRM
+              </p>
+              <p className="truncate text-[10px] font-medium text-slate-400">
+                Orchestrator
+              </p>
+            </div>
+          </Link>
+        )}
 
-        {/* ── Brand Header ── */}
-        <div
-          className={`px-3 border-b border-slate-800 flex items-center h-14 shrink-0 ${
-            isCollapsed ? "justify-center" : "justify-between"
-          }`}
-        >
-          {!isCollapsed && (
-            <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="relative flex items-center justify-center shrink-0">
-                <BrandIcon size={28} />
-              </div>
-              <div className="overflow-hidden whitespace-nowrap">
-                <h1 className="font-bold text-[11px] tracking-widest uppercase text-white">
-                  Multi-CRM
-                </h1>
-                <p className="text-[10px] font-sans font-medium text-blue-400 tracking-widest uppercase">
-                  Orchestrator
-                </p>
-              </div>
+        {isMobile ? (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close navigation menu"
+            className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="shrink-0 rounded-md p-1.5 text-slate-400 transition-colors duration-150 hover:bg-slate-800 hover:text-white cursor-pointer"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4 text-blue-400" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </button>
+        )}
+      </div>
+
+      {/* Grouped Navigation */}
+      <nav
+        aria-label="Agent workspace navigation"
+        className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3"
+      >
+        {user && isAdminWorkspaceRole(user.role) && (
+          <div className="space-y-0.5">
+            <Link
+              href="/admin"
+              prefetch={true}
+              onClick={isMobile ? onCloseMobile : undefined}
+              title={collapsed ? "Admin Console" : undefined}
+              className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-amber-200 transition-colors duration-150 hover:bg-slate-800 hover:text-white ${
+                collapsed ? "justify-center" : ""
+              }`}
+            >
+              <Shield strokeWidth={1.75} className="h-4 w-4 shrink-0 text-amber-400" />
+              {!collapsed && <span className="truncate">Admin Console</span>}
+            </Link>
+          </div>
+        )}
+
+        {WORKSPACE_NAV_GROUPS.map((group) => (
+          <div key={group.label} className="space-y-0.5">
+            {!collapsed && (
+              <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                {group.label}
+              </p>
+            )}
+            {group.items.map((item) => {
+              const isActive = pathname === item.href;
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={true}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={isMobile ? onCloseMobile : undefined}
+                  title={collapsed ? item.name : undefined}
+                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                    collapsed ? "justify-center py-2" : ""
+                  } ${
+                    isActive
+                      ? "bg-blue-600 text-white shadow-2xs"
+                      : "text-slate-300 hover:bg-slate-800/90 hover:text-white"
+                  }`}
+                >
+                  <Icon
+                    strokeWidth={1.75}
+                    className={`h-4 w-4 shrink-0 ${
+                      isActive ? "text-white" : "text-slate-400"
+                    }`}
+                  />
+                  {!collapsed && <span className="truncate">{item.name}</span>}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+
+      {/* User Profile Bar */}
+      <div
+        className={`mx-2.5 mb-2.5 shrink-0 rounded-lg border border-slate-800 bg-slate-800/50 ${
+          collapsed ? "flex flex-col items-center p-2" : "p-2.5"
+        }`}
+      >
+        <div className="flex items-center gap-2.5 overflow-hidden">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-blue-500/30 bg-blue-600/20 text-[11px] font-semibold text-blue-200">
+            {user?.name?.slice(0, 2).toUpperCase() ?? "—"}
+          </div>
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-white">
+                {user?.name ?? "Loading…"}
+              </p>
+              <p className="truncate text-[11px] text-slate-400">
+                {user?.role === "ADMIN"
+                  ? "Administrator"
+                  : user?.role === "MANAGER"
+                  ? "Manager"
+                  : "Sales agent"}
+              </p>
             </div>
           )}
-
-          <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors duration-150 shrink-0 cursor-pointer"
-            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {isCollapsed
-              ? <PanelLeftOpen  className="w-4 h-4 text-blue-400" />
-              : <PanelLeftClose className="w-4 h-4" />}
-          </button>
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              disabled={isSigningOut}
+              aria-label="Sign out"
+              title="Sign out"
+              className="shrink-0 rounded-md border border-slate-700/80 p-1.5 text-slate-400 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:cursor-wait disabled:opacity-50 cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
 
-        {/* ── Navigation ── */}
-        <nav className="px-2 py-3 space-y-0.5 flex-1 overflow-y-auto">
-          {[
-            ...(user && isAdminWorkspaceRole(user.role)
-              ? [{ name: "Admin Console", href: "/admin", icon: Shield }]
-              : []),
-            ...workspaceNavigation,
-          ].map((item) => {
-            const isActive = pathname === item.href;
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                prefetch={true}
-                title={isCollapsed ? item.name : undefined}
-                className={`flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium transition-colors duration-150 ${
-                  isCollapsed ? "justify-center" : ""
-                } ${
-                  isActive
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                }`}
-              >
-                <Icon
-                  strokeWidth={1.75}
-                  className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-slate-400"}`}
-                />
-                {!isCollapsed && <span className="truncate">{item.name}</span>}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* ── User Profile Bar ── */}
-        <div
-          className={`border-t border-slate-800 mx-2 mb-2 rounded-lg bg-slate-800/60 shrink-0 ${
-            isCollapsed ? "p-2 flex flex-col items-center" : "p-3"
-          }`}
-        >
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-500 to-cyan-400 flex items-center justify-center text-[10px] font-bold text-white shrink-0">
-              {user?.name?.slice(0, 2).toUpperCase() ?? "—"}
-            </div>
-            {!isCollapsed && (
-              <div className="overflow-hidden">
-                <p className="text-xs font-medium text-white truncate">
-                  {user?.name ?? "Loading…"}
-                </p>
-                <p className="text-[10px] text-slate-400 truncate">Sales agent</p>
-              </div>
-            )}
-          </div>
-
+        {collapsed && (
           <button
             type="button"
             onClick={() => void signOut()}
             disabled={isSigningOut}
-            title={isCollapsed ? "Sign out" : undefined}
-            className={`mt-2 flex items-center rounded-md border border-slate-700 text-[10px] font-medium text-slate-400 transition-colors hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-400 disabled:cursor-wait disabled:opacity-50 ${
-              isCollapsed ? "h-7 w-7 justify-center" : "w-full justify-center gap-1.5 px-3 py-1.5"
-            }`}
+            aria-label="Sign out"
+            title="Sign out"
+            className="mt-2 flex h-7 w-7 items-center justify-center rounded-md border border-slate-700 text-slate-400 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:cursor-wait disabled:opacity-50 cursor-pointer"
           >
-            <LogOut className="h-3 w-3" />
-            {!isCollapsed && <span>{isSigningOut ? "SIGNING OUT…" : "SIGN OUT"}</span>}
+            <LogOut className="h-3.5 w-3.5" />
           </button>
-        </div>
+        )}
       </div>
+    </div>
+  );
 
-      {/* ── Drag Handle ── */}
-      {!isCollapsed && (
-        <div
-          className="absolute top-0 right-0 w-1 h-full cursor-col-resize hover:bg-blue-500/40 transition-colors z-40"
-          onMouseDown={() => setIsResizing(true)}
-          title="Drag to resize sidebar width"
-        />
+  return (
+    <>
+      {/* Desktop Rail */}
+      <aside
+        ref={sidebarRef}
+        className={`relative hidden lg:flex shrink-0 flex-col justify-between h-dvh sticky top-0 z-30 bg-slate-900 border-r border-slate-800 ${
+          isResizing ? "transition-none" : "transition-[width] duration-200 ease-out"
+        }`}
+        style={{ width: isCollapsed ? "64px" : `${sidebarWidth}px` }}
+      >
+        {renderNavContent(isCollapsed, false)}
+
+        {!isCollapsed && (
+          <div
+            className="absolute top-0 right-0 z-40 h-full w-1 cursor-col-resize transition-colors hover:bg-blue-500/50"
+            onMouseDown={() => setIsResizing(true)}
+            title="Drag to resize sidebar width"
+          />
+        )}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-[80] flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <aside className="relative z-10 flex h-dvh w-64 max-w-[82vw] flex-col bg-slate-900 border-r border-slate-800 shadow-xl">
+            {renderNavContent(false, true)}
+          </aside>
+        </div>
       )}
-    </aside>
+    </>
   );
 }

@@ -735,17 +735,17 @@ export default function ClientCrmPage() {
 
           {filteredHandoffs.length === 0 ? (
             <MultiCrmCard className="p-8 text-center space-y-3">
-              <Sparkles className="w-8 h-8 text-crm-text-muted mx-auto opacity-50" />
+              <Sparkles className="w-8 h-8 text-slate-500 mx-auto opacity-50" />
               <div>
-                <p className="text-sm font-semibold text-crm-text">No Deal Handoffs Found</p>
-                <p className="text-xs text-crm-text-muted font-sans mt-1">
+                <p className="text-sm font-semibold text-slate-900">No Deal Handoffs Found</p>
+                <p className="text-xs text-slate-500 font-sans mt-1">
                   When an Agency Deal is set to CLOSED_WON for {activeClientAccount.name}, it will appear here and sync to {providerDisplayName}.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={openGeneralHandoff}
-                className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-bold hover:bg-emerald-400 transition-all inline-flex items-center gap-2 cursor-pointer shadow-md"
+                className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-bold hover:bg-emerald-700 transition-all inline-flex items-center gap-2 cursor-pointer shadow-md"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Close & Handoff a Deal Now</span>
@@ -758,20 +758,20 @@ export default function ClientCrmPage() {
                   handoff.status === "SYNCED"
                     ? "text-emerald-800 bg-emerald-50 border-emerald-200"
                     : handoff.status === "FAILED"
-                    ? "text-rose-400 bg-red-50 border-red-200"
+                    ? "text-rose-700 bg-red-50 border-red-200"
                     : handoff.status === "SYNCING"
                     ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/30 animate-pulse"
                     : "text-amber-400 bg-amber-500/10 border-amber-500/30";
 
                 return (
                   <MultiCrmCard key={handoff.id} className="p-4 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-crm-border-strong pb-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-sans text-crm-text-muted">Handoff #{handoff.id.slice(0, 8)}</span>
+                        <span className="text-xs font-sans text-slate-500">Handoff #{handoff.id.slice(0, 8)}</span>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-sans font-semibold border ${statusColor}`}>
                           {handoff.status}
                         </span>
-                        <span className="text-[10px] font-sans text-crm-text-muted">
+                        <span className="text-[10px] font-sans text-slate-500">
                           Provider: {handoff.clientCrmProvider}
                         </span>
                         {handoff.clientCrmRecordId && (
@@ -792,7 +792,7 @@ export default function ClientCrmPage() {
                             Retry Handoff
                           </button>
                         )}
-                        <span className="text-[10px] font-sans text-crm-text-muted">
+                        <span className="text-[10px] font-sans text-slate-500">
                           {new Date(handoff.createdAt).toLocaleString()}
                         </span>
                       </div>
@@ -800,8 +800,8 @@ export default function ClientCrmPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-sans">
                       <div>
-                        <span className="text-crm-text-muted text-[10px] block">Agency Deal Title:</span>
-                        <span className="text-crm-text font-bold">
+                        <span className="text-slate-500 text-[10px] block">Agency Deal Title:</span>
+                        <span className="text-slate-900 font-bold">
                           {handoff.dealName || handoff.agencyDeal?.title || "Untitled Deal"}
                         </span>
                         {handoff.dealAmountCents != null && (
@@ -811,12 +811,12 @@ export default function ClientCrmPage() {
                         )}
                       </div>
                       <div>
-                        <span className="text-crm-text-muted text-[10px] block">Outcome & Next Action:</span>
-                        <span className="text-crm-text block">
+                        <span className="text-slate-500 text-[10px] block">Outcome & Next Action:</span>
+                        <span className="text-slate-900 block">
                           {handoff.closeOutcome || "Client Won"}
                         </span>
                         {handoff.recommendedNextAction && (
-                          <span className="text-crm-text-muted block text-[10px]">
+                          <span className="text-slate-500 block text-[10px]">
                             Action: {handoff.recommendedNextAction}
                           </span>
                         )}
@@ -827,8 +827,8 @@ export default function ClientCrmPage() {
                         )}
                       </div>
                       <div>
-                        <span className="text-crm-text-muted text-[10px] block">Sync Status:</span>
-                        <span className="text-crm-text text-[11px] block">
+                        <span className="text-slate-500 text-[10px] block">Sync Status:</span>
+                        <span className="text-slate-900 text-[11px] block">
                           {handoff.lastSuccessfulSyncAt
                             ? `Synced: ${new Date(handoff.lastSuccessfulSyncAt).toLocaleTimeString()}`
                             : handoff.lastAttemptedAt
@@ -836,7 +836,7 @@ export default function ClientCrmPage() {
                             : "Pending Dispatch"}
                         </span>
                         {handoff.lastError && (
-                          <span className="text-rose-400 text-[10px] block font-sans">
+                          <span className="text-rose-700 text-[10px] block font-sans">
                             Error: {handoff.lastError}
                           </span>
                         )}
@@ -852,11 +852,11 @@ export default function ClientCrmPage() {
         // Standard Records List (CONTACT, DEAL, NOTE)
         filteredRecords.length === 0 ? (
           <MultiCrmCard className="p-8 text-center space-y-3">
-            <Briefcase className="w-8 h-8 text-crm-text-muted mx-auto mb-2 opacity-50" />
-            <p className="text-sm font-semibold text-crm-text">
+            <Briefcase className="w-8 h-8 text-slate-500 mx-auto mb-2 opacity-50" />
+            <p className="text-sm font-semibold text-slate-900">
               No {activeTab.toLowerCase()} records found for {activeClientAccount.name}
             </p>
-            <p className="text-xs text-crm-text-muted font-sans mt-1">
+            <p className="text-xs text-slate-500 font-sans mt-1">
               {activeTab === "CONTACT" ? (searchQuery.trim() ? "No matching contacts for this search. Clear the search to see all company matches." : `No Unified Lead Directory contacts match ${activeClientAccount.name}'s company or brand name yet. Add or update contacts in the directory, then refresh here.`) : activeTab === "DEAL"
                 ? "Create a deal directly for one of this client's contacts or wait for inbound sync."
                 : `Click "Sync Client CRM" to import records from ${providerDisplayName} or wait for deal handoffs.`}
@@ -865,7 +865,7 @@ export default function ClientCrmPage() {
               <button
                 type="button"
                 onClick={openCreateDealGeneral}
-                className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-bold hover:bg-emerald-400 transition-all inline-flex items-center gap-2 cursor-pointer shadow-md"
+                className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-bold hover:bg-emerald-700 transition-all inline-flex items-center gap-2 cursor-pointer shadow-md"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>+ Create First Deal</span>
@@ -888,7 +888,7 @@ export default function ClientCrmPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-sans font-bold text-crm-text">
+                        <span className="text-xs font-sans font-bold text-slate-900">
                           {record.recordType === "CONTACT"
                             ? record.name || record.email || "Unnamed Contact"
                             : record.recordType === "DEAL"
@@ -901,14 +901,14 @@ export default function ClientCrmPage() {
                         {record.customFields?.source === "LOCAL_AGENCY_DEAL" && <span className="text-[10px] text-slate-500">Agency deal · Local record</span>}
                       </div>
 
-                      <div className="flex items-center gap-4 text-xs font-sans text-crm-text-muted flex-wrap">
+                      <div className="flex items-center gap-4 text-xs font-sans text-slate-500 flex-wrap">
                         {record.recordType === "CONTACT" && (
                           <>
                             {record.email && <span>Email: {record.email}</span>}
                             {record.phone && <span>Phone: {record.phone}</span>}
                             {record.companyName && <span>Company: {record.companyName}</span>}
                             {record.status && (
-                              <span className="px-1.5 py-0.5 rounded bg-crm-inner text-emerald-800 border border-crm-border-strong text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-slate-50 text-emerald-800 border border-slate-200 text-[10px]">
                                 {record.status}
                               </span>
                             )}
@@ -919,7 +919,7 @@ export default function ClientCrmPage() {
                             {record.amount && <span>Amount: ${record.amount}</span>}
                             {record.stage && <span>Stage: {record.stage}</span>}
                             {record.status && (
-                              <span className="px-1.5 py-0.5 rounded bg-crm-inner text-emerald-800 border border-crm-border-strong text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-slate-50 text-emerald-800 border border-slate-200 text-[10px]">
                                 {record.status}
                               </span>
                             )}
@@ -952,7 +952,7 @@ export default function ClientCrmPage() {
 
                       {!(record.recordType === "CONTACT" && record.customFields?.source === "UNIFIED_DIRECTORY") && <button
                         onClick={() => openEditor(record)}
-                        className="px-3 py-1.5 rounded-lg bg-crm-inner border border-crm-border-strong text-xs font-sans text-crm-text hover:text-emerald-800 hover:border-emerald-500/50 transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-sans text-slate-900 hover:text-emerald-800 hover:border-emerald-500/50 transition-all flex items-center gap-1.5 cursor-pointer"
                       >
                         <Edit3 className="w-3 h-3 text-slate-400" />
                         <span>Edit & Sync</span>
@@ -989,13 +989,13 @@ export default function ClientCrmPage() {
 
                   {/* Associated Deals for Contact */}
                   {record.recordType === "CONTACT" && (
-                    <div className="pt-2.5 border-t border-crm-border-strong/70 flex items-center justify-between gap-2 flex-wrap">
+                    <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-sans text-crm-text-muted flex items-center gap-1">
+                        <span className="text-[10px] font-sans text-slate-500 flex items-center gap-1">
                           <DollarSign className="w-3 h-3 text-slate-400" /> Associated Deals:
                         </span>
                         {contactDeals.length === 0 ? (
-                          <span className="text-[11px] font-sans text-crm-text-muted italic">
+                          <span className="text-[11px] font-sans text-slate-500 italic">
                             No deals linked yet
                           </span>
                         ) : (
@@ -1004,7 +1004,7 @@ export default function ClientCrmPage() {
                               key={deal.id}
                               className="flex items-center gap-2 py-1 text-xs font-sans flex-wrap"
                             >
-                              <span className="font-semibold text-crm-text">{deal.title}</span>
+                              <span className="font-semibold text-slate-900">{deal.title}</span>
                               <span className="text-slate-700 font-semibold tabular-nums">${deal.amount}</span>
                               <span
                                 className={`text-[10px] px-1.5 py-0.2 rounded border ${
@@ -1042,17 +1042,17 @@ export default function ClientCrmPage() {
       {/* Edit Record Modal */}
       {editingRecord && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-crm-surface border border-emerald-200 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-crm-border-strong pb-3">
+          <div className="bg-white border border-emerald-200 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div className="flex items-center gap-2">
                 <Edit3 className="w-4 h-4 text-emerald-800" />
-                <h3 className="text-sm font-bold font-sans text-crm-text">
+                <h3 className="text-sm font-bold font-sans text-slate-900">
                   Edit {editingRecord.recordType} in {providerDisplayName}
                 </h3>
               </div>
               <button
                 onClick={() => setEditingRecord(null)}
-                className="text-crm-text-muted hover:text-white cursor-pointer"
+                className="text-slate-500 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1069,7 +1069,7 @@ export default function ClientCrmPage() {
               <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
                 {/* Name Field */}
                 <div className="space-y-1">
-                  <label className="text-[11px] font-sans text-crm-text-muted capitalize">
+                  <label className="text-[11px] font-sans text-slate-500 capitalize">
                     {editingRecord.recordType === "CONTACT"
                       ? "Full Name"
                       : editingRecord.recordType === "DEAL"
@@ -1083,7 +1083,7 @@ export default function ClientCrmPage() {
                     onChange={(e) =>
                       setEditFormData((prev) => ({ ...prev, name: e.target.value }))
                     }
-                    className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                   />
                 </div>
 
@@ -1091,40 +1091,40 @@ export default function ClientCrmPage() {
                 {editingRecord.recordType === "CONTACT" && (
                   <>
                     <div className="space-y-1">
-                      <label className="text-[11px] font-sans text-crm-text-muted">Email</label>
+                      <label className="text-[11px] font-sans text-slate-500">Email</label>
                       <input
                         type="email"
                         value={editFormData.email}
                         onChange={(e) =>
                           setEditFormData((prev) => ({ ...prev, email: e.target.value }))
                         }
-                        className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[11px] font-sans text-crm-text-muted">Phone</label>
+                      <label className="text-[11px] font-sans text-slate-500">Phone</label>
                       <input
                         type="text"
                         value={editFormData.phone}
                         onChange={(e) =>
                           setEditFormData((prev) => ({ ...prev, phone: e.target.value }))
                         }
-                        className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[11px] font-sans text-crm-text-muted">Company Name</label>
+                      <label className="text-[11px] font-sans text-slate-500">Company Name</label>
                       <input
                         type="text"
                         value={editFormData.companyName}
                         onChange={(e) =>
                           setEditFormData((prev) => ({ ...prev, companyName: e.target.value }))
                         }
-                        className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[11px] font-sans text-crm-text-muted">Status</label>
+                      <label className="text-[11px] font-sans text-slate-500">Status</label>
                       <input
                         type="text"
                         value={editFormData.status}
@@ -1132,7 +1132,7 @@ export default function ClientCrmPage() {
                           setEditFormData((prev) => ({ ...prev, status: e.target.value }))
                         }
                         placeholder="e.g. Active Customer, Lead"
-                        className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                       />
                     </div>
                   </>
@@ -1142,7 +1142,7 @@ export default function ClientCrmPage() {
                 {editingRecord.recordType === "DEAL" && (
                   <>
                     <div className="space-y-1">
-                      <label className="text-[11px] font-sans text-crm-text-muted">Amount ($)</label>
+                      <label className="text-[11px] font-sans text-slate-500">Amount ($)</label>
                       <input
                         type="text"
                         value={editFormData.amount}
@@ -1150,11 +1150,11 @@ export default function ClientCrmPage() {
                           setEditFormData((prev) => ({ ...prev, amount: e.target.value }))
                         }
                         placeholder="15000.00"
-                        className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[11px] font-sans text-crm-text-muted">Stage</label>
+                      <label className="text-[11px] font-sans text-slate-500">Stage</label>
                       <input
                         type="text"
                         value={editFormData.stage}
@@ -1162,11 +1162,11 @@ export default function ClientCrmPage() {
                           setEditFormData((prev) => ({ ...prev, stage: e.target.value }))
                         }
                         placeholder="e.g. Onboarding, Closed Won"
-                        className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[11px] font-sans text-crm-text-muted">Status</label>
+                      <label className="text-[11px] font-sans text-slate-500">Status</label>
                       <input
                         type="text"
                         value={editFormData.status}
@@ -1174,7 +1174,7 @@ export default function ClientCrmPage() {
                           setEditFormData((prev) => ({ ...prev, status: e.target.value }))
                         }
                         placeholder="Won, Lost, Open"
-                        className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                       />
                     </div>
                   </>
@@ -1183,31 +1183,31 @@ export default function ClientCrmPage() {
                 {/* Note specific fields */}
                 {editingRecord.recordType === "NOTE" && (
                   <div className="space-y-1">
-                    <label className="text-[11px] font-sans text-crm-text-muted">Content / Details</label>
+                    <label className="text-[11px] font-sans text-slate-500">Content / Details</label>
                     <textarea
                       rows={4}
                       value={editFormData.details}
                       onChange={(e) =>
                         setEditFormData((prev) => ({ ...prev, details: e.target.value }))
                       }
-                      className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-crm-border-strong">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setEditingRecord(null)}
-                  className="px-4 py-2 rounded-xl bg-crm-inner text-xs font-sans text-crm-text-muted hover:text-white cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-50 text-xs font-sans text-slate-500 hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-semibold hover:bg-emerald-400 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-semibold hover:bg-emerald-700 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {isSaving ? `Pushing to ${providerDisplayName}...` : `Save & Sync ${providerDisplayName}`}
                 </button>
@@ -1219,23 +1219,23 @@ export default function ClientCrmPage() {
 
       {/* Close & Handoff to Zoho Modal */}
       {isHandoffModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-crm-surface border border-emerald-500/40 rounded-2xl w-full max-w-xl p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-emerald-500/40 rounded-2xl w-full max-w-xl p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="flex items-start justify-between border-b border-crm-border-strong pb-3">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2.5">
                   <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-800 border border-emerald-200">
                     <Sparkles className="w-4 h-4" />
                   </div>
-                  <h3 className="text-base font-bold font-sans text-crm-text">
+                  <h3 className="text-base font-bold font-sans text-slate-900">
                     Close Deal & Handoff to {providerDisplayName}
                   </h3>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-sans bg-emerald-50 text-emerald-800 border border-emerald-200">
                     {providerDisplayName}
                   </span>
                 </div>
-                <p className="text-xs text-crm-text-muted font-sans">
+                <p className="text-xs text-slate-500 font-sans">
                   Client: <span className="text-emerald-800 font-semibold">{activeClientAccount.name}</span> • Dispatches winning deal, customer details, and notes into client CRM.
                 </p>
               </div>
@@ -1244,7 +1244,7 @@ export default function ClientCrmPage() {
                   setIsHandoffModalOpen(false);
                   setHandoffModalDeal(null);
                 }}
-                className="text-crm-text-muted hover:text-white p-1 cursor-pointer"
+                className="text-slate-500 hover:text-white p-1 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1253,7 +1253,7 @@ export default function ClientCrmPage() {
             <form onSubmit={handleSubmitHandoff} className="space-y-4">
               {/* Target Deal Selection / Display */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-sans text-crm-text-muted uppercase tracking-wider block">
+                <label className="text-[11px] font-sans text-slate-500 uppercase tracking-wider block">
                   Target Agency Deal
                 </label>
                 {availableDeals.length > 1 ? (
@@ -1265,7 +1265,7 @@ export default function ClientCrmPage() {
                       const found = availableDeals.find((d) => d.id === dealId);
                       if (found) setHandoffModalDeal(found);
                     }}
-                    className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/60"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/60"
                   >
                     {availableDeals.map((d) => (
                       <option key={d.id} value={d.id}>
@@ -1274,11 +1274,11 @@ export default function ClientCrmPage() {
                     ))}
                   </select>
                 ) : (
-                  <div className="p-3 rounded-xl bg-crm-inner border border-crm-border-strong flex items-center justify-between text-xs font-sans">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs font-sans">
                     <div>
-                      <span className="font-bold text-crm-text block">{handoffModalDeal?.title || "Selected Deal"}</span>
+                      <span className="font-bold text-slate-900 block">{handoffModalDeal?.title || "Selected Deal"}</span>
                       {handoffModalDeal?.contactName && (
-                        <span className="text-[10px] text-crm-text-muted">Contact: {handoffModalDeal.contactName}</span>
+                        <span className="text-[10px] text-slate-500">Contact: {handoffModalDeal.contactName}</span>
                       )}
                     </div>
                     <span className="text-emerald-800 font-semibold text-sm">${handoffModalDeal?.amount || "0.00"}</span>
@@ -1288,24 +1288,24 @@ export default function ClientCrmPage() {
 
               {/* Deal Status Selection */}
               <div className="space-y-1">
-                <label className="text-[11px] font-sans text-crm-text-muted block">
+                <label className="text-[11px] font-sans text-slate-500 block">
                   Deal Status
                 </label>
                 <select
                   value={handoffForm.status}
                   onChange={(e) => setHandoffForm((prev) => ({ ...prev, status: e.target.value }))}
-                  className="w-full bg-crm-inner border border-emerald-500/40 rounded-xl px-3 py-2 text-xs font-sans text-emerald-300 focus:outline-none focus:border-emerald-400"
+                  className="w-full bg-slate-50 border border-emerald-500/40 rounded-xl px-3 py-2 text-xs font-sans text-emerald-300 focus:outline-none focus:border-blue-600"
                 >
                   <option value="CLOSED_WON">Closed Won (Win & Trigger {providerDisplayName} Handoff)</option>
                 </select>
-                <p className="text-[10px] text-crm-text-muted font-sans">
+                <p className="text-[10px] text-slate-500 font-sans">
                   Marks the agency sales pipeline deal as won and dispatches full handoff payload.
                 </p>
               </div>
 
               {/* Close Outcome */}
               <div className="space-y-1">
-                <label className="text-[11px] font-sans text-crm-text-muted block">
+                <label className="text-[11px] font-sans text-slate-500 block">
                   Close Outcome
                 </label>
                 <input
@@ -1314,16 +1314,16 @@ export default function ClientCrmPage() {
                   value={handoffForm.closeOutcome}
                   onChange={(e) => setHandoffForm((prev) => ({ ...prev, closeOutcome: e.target.value }))}
                   placeholder='e.g., "Client accepted enterprise proposal"'
-                  className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                 />
-                <p className="text-[10px] text-crm-text-muted font-sans">
+                <p className="text-[10px] text-slate-500 font-sans">
                   Summary agreement or reason the client signed.
                 </p>
               </div>
 
               {/* What Should The Client Do Next */}
               <div className="space-y-1">
-                <label className="text-[11px] font-sans text-crm-text-muted block">
+                <label className="text-[11px] font-sans text-slate-500 block">
                   What Should The Client Do Next?
                 </label>
                 <input
@@ -1332,16 +1332,16 @@ export default function ClientCrmPage() {
                   value={handoffForm.recommendedNextAction}
                   onChange={(e) => setHandoffForm((prev) => ({ ...prev, recommendedNextAction: e.target.value }))}
                   placeholder='e.g., "Schedule onboarding kick-off call for Tuesday"'
-                  className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                 />
-                <p className="text-[10px] text-crm-text-muted font-sans">
+                <p className="text-[10px] text-slate-500 font-sans">
                   Actionable next steps recommended for the client team.
                 </p>
               </div>
 
               {/* Handoff Notes & Special Instructions */}
               <div className="space-y-1">
-                <label className="text-[11px] font-sans text-crm-text-muted block">
+                <label className="text-[11px] font-sans text-slate-500 block">
                   Handoff Notes & Special Instructions
                 </label>
                 <textarea
@@ -1349,9 +1349,9 @@ export default function ClientCrmPage() {
                   value={handoffForm.notes}
                   onChange={(e) => setHandoffForm((prev) => ({ ...prev, notes: e.target.value }))}
                   placeholder='e.g., "Client preferred WhatsApp contact; requested invoice sent to accounting@company.com"'
-                  className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                 />
-                <p className="text-[10px] text-crm-text-muted font-sans">
+                <p className="text-[10px] text-slate-500 font-sans">
                   Attached automatically as a Note in {providerDisplayName} under the created Deal.
                 </p>
               </div>
@@ -1362,7 +1362,7 @@ export default function ClientCrmPage() {
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-800" />
                   <span>{providerDisplayName} Handoff Contents:</span>
                 </div>
-                <p className="text-[10px] text-crm-text-muted pl-5">
+                <p className="text-[10px] text-slate-500 pl-5">
                   • Creates/Updates Deal in {providerDisplayName} (Stage: Closed Won)
                   <br />
                   • Associates Contact Profile in {providerDisplayName}
@@ -1372,21 +1372,21 @@ export default function ClientCrmPage() {
               </div>
 
               {/* Footer Actions */}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-crm-border-strong">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => {
                     setIsHandoffModalOpen(false);
                     setHandoffModalDeal(null);
                   }}
-                  className="px-4 py-2 rounded-xl bg-crm-inner text-xs font-sans text-crm-text-muted hover:text-white cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-50 text-xs font-sans text-slate-500 hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingHandoff || !selectedAgencyDealId}
-                  className="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-bold hover:bg-emerald-400 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shadow-md"
+                  className="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-bold hover:bg-emerald-700 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shadow-md"
                 >
                   {isSubmittingHandoff ? (
                     <>
@@ -1408,23 +1408,23 @@ export default function ClientCrmPage() {
 
       {/* Create New Deal Modal */}
       {isCreateDealModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-crm-surface border border-emerald-500/40 rounded-2xl w-full max-w-xl p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-emerald-500/40 rounded-2xl w-full max-w-xl p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="flex items-start justify-between border-b border-crm-border-strong pb-3">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2.5">
                   <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-800 border border-emerald-200">
                     <DollarSign className="w-4 h-4" />
                   </div>
-                  <h3 className="text-base font-bold font-sans text-crm-text">
+                  <h3 className="text-base font-bold font-sans text-slate-900">
                     Create New Deal
                   </h3>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-sans bg-emerald-50 text-emerald-800 border border-emerald-200">
                     {providerDisplayName}
                   </span>
                 </div>
-                <p className="text-xs text-crm-text-muted font-sans">
+                <p className="text-xs text-slate-500 font-sans">
                   Client Account: <span className="text-emerald-800 font-semibold">{activeClientAccount.name}</span> • Create and assign directly to a contact in this account.
                 </p>
               </div>
@@ -1433,7 +1433,7 @@ export default function ClientCrmPage() {
                   setIsCreateDealModalOpen(false);
                   setDealContactTarget(null);
                 }}
-                className="text-crm-text-muted hover:text-white p-1 cursor-pointer"
+                className="text-slate-500 hover:text-white p-1 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1442,7 +1442,7 @@ export default function ClientCrmPage() {
             <form onSubmit={handleCreateDealSubmit} className="space-y-4">
               {/* Target Contact Selector */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-sans text-crm-text-muted uppercase tracking-wider block">
+                <label className="text-[11px] font-sans text-slate-500 uppercase tracking-wider block">
                   Assign To Contact *
                 </label>
                 {applicableClientContacts.length > 0 ? (
@@ -1461,7 +1461,7 @@ export default function ClientCrmPage() {
                       }
                     }}
                     required
-                    className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/60"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/60"
                   >
                     {dealContactTarget && !applicableClientContacts.some((c) => c.id === dealContactTarget.id) && (
                       <option value={dealContactTarget.id}>
@@ -1475,10 +1475,10 @@ export default function ClientCrmPage() {
                     ))}
                   </select>
                 ) : dealContactTarget ? (
-                  <div className="p-2.5 rounded-xl bg-crm-inner border border-crm-border-strong text-xs font-sans text-crm-text">
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-sans text-slate-900">
                     <span className="font-bold">{dealContactTarget.name}</span>
                     {dealContactTarget.companyName && (
-                      <span className="text-crm-text-muted ml-2">({dealContactTarget.companyName})</span>
+                      <span className="text-slate-500 ml-2">({dealContactTarget.companyName})</span>
                     )}
                   </div>
                 ) : (
@@ -1490,7 +1490,7 @@ export default function ClientCrmPage() {
 
               {/* Deal Title */}
               <div className="space-y-1">
-                <label className="text-[11px] font-sans text-crm-text-muted block">
+                <label className="text-[11px] font-sans text-slate-500 block">
                   Deal Title *
                 </label>
                 <input
@@ -1499,7 +1499,7 @@ export default function ClientCrmPage() {
                   value={createDealForm.title}
                   onChange={(e) => setCreateDealForm((prev) => ({ ...prev, title: e.target.value }))}
                   placeholder='e.g., "Enterprise Platform Modernization"'
-                  className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                 />
               </div>
 
@@ -1507,7 +1507,7 @@ export default function ClientCrmPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Amount */}
                 <div className="space-y-1">
-                  <label className="text-[11px] font-sans text-crm-text-muted block">
+                  <label className="text-[11px] font-sans text-slate-500 block">
                     Amount ($ USD) *
                   </label>
                   <input
@@ -1518,13 +1518,13 @@ export default function ClientCrmPage() {
                     value={createDealForm.amount}
                     onChange={(e) => setCreateDealForm((prev) => ({ ...prev, amount: e.target.value }))}
                     placeholder="10000.00"
-                    className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                   />
                 </div>
 
                 {/* Pipeline Stage / Status */}
                 <div className="space-y-1">
-                  <label className="text-[11px] font-sans text-crm-text-muted block">
+                  <label className="text-[11px] font-sans text-slate-500 block">
                     Pipeline Stage & Status
                   </label>
                   <select
@@ -1533,7 +1533,7 @@ export default function ClientCrmPage() {
                       const [status, stage] = e.target.value.split("::");
                       setCreateDealForm((prev) => ({ ...prev, status, stage }));
                     }}
-                    className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                   >
                     <option value="OPEN::Initial Contact">Initial Contact (Open)</option>
                     <option value="OPEN::Needs Analysis">Needs Analysis (Open)</option>
@@ -1547,20 +1547,20 @@ export default function ClientCrmPage() {
 
               {/* Expected Close Date */}
               <div className="space-y-1">
-                <label className="text-[11px] font-sans text-crm-text-muted block">
+                <label className="text-[11px] font-sans text-slate-500 block">
                   Expected Close Date (Optional)
                 </label>
                 <input
                   type="date"
                   value={createDealForm.expectedCloseAt}
                   onChange={(e) => setCreateDealForm((prev) => ({ ...prev, expectedCloseAt: e.target.value }))}
-                  className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                 />
               </div>
 
               {/* Deal Notes */}
               <div className="space-y-1">
-                <label className="text-[11px] font-sans text-crm-text-muted block">
+                <label className="text-[11px] font-sans text-slate-500 block">
                   Deal Notes & Requirements
                 </label>
                 <textarea
@@ -1568,7 +1568,7 @@ export default function ClientCrmPage() {
                   value={createDealForm.notes}
                   onChange={(e) => setCreateDealForm((prev) => ({ ...prev, notes: e.target.value }))}
                   placeholder="Client requirements, payment terms, or sales context..."
-                  className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-2 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                 />
               </div>
 
@@ -1582,7 +1582,7 @@ export default function ClientCrmPage() {
                     </span>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] font-sans text-crm-text-muted block">
+                    <label className="text-[10px] font-sans text-slate-500 block">
                       Close Outcome
                     </label>
                     <input
@@ -1591,11 +1591,11 @@ export default function ClientCrmPage() {
                       value={createDealForm.closeOutcome}
                       onChange={(e) => setCreateDealForm((prev) => ({ ...prev, closeOutcome: e.target.value }))}
                       placeholder='e.g., "Client accepted enterprise proposal"'
-                      className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-1.5 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] font-sans text-crm-text-muted block">
+                    <label className="text-[10px] font-sans text-slate-500 block">
                       What Should The Client Do Next?
                     </label>
                     <input
@@ -1604,7 +1604,7 @@ export default function ClientCrmPage() {
                       value={createDealForm.recommendedNextAction}
                       onChange={(e) => setCreateDealForm((prev) => ({ ...prev, recommendedNextAction: e.target.value }))}
                       placeholder='e.g., "Schedule onboarding kick-off call for Tuesday"'
-                      className="w-full bg-crm-inner border border-crm-border-strong rounded-xl px-3 py-1.5 text-xs font-sans text-crm-text focus:outline-none focus:border-emerald-500/50"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                     />
                   </div>
                   <p className="text-[10px] font-sans text-emerald-800/80">
@@ -1616,21 +1616,21 @@ export default function ClientCrmPage() {
               )}
 
               {/* Footer Actions */}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-crm-border-strong">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => {
                     setIsCreateDealModalOpen(false);
                     setDealContactTarget(null);
                   }}
-                  className="px-4 py-2 rounded-xl bg-crm-inner text-xs font-sans text-crm-text-muted hover:text-white cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-50 text-xs font-sans text-slate-500 hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingNewDeal || !dealContactTarget?.id}
-                  className="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-bold hover:bg-emerald-400 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shadow-md"
+                  className="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-bold hover:bg-emerald-700 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shadow-md"
                 >
                   {isSubmittingNewDeal ? (
                     <>

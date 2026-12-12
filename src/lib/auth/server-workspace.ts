@@ -23,11 +23,13 @@ export async function getAgentWorkspaceBootstrap() {
   if (!user) redirect("/login");
   const clientAccounts = await listAccessibleClientAccounts(user);
   const selectedId = cookieStore.get(ACTIVE_CLIENT_ACCOUNT_COOKIE)?.value;
-  const activeClientAccountId =
-    selectedId && clientAccounts.some((account) => account.id === selectedId)
-      ? selectedId
-      : clientAccounts[0]?.id ?? "";
-  return { user, clientAccounts, activeClientAccountId };
+  const hasActiveClientCookie = Boolean(
+    selectedId && clientAccounts.some((account) => account.id === selectedId),
+  );
+  const activeClientAccountId = hasActiveClientCookie
+    ? selectedId!
+    : clientAccounts[0]?.id ?? "";
+  return { user, clientAccounts, activeClientAccountId, hasActiveClientCookie };
 }
 
 export async function requireAdminWorkspaceUser() {

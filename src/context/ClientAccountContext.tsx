@@ -16,6 +16,7 @@ export interface InitialWorkspaceSession {
   user: AuthenticatedUser;
   clientAccounts: ClientAccountSummary[];
   activeClientAccountId: string;
+  hasActiveClientCookie?: boolean;
 }
 
 interface ClientAccountContextValue {
@@ -45,7 +46,14 @@ export function ClientAccountProvider({
   const [activeClientAccountId, setActiveClientAccountId] = useState(
     initialSession?.activeClientAccountId ?? initialSession?.clientAccounts[0]?.id ?? "",
   );
-  const [isClientAccountReady, setIsClientAccountReady] = useState(Boolean(initialSession?.user));
+  const needsCookieSync = Boolean(
+    initialSession?.user &&
+      initialSession.clientAccounts.length > 0 &&
+      !initialSession.hasActiveClientCookie,
+  );
+  const [isClientAccountReady, setIsClientAccountReady] = useState(
+    Boolean(initialSession?.user && !needsCookieSync),
+  );
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
 
@@ -90,12 +98,13 @@ export function ClientAccountProvider({
     }
   }, [router]);
 
-  // Only fetch /api/auth/me on mount when no server-hydrated session was provided.
+  // Only fetch /api/auth/me on mount when no server-hydrated session was provided
+  // or when the active-client cookie still needs to be persisted by /api/auth/me.
   // Never re-fetch on every sidebar navigation.
   useEffect(() => {
-    if (initialSession?.user) return;
+    if (initialSession?.user && !needsCookieSync) return;
     void refreshSession();
-  }, [initialSession?.user, refreshSession]);
+  }, [initialSession?.user, needsCookieSync, refreshSession]);
 
   const selectClientAccount = useCallback(async (clientAccountId: string) => {
     if (!clientAccounts.some((account) => account.id === clientAccountId) || clientAccountId === activeClientAccountId) return;

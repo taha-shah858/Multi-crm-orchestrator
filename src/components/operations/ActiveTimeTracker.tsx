@@ -102,16 +102,17 @@ export default function ActiveTimeTracker() {
 
   if (!isClientAccountReady || user?.role !== "AGENT" || !activeClientAccount.id) return null;
   const labels = { STARTING: "Starting", RUNNING: "Active", PAUSED: "Paused", IDLE: "Idle", HIDDEN: "Paused", OFFLINE: "Offline", ERROR: "Time unsaved" };
-  return <div className="flex items-center gap-2" title={state.message ?? `Tracks active work for ${activeClientAccount.name}. Pauses after two minutes of inactivity or when this tab loses focus.`}>
-    <Clock3 className={`h-3.5 w-3.5 ${state.status === "RUNNING" ? "text-emerald-400" : "text-crm-text-muted"}`} />
-    <span className="whitespace-nowrap text-[11px] font-mono" role="status">{labels[state.status]} · {formatTrackedTime(state.seconds)}</span>
-    <span className="whitespace-nowrap text-[10px] text-crm-text-muted" title="Current work session; Stop saves it and starts a new session. Client totals are preserved.">Session {formatTrackedTime(state.sessionSeconds ?? 0)}</span>
+  return <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-700" title={state.message ?? `Tracks active work for ${activeClientAccount.name}. Pauses after two minutes of inactivity or when this tab loses focus.`}>
+    <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${state.status === "RUNNING" ? "bg-emerald-500" : state.status === "ERROR" ? "bg-rose-500" : "bg-amber-400"}`} />
+    <Clock3 className="hidden h-3.5 w-3.5 text-slate-500 sm:inline" aria-hidden="true" />
+    <span className="whitespace-nowrap text-xs font-medium tabular-nums text-slate-800" role="status">{labels[state.status]} · <span className="font-mono font-semibold">{formatTrackedTime(state.seconds)}</span></span>
+    <span className="hidden whitespace-nowrap border-l border-slate-200 pl-2 text-[11px] tabular-nums text-slate-500 md:inline" title="Current work session; Stop saves it and starts a new session. Client totals are preserved.">Session {formatTrackedTime(state.sessionSeconds ?? 0)}</span>
     <button type="button" aria-label={paused ? "Resume automatic time tracking" : "Pause automatic time tracking"} onClick={() => {
       const next = !pausedPreference.current;
       pausedPreference.current = next; setPaused(next);
       try { localStorage.setItem(`crm:time-paused:${user.id}`, String(next)); } catch { /* Preference applies in this tab. */ }
       void controller.current?.setPaused(next);
-    }} disabled={stopping || state.status === "STARTING"} className="rounded-md border border-crm-border p-1.5 text-crm-text-muted hover:text-primary-cyan">{paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}</button>
+    }} disabled={stopping || state.status === "STARTING"} className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:border-slate-300 hover:text-blue-600 disabled:opacity-40 cursor-pointer">{paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}</button>
     <button type="button" aria-label="Stop and save current time session" title="Save current time and start a new session. Client totals stay saved." disabled={stopping || state.status === "STARTING"} onClick={async () => {
       const tracker = controller.current;
       if (!tracker) return;
@@ -123,6 +124,6 @@ export default function ActiveTimeTracker() {
           try { localStorage.setItem(`crm:time-paused:${user.id}`, "false"); } catch { /* Current tab still resumes. */ }
         }
       } finally { setStopping(false); }
-    }} className="rounded-md border border-crm-border p-1.5 text-crm-text-muted hover:text-primary-cyan"><Square className="h-3 w-3" /></button>
+    }} className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:border-slate-300 hover:text-rose-600 disabled:opacity-40 cursor-pointer"><Square className="h-3 w-3" /></button>
   </div>;
 }

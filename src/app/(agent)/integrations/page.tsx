@@ -229,8 +229,8 @@ export default function IntegrationsAppCenter() {
           ) : (
             <div className="bg-slate-50/70 border border-slate-200 rounded-lg p-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm font-semibold text-crm-text">No HubSpot account connected</p>
-                <p className="mt-1 text-[11px] font-sans text-crm-text-muted">
+                <p className="text-sm font-semibold text-slate-900">No HubSpot account connected</p>
+                <p className="mt-1 text-[11px] font-sans text-slate-500">
                   An Admin or Manager must connect the agency HubSpot CRM to populate unified leads and sales pipeline.
                 </p>
               </div>

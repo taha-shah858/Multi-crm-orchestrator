@@ -641,7 +641,7 @@ export default function LeadsPage() {
   });
 
   return (
-    <div className="space-y-6 text-crm-text font-sans">
+    <div className="mx-auto max-w-[1440px] space-y-5 text-slate-900 font-sans">
       {!selectedLead ? (
         <div className="space-y-6">
           {/* Header */}

@@ -12,6 +12,7 @@ import {
   Upload,
 } from "lucide-react";
 import { MultiCrmCard, MultiCrmInnerPanel, MultiCrmTag } from "@/components/ui/MultiCrmCard";
+import { InlineAlert, PageHeader, TemperatureBadge, UI } from "@/components/ui/DesignSystem";
 import { readApiJson } from "@/lib/http/client-api";
 import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
 import { useClientAccount } from "@/context/ClientAccountContext";
@@ -34,10 +35,7 @@ const editableFrom = (analysis: Analysis): EditableAnalysis => ({
 });
 
 function WarmthBadge({ temperature }: { temperature: string }) {
-  const t = temperature?.toLowerCase();
-  if (t === "hot")  return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">🔴 Hot</span>;
-  if (t === "warm") return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">🟡 Warm</span>;
-  return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">🔵 Cold</span>;
+  return <TemperatureBadge temperature={temperature} />;
 }
 
 export default function CopilotPage() {
@@ -192,18 +190,17 @@ export default function CopilotPage() {
     }
   };
 
-  const inputCls = "w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-slate-900 bg-white placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600";
-  const labelCls = "block text-xs font-medium text-slate-600 mb-1";
+  const inputCls = UI.input;
+  const labelCls = `${UI.label} mb-1`;
 
   return (
-    <div className="space-y-6">
-      {/* ── Page Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <BrainCircuit className="w-5 h-5 text-blue-600" />
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">AI Intelligence</h1>
-        </div>
-      </div>
+    <div className={UI.pageContainer}>
+      <PageHeader
+        title="AI Lead Intelligence"
+        description="Analyze call transcripts to extract qualification fields, lead score, and deal probability."
+        icon={<BrainCircuit className="h-4 w-4 text-blue-600" />}
+        clientBadge={activeClientAccount.id ? activeClientAccount.name : null}
+      />
 
       {/* ── Two-column workspace ── */}
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
