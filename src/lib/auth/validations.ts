@@ -50,14 +50,21 @@ export const loginSchema = z.object({
   workspaceRole: z.enum(["ADMIN", "AGENT"]),
 });
 
+export const workspaceValidator = z
+  .string()
+  .trim()
+  .min(2, "Workspace title must be at least 2 characters")
+  .max(100, "Workspace title must not exceed 100 characters")
+  .regex(/^[a-zA-Z\s]{2,100}$/, "Workspace title must only contain letters and spaces (2-100 chars)");
+
 // Public sign-up schema
 export const signupSchema = z.object({
-  workspace: z
-    .string()
-    .trim()
-    .min(2, "Workspace name must be at least 2 characters")
-    .max(100, "Workspace name must not exceed 100 characters")
-    .optional(),
+  workspace: workspaceValidator.optional(),
+
+
+
+
+
   email: emailValidator,
   password: passwordValidator,
   accountType: z.literal("ADMIN").default("ADMIN"),

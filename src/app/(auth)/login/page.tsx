@@ -33,12 +33,13 @@ function LoginContent() {
   const queryEmail = searchParams.get("email") || "";
   const queryRole = (searchParams.get("role") as WorkspaceRole) || "";
   const isVerified = searchParams.get("verified") === "true";
+  const googleError = searchParams.get("google_error");
 
-  const [workspaceRole, setWorkspaceRole] = useState<WorkspaceRole | "">(queryRole || "");
+  const [workspaceRole, setWorkspaceRole] = useState<WorkspaceRole>(queryRole === "AGENT" ? "AGENT" : "ADMIN");
   const [email, setEmail] = useState(queryEmail);
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(googleError);
   const [verifiedNotice] = useState<string | null>(
     searchParams.get("invited") === "true"
       ? "Invitation accepted. Sign in with your invited email and new password. Your administrator will assign your client accounts."
@@ -68,108 +69,114 @@ function LoginContent() {
     }
   };
 
-  const inputCls = "w-full border border-slate-300 rounded-md px-3 py-2.5 text-sm text-slate-900 bg-white placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 font-sans shadow-2xs";
-  const labelCls = "block text-xs font-semibold text-slate-600 mb-1.5 tracking-wide uppercase font-sans";
+  const inputCls = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15";
+  const labelCls = "block text-xs font-medium text-slate-700 mb-1";
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-100 p-4">
-      {/* Subtle decorative blobs */}
-      <div className="pointer-events-none absolute h-96 w-96 -top-24 -left-24 rounded-full bg-blue-100 blur-3xl opacity-60" />
-      <div className="pointer-events-none absolute h-96 w-96 -bottom-24 -right-24 rounded-full bg-violet-100 blur-3xl opacity-50" />
-
-      <div className="relative z-10 w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-lg p-8 space-y-6">
+    <div className="w-full max-w-[400px] px-4 py-6">
+      <div className="w-full rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm space-y-4">
 
         {/* Brand header */}
-        <div className="text-center space-y-3">
-          <div className="flex justify-center">
-            <div className="flex items-center gap-2 border border-blue-200 bg-blue-50 px-4 py-2 rounded-xl">
-              <BrandIcon size={20} />
-              <span className="font-bold text-sm tracking-widest uppercase text-blue-700">MULTI-CRM ORCHESTRATOR</span>
-            </div>
+        <div className="text-center space-y-1.5">
+          <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1">
+            <BrandIcon size={16} />
+            <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-800">Multi-CRM Orchestrator</span>
           </div>
-          <p className="text-xs text-slate-500 uppercase tracking-widest font-medium">Secure workspace authentication</p>
+          <h1 className="text-lg font-semibold tracking-tight text-slate-900">Sign in to your account</h1>
         </div>
 
         {verifiedNotice && (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 flex items-start gap-2.5 animate-in fade-in duration-200">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
-            <p role="status" className="text-xs text-emerald-800 font-sans leading-relaxed">
-              {verifiedNotice}
-            </p>
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 flex items-start gap-2.5">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+            <p role="status" className="text-xs text-emerald-800 leading-relaxed">{verifiedNotice}</p>
           </div>
         )}
 
-        {/* Role selector */}
-        <div>
-          <label className={labelCls}>Choose your workspace role</label>
-          <select
-            aria-label="Workspace role"
-            value={workspaceRole}
-            onChange={(event) => { setWorkspaceRole(event.target.value as WorkspaceRole | ""); setError(null); }}
-            className={inputCls}
+        {/* Role segmented switcher */}
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Workspace role">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={workspaceRole === "ADMIN"}
+            onClick={() => { setWorkspaceRole("ADMIN"); setError(null); }}
+            className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition cursor-pointer ${
+              workspaceRole === "ADMIN" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+            }`}
           >
-            <option value="">Select Admin / Manager or Sales Agent</option>
-            <option value="ADMIN">Admin / Manager workspace</option>
-            <option value="AGENT">Sales Agent workspace</option>
-          </select>
+            <Building2 className="h-3.5 w-3.5" />
+            Admin / Manager
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={workspaceRole === "AGENT"}
+            onClick={() => { setWorkspaceRole("AGENT"); setError(null); }}
+            className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition cursor-pointer ${
+              workspaceRole === "AGENT" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <UserRound className="h-3.5 w-3.5" />
+            Sales Agent
+          </button>
         </div>
 
-        {!workspaceRole && (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-5 text-center">
-            <p className="text-sm font-medium text-slate-700">Select your role to continue</p>
-            <p className="mt-1 text-xs text-slate-400 leading-relaxed">Your stored account role will be verified by the server before a session is created.</p>
+        <form onSubmit={handleLogin} className="space-y-3">
+          <div>
+            <label className={labelCls}>Email</label>
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" placeholder="you@company.com" className={inputCls} />
           </div>
-        )}
 
-        {workspaceRole && (
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-              {workspaceRole === "ADMIN"
-                ? <Building2 className="h-4 w-4 text-violet-500 shrink-0" />
-                : <UserRound  className="h-4 w-4 text-blue-500  shrink-0" />}
-              <div>
-                <p className="text-sm font-medium text-slate-800">{workspaceRole === "ADMIN" ? "Admin / Manager workspace" : "Sales Agent workspace"}</p>
-                <p className="text-xs text-slate-400 mt-0.5">Role match required</p>
-              </div>
+          <div>
+            <PasswordInput
+              label="Password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              autoComplete="current-password"
+              placeholder="Enter your password"
+            />
+            <div className="mt-1.5 text-right">
+              <Link href={`/forgot-password?email=${encodeURIComponent(email)}`} className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline">Forgot password?</Link>
             </div>
+          </div>
 
-            <div>
-              <label className={labelCls}>Email</label>
-              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" className={inputCls} />
-            </div>
+          {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">{error}</p>}
 
-            <div>
-              <PasswordInput
-                label="Password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                autoComplete="current-password"
-                placeholder="Enter your password"
-              />
-              <div className="mt-2 text-right">
-                <Link href={`/forgot-password?email=${encodeURIComponent(email)}`} className="text-sm text-blue-600 hover:underline">Forgot password?</Link>
-              </div>
-            </div>
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            <span>{isLoading ? "Signing in…" : "Sign in"}</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </form>
 
-            {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 hover:bg-blue-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors disabled:opacity-50"
-            >
-              <span>{isLoading ? "AUTHENTICATING…" : `OPEN ${workspaceRole === "ADMIN" ? "ADMIN" : "AGENT"} WORKSPACE`}</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </form>
-        )}
-
-        <div className="border-t border-slate-200 pt-4 text-center">
-          <Link href="/signup" className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium transition-colors">
-            Choose a signup path <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+        <div className="relative flex items-center">
+          <div className="grow border-t border-slate-200" />
+          <span className="mx-3 shrink text-xs text-slate-400">or</span>
+          <div className="grow border-t border-slate-200" />
         </div>
+
+        <a
+          href={`/api/auth/google/start?flow=login&role=${encodeURIComponent(workspaceRole)}`}
+          className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-800 shadow-2xs transition-colors"
+        >
+          <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z" />
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24Z" />
+            <path fill="#FBBC05" d="M5.29 14.29A7.2 7.2 0 0 1 4.91 12c0-.79.14-1.56.38-2.29v-3.1H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l4-3.1Z" />
+            <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1c.94-2.84 3.59-4.95 6.71-4.95Z" />
+          </svg>
+          <span>Continue with Google</span>
+        </a>
+
+        <p className="text-center text-xs text-slate-500">
+          Don&apos;t have an account?{" "}
+          <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-700 hover:underline">
+            Sign up
+          </Link>
+        </p>
       </div>
     </div>
   );

@@ -1,17 +1,39 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { Suspense, useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Building2, CheckCircle2, Mail, ShieldCheck, UserRound } from "lucide-react";
-import { PASSWORD_REQUIREMENTS } from "@/lib/auth/credential-policy";
 import BrandIcon from "@/components/ui/BrandIcon";
 import { PasswordInput } from "@/components/ui/password-input";
 import type { WorkspaceRole } from "@/lib/auth/roles";
 
 export default function SignupPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="relative flex min-h-screen items-center justify-center bg-slate-100 p-4">
+          <div className="text-center">
+            <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+            <p className="mt-2 text-xs text-slate-500 font-sans">Loading signup…</p>
+          </div>
+        </div>
+      }
+    >
+      <SignupContent />
+    </Suspense>
+  );
+}
+
+function SignupContent() {
   const router = useRouter();
-  const [accountType, setAccountType] = useState<WorkspaceRole | "">("");
+  const searchParams = useSearchParams();
+  const initialRole: WorkspaceRole = searchParams.get("role") === "AGENT" ? "AGENT" : "ADMIN";
+  const initialGoogleError = searchParams.get("google_error");
+  const isGoogleComplete = searchParams.get("google_complete") === "1";
+  const [accountType, setAccountType] = useState<WorkspaceRole>(initialRole);
+  const [googlePendingEmail, setGooglePendingEmail] = useState<string | null>(null);
+  const [loadingGooglePending, setLoadingGooglePending] = useState(isGoogleComplete);
   const [formData, setFormData] = useState({
     workspace: "",
     name: "",
@@ -20,7 +42,81 @@ export default function SignupPage() {
     confirmPassword: "",
   });
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialGoogleError);
+
+  useEffect(() => {
+    if (!isGoogleComplete) return;
+    let cancelled = false;
+    setLoadingGooglePending(true);
+    fetch("/api/auth/google/complete-signup", { cache: "no-store" })
+      .then(async (res) => {
+        const data = (await res.json().catch(() => null)) as {
+          success?: boolean;
+          pending?: { email: string; name: string; workspace: string };
+          error?: { message?: string };
+        } | null;
+        if (cancelled) return;
+        if (!res.ok || !data?.success || !data.pending) {
+          setError(data?.error?.message || "Your Google sign-up session expired. Please continue with Google again.");
+          setGooglePendingEmail(null);
+          return;
+        }
+        setGooglePendingEmail(data.pending.email);
+        setFormData((prev) => ({
+          ...prev,
+          workspace: data.pending?.workspace || prev.workspace,
+          name: data.pending?.name || prev.name,
+        }));
+      })
+      .catch(() => {
+        if (!cancelled) setError("Could not load your Google sign-up session. Please try again.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingGooglePending(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isGoogleComplete]);
+
+  const sanitizeTextOnly = (value: string) => value.replace(/[^a-zA-Z\s]/g, "");
+
+  const handleGoogleCompleteSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!/^[a-zA-Z\s]{2,100}$/.test(formData.workspace.trim())) {
+      setError("Workspace title must only contain letters and spaces (at least 2 characters).");
+      return;
+    }
+    if (!/^[a-zA-Z\s]{2,50}$/.test(formData.name.trim())) {
+      setError("Administrator name must only contain letters and spaces (at least 2 characters).");
+      return;
+    }
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/auth/google/complete-signup", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          workspace: formData.workspace,
+          name: formData.name,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        success?: boolean;
+        error?: { message?: string };
+      } | null;
+      if (!response.ok || !payload?.success) {
+        throw new Error(payload?.error?.message ?? "Workspace provisioning failed.");
+      }
+      router.replace("/admin");
+      router.refresh();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Workspace provisioning failed.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
   const [notice, setNotice] = useState<string | null>(null);
 
   // OTP Verification state
@@ -58,6 +154,14 @@ export default function SignupPage() {
   const handleSignupSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (accountType !== "ADMIN") return;
+    if (!/^[a-zA-Z\s]{2,100}$/.test(formData.workspace.trim())) {
+      setError("Workspace title must only contain letters and spaces (at least 2 characters).");
+      return;
+    }
+    if (!/^[a-zA-Z\s]{2,50}$/.test(formData.name.trim())) {
+      setError("Administrator name must only contain letters and spaces (at least 2 characters).");
+      return;
+    }
     if (formData.password !== formData.confirmPassword) {
       setError("Passwords do not match.");
       return;
@@ -221,31 +325,26 @@ export default function SignupPage() {
     }
   };
 
-  const inputCls = "w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-900 bg-white placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 font-sans shadow-2xs";
-  const labelCls = "block text-xs font-semibold text-slate-700 mb-1.5 tracking-wider uppercase font-sans";
+  const inputCls = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15";
+  const labelCls = "block text-xs font-medium text-slate-700 mb-1";
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-100 p-4">
-      <div className="pointer-events-none absolute h-96 w-96 -top-24 -left-24 rounded-full bg-blue-100 blur-3xl opacity-60" />
-      <div className="pointer-events-none absolute h-96 w-96 -bottom-24 -right-24 rounded-full bg-violet-100 blur-3xl opacity-50" />
-
-      <div className="relative z-10 w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-lg p-8 space-y-6">
+    <div className="w-full max-w-[460px] px-4 py-6">
+      <div className="w-full rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm space-y-4">
 
         {/* Brand header */}
-        <div className="text-center space-y-3">
-          <div className="flex justify-center">
-            <div className="flex items-center gap-2 border border-blue-200 bg-blue-50 px-4 py-2 rounded-xl">
-              <BrandIcon size={20} />
-              <span className="font-bold text-sm tracking-widest uppercase text-blue-700">MULTI-CRM ORCHESTRATOR</span>
-            </div>
+        <div className="text-center space-y-1.5">
+          <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1">
+            <BrandIcon size={16} />
+            <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-800">Multi-CRM Orchestrator</span>
           </div>
-          <p className="text-xs text-slate-500 uppercase tracking-widest font-medium">
+          <h1 className="text-lg font-semibold tracking-tight text-slate-900">
             {isVerifiedSuccess
-              ? "Account Activated"
+              ? "Account activated"
               : pendingVerification
-              ? "Email Verification"
-              : "Enterprise Workspace Setup"}
-          </p>
+              ? "Verify your email"
+              : "Create your workspace"}
+          </h1>
         </div>
 
         {/* ============================================================== */}
@@ -400,73 +499,136 @@ export default function SignupPage() {
           /* INITIAL SIGNUP FORM                                            */
           /* ============================================================== */
           <>
-            {/* Role selector */}
-            <div>
-              <label className={labelCls}>Choose your role</label>
-              <select
-                aria-label="Signup role"
-                value={accountType}
-                onChange={(event) => { setAccountType(event.target.value as WorkspaceRole | ""); setError(null); }}
-                className={inputCls}
+            {/* Role segmented switcher */}
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Signup role">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={accountType === "ADMIN"}
+                onClick={() => { setAccountType("ADMIN"); setError(null); }}
+                className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition cursor-pointer ${
+                  accountType === "ADMIN" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                }`}
               >
-                <option value="">Select Administrator or Sales Agent</option>
-                <option value="ADMIN">Company Administrator</option>
-                <option value="AGENT">Sales Agent</option>
-              </select>
+                <Building2 className="h-3.5 w-3.5" />
+                Company Admin
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={accountType === "AGENT"}
+                onClick={() => { setAccountType("AGENT"); setError(null); }}
+                className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition cursor-pointer ${
+                  accountType === "AGENT" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <UserRound className="h-3.5 w-3.5" />
+                Sales Agent
+              </button>
             </div>
 
-            {!accountType && (
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-5 text-center">
-                <p className="text-sm font-medium text-slate-700">Select a role to see the correct signup path</p>
-              </div>
-            )}
-
             {accountType === "AGENT" && (
-              <div className="space-y-4 rounded-lg border border-blue-200 bg-blue-50 p-5 text-center">
-                <UserRound className="mx-auto h-6 w-6 text-blue-500" />
+              <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-5 text-center">
+                <UserRound className="mx-auto h-6 w-6 text-blue-600" />
                 <div>
-                  <h1 className="text-base font-semibold text-slate-800">Sales Agent access</h1>
-                  <p className="mt-2 text-sm text-slate-500 leading-relaxed">
-                    Agent accounts are managed by your company Administrator. Ask your Administrator to invite you, then click the invitation link to set up your account.
+                  <h2 className="text-sm font-semibold text-slate-900">Sales Agent access</h2>
+                  <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+                    Agent accounts are invited by your company Administrator. Ask your Administrator for an invitation link to set up your account.
                   </p>
                 </div>
-                <Link href="/login" className="inline-flex items-center gap-2 rounded-md border border-blue-300 bg-white px-4 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-50">
-                  CONTINUE TO LOGIN <ArrowRight className="h-3.5 w-3.5" />
+                <Link href="/login?role=AGENT" className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition">
+                  Go to sign in <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             )}
 
-            {accountType === "ADMIN" && (
-              <>
+            {accountType === "ADMIN" && (isGoogleComplete && (loadingGooglePending || googlePendingEmail)) ? (
+              <div className="space-y-4">
                 <div className="text-center space-y-1">
                   <Building2 className="mx-auto h-6 w-6 text-violet-500" />
-                  <h1 className="text-lg font-bold text-slate-900 font-sans">Create Company Admin</h1>
-                  <p className="text-xs text-slate-500 font-sans">Provision a new company workspace and its first Administrator</p>
+                  <h1 className="text-lg font-bold text-slate-900 font-sans">Complete your workspace</h1>
+                  <p className="text-xs text-slate-500 font-sans">Confirm your workspace title and administrator name</p>
                 </div>
 
-                <form onSubmit={handleSignupSubmit} className="space-y-4">
-                  <div>
-                    <label className={labelCls}>Workspace title</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Acme Sales Corp"
-                      value={formData.workspace}
-                      onChange={(e) => setFormData({ ...formData, workspace: e.target.value })}
-                      className={inputCls}
-                    />
-                  </div>
+                {loadingGooglePending ? (
+                  <p className="py-6 text-center text-xs text-slate-500">Loading Google account details…</p>
+                ) : (
+                  <form onSubmit={handleGoogleCompleteSubmit} className="space-y-4">
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 flex items-center gap-2 text-xs text-emerald-800">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span className="truncate">Verified with Google: <strong>{googlePendingEmail}</strong></span>
+                    </div>
 
-                  <div>
-                    <label className={labelCls}>Administrator Name</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Taha"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className={inputCls}
-                    />
+                    <div>
+                      <label className={labelCls}>Workspace title</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Acme Sales Corp"
+                        value={formData.workspace}
+                        onChange={(e) => setFormData({ ...formData, workspace: sanitizeTextOnly(e.target.value) })}
+                        className={inputCls}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={labelCls}>Administrator Name</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Taha"
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: sanitizeTextOnly(e.target.value) })}
+                        className={inputCls}
+                      />
+                    </div>
+
+                    {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 font-sans">{error}</p>}
+
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      <span>{isLoading ? "CREATING WORKSPACE…" : "CREATE WORKSPACE"}</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+
+                    <div className="text-center">
+                      <Link href="/signup?role=ADMIN" className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-700 transition-colors">
+                        <ArrowLeft className="h-3 w-3" /> Back to signup options
+                      </Link>
+                    </div>
+                  </form>
+                )}
+              </div>
+            ) : accountType === "ADMIN" && (
+              <>
+                <form onSubmit={handleSignupSubmit} className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className={labelCls}>Workspace title</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Acme Sales Corp"
+                        value={formData.workspace}
+                        onChange={(e) => setFormData({ ...formData, workspace: sanitizeTextOnly(e.target.value) })}
+                        className={inputCls}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={labelCls}>Administrator Name</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Taha"
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: sanitizeTextOnly(e.target.value) })}
+                        className={inputCls}
+                      />
+                    </div>
                   </div>
 
                   <div>
@@ -482,12 +644,12 @@ export default function SignupPage() {
                     />
                   </div>
 
-                  <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <PasswordInput
                       label="Password"
                       required
                       autoComplete="new-password"
-                      placeholder="At least 7 chars, uppercase, number & symbol"
+                      placeholder="Min 7 chars, A-Z, 0-9, !@#"
                       value={formData.password}
                       onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     />
@@ -502,29 +664,45 @@ export default function SignupPage() {
                     />
                   </div>
 
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500 font-sans">
-                    <span className="font-semibold text-slate-700">Password requirements:</span> {PASSWORD_REQUIREMENTS}
-                  </div>
-
                   {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 font-sans">{error}</p>}
 
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
                   >
-                    <span>{isLoading ? "DISPATCHING VERIFICATION CODE…" : "PROCEED TO EMAIL VERIFICATION"}</span>
+                    <span>{isLoading ? "Sending verification code…" : "Create account"}</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </form>
+
+                <div className="relative flex items-center">
+                  <div className="grow border-t border-slate-200" />
+                  <span className="mx-3 shrink text-xs text-slate-400">or</span>
+                  <div className="grow border-t border-slate-200" />
+                </div>
+
+                <a
+                  href={`/api/auth/google/start${formData.workspace.trim() ? `?workspace=${encodeURIComponent(formData.workspace.trim())}` : ""}`}
+                  className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-800 shadow-2xs transition-colors"
+                >
+                  <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z" />
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24Z" />
+                    <path fill="#FBBC05" d="M5.29 14.29A7.2 7.2 0 0 1 4.91 12c0-.79.14-1.56.38-2.29v-3.1H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l4-3.1Z" />
+                    <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1c.94-2.84 3.59-4.95 6.71-4.95Z" />
+                  </svg>
+                  <span>Continue with Google</span>
+                </a>
               </>
             )}
 
-            <div className="border-t border-slate-200 pt-4 text-center">
-              <Link href="/login" className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium transition-colors">
-                <ArrowLeft className="h-3.5 w-3.5" /> RETURN TO LOGIN
+            <p className="text-center text-xs text-slate-500">
+              Already have an account?{" "}
+              <Link href="/login" className="font-medium text-blue-600 hover:text-blue-700 hover:underline">
+                Sign in
               </Link>
-            </div>
+            </p>
           </>
         )}
       </div>
