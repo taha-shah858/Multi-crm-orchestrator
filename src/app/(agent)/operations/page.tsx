@@ -428,10 +428,10 @@ export default function OperationsPage() {
       {message && (
         <p
           role="status"
-          className={`rounded-lg border px-4 py-3 text-sm font-medium ${
+          className={`rounded-lg border px-3.5 py-2.5 text-[12.5px] font-medium ${
             message.tone === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-red-200 bg-red-50 text-red-700"
+              ? "border-[#E5E7EB] bg-[#F9FAFB] text-[#0D0E11]"
+              : "border-rose-200 bg-[#F9FAFB] text-rose-700"
           }`}
         >
           {message.text}
@@ -611,36 +611,32 @@ export default function OperationsPage() {
                   Personal sales tracker & workflow mirror
                 </p>
               </div>
-              <Layers className="h-4 w-4 text-blue-600" />
+              <Layers className="h-4 w-4 text-[#606673]" />
             </div>
 
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-slate-600">Connection Status</span>
                 {clickUpInfo.isConnected ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Connected
-                  </span>
+                  <StatusBadge tone="success" label="Connected" />
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-xs font-semibold text-red-700">
-                    Disconnected
-                  </span>
+                  <StatusBadge tone="neutral" label="Disconnected" />
                 )}
               </div>
 
               {clickUpInfo.isConnected && (
                 <>
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs">
+                  <div className="space-y-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8F9] p-3 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Workspace:</span>
-                      <span className="font-semibold text-slate-900">{clickUpInfo.destination?.teamName || "Personal Workspace"}</span>
+                      <span className="text-[#606673]">Workspace:</span>
+                      <span className="font-semibold text-[#0D0E11]">{clickUpInfo.destination?.teamName || "Personal Workspace"}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Destination List:</span>
-                      <span className="font-semibold text-blue-600">{clickUpInfo.destination?.listName || "My Closed Deals"}</span>
+                      <span className="text-[#606673]">Destination List:</span>
+                      <span className="font-semibold text-[#0D0E11]">{clickUpInfo.destination?.listName || "My Closed Deals"}</span>
                     </div>
                     {clickUpInfo.lastSyncAt && (
-                      <div className="flex justify-between text-xs text-slate-400">
+                      <div className="flex justify-between text-xs text-[#6E7485]">
                         <span>Last sync:</span>
                         <span>{dateTime(clickUpInfo.lastSyncAt)}</span>
                       </div>
@@ -651,22 +647,22 @@ export default function OperationsPage() {
                     <button
                       onClick={syncAllClickUp}
                       disabled={isWorking}
-                      className="flex-1 rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-2 text-xs font-medium text-white shadow-xs transition-colors disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#23262F] disabled:opacity-40 cursor-pointer"
                     >
                       <FolderSync className="h-3.5 w-3.5" />
-                      Sync All Deals
+                      Sync all deals
                     </button>
                     <button
                       onClick={openWorkspaceModal}
                       disabled={isWorking}
-                      className="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 shadow-xs transition-colors cursor-pointer"
+                      className="rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-2 text-xs font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] cursor-pointer"
                     >
-                      Change List
+                      Change list
                     </button>
                     <button
                       onClick={disconnectClickUpAction}
                       disabled={isWorking}
-                      className="rounded-lg border border-red-200 bg-white hover:bg-red-50 px-3 py-2 text-xs font-medium text-red-600 shadow-xs transition-colors cursor-pointer"
+                      className="rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-2 text-xs font-medium text-[#4B5162] transition-colors hover:border-rose-300 hover:bg-rose-50/50 hover:text-rose-700 cursor-pointer"
                       title="Disconnect ClickUp"
                     >
                       <Unplug className="h-3.5 w-3.5" />
@@ -677,7 +673,7 @@ export default function OperationsPage() {
 
               {!clickUpInfo.isConnected && (
                 <div className="space-y-3 pt-2">
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-[#606673]">
                     Connect your personal ClickUp account to mirror your closed deals into your personal workspace without mixing with client CRMs.
                   </p>
                   <div className="flex flex-col gap-2">
@@ -685,16 +681,16 @@ export default function OperationsPage() {
                       type="button"
                       onClick={connectClickUpOAuth}
                       disabled={isWorking}
-                      className="rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-center text-sm font-medium text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                      className="rounded-[7px] bg-[#0D0E11] px-4 py-2 text-center text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] disabled:opacity-45 cursor-pointer"
                     >
                       {isWorking ? "Connecting to ClickUp…" : "Connect ClickUp via OAuth"}
                     </button>
                     <button
                       onClick={connectClickUpDirect}
                       disabled={isWorking}
-                      className="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-center text-xs font-medium text-slate-700 shadow-xs transition-colors cursor-pointer"
+                      className="rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-2 text-center text-xs font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] cursor-pointer"
                     >
-                      Quick Connect (Test/Mock Mode)
+                      Quick connect (test mode)
                     </button>
                   </div>
                 </div>
@@ -715,7 +711,7 @@ export default function OperationsPage() {
                 Showing {commissions.length} of {summary.recordCount} records. Export CSV includes every matching commission.
               </p>
             </div>
-            <HandCoins className="h-5 w-5 text-blue-600" />
+            <HandCoins className="h-4 w-4 text-[#606673]" />
           </div>
 
           <div className="space-y-3">
@@ -740,7 +736,7 @@ export default function OperationsPage() {
                           {commission.source === "CRM" ? "CRM CLOSED WON" : "MANUAL"}
                         </MultiCrmTag>
                         {commission.isManualOverride && (
-                          <span className="text-xs font-semibold text-blue-700">MANUALLY CORRECTED</span>
+                          <span className="text-[11px] font-medium text-[#606673]">Manually corrected</span>
                         )}
                       </div>
                       <p className="mt-1 text-xs text-slate-500">
@@ -781,9 +777,9 @@ export default function OperationsPage() {
                     </div>
                   </div>
 
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-[#E5E7EB]">
                     <div
-                      className="h-full rounded-full bg-blue-600 transition-all duration-500"
+                      className="h-full rounded-full bg-[#0D0E11] transition-all duration-300"
                       style={{ width: `${progress}%` }}
                     />
                   </div>
@@ -801,10 +797,10 @@ export default function OperationsPage() {
             })}
 
             {!isLoading && !commissions.length && (
-              <div className="rounded-xl border border-dashed border-slate-300 px-6 py-14 text-center">
-                <Sparkles className="mx-auto h-5 w-5 text-blue-600" />
-                <p className="mt-3 text-sm font-semibold">Start with a closed deal</p>
-                <button onClick={openDeal} className="mt-4 text-xs font-semibold text-blue-600 hover:underline cursor-pointer">
+              <div className="rounded-[10px] border border-dashed border-[#D1D5DB] px-6 py-12 text-center">
+                <Sparkles className="mx-auto h-4 w-4 text-[#606673]" />
+                <p className="mt-2.5 text-[13px] font-semibold text-[#0D0E11]">Start with a closed deal</p>
+                <button onClick={openDeal} className="mt-3 rounded-[7px] bg-[#0D0E11] px-3 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#23262F] cursor-pointer">
                   Add first deal
                 </button>
               </div>
@@ -1043,18 +1039,18 @@ export default function OperationsPage() {
               </label>
             )}
 
-            <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
+            <div className="flex justify-end gap-2 border-t border-[#E5E7EB] pt-4">
               <button
                 type="button"
                 onClick={() => setModal(null)}
-                className="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors cursor-pointer"
+                className="rounded-[7px] border border-[#D1D5DB] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] cursor-pointer"
               >
                 Close
               </button>
               <button
                 type="submit"
                 disabled={isWorking}
-                className="rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+                className="rounded-[7px] bg-[#0D0E11] px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] disabled:opacity-45 cursor-pointer"
               >
                 {isWorking
                   ? "Saving…"

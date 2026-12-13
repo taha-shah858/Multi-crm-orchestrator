@@ -278,7 +278,7 @@ export function AdminIntegrationManager({ clients }: { clients: Array<{ id: stri
                     )}
                   </div>
                   {removing === connection.id && (
-                    <div className="space-y-3 rounded-[8px] border border-rose-200 bg-rose-50/40 p-3" role="group" aria-label="Confirm connection removal">
+                    <div className="space-y-3 rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] p-3" role="group" aria-label="Confirm connection removal">
                       <p className="text-[12px] leading-relaxed text-[#4B5162]">
                         Remove {connection.providerAccountName || connection.provider} from {connection.clientAccount?.name || connection.owner?.name || "the agency"}?
                         {" "}This stops access through this connection, deletes its stored credentials, and removes it from this list. Imported records and mapping history stay in the app. The account in Zoho or HubSpot is not deleted.

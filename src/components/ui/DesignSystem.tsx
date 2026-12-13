@@ -1,23 +1,23 @@
 import React from "react";
 import { AlertCircle, CheckCircle2, Info, AlertTriangle, X } from "lucide-react";
 
-/** Flagship Swiss-minimalist control tokens (Attio / Linear light discipline). */
+/** Flagship Swiss-minimalist control tokens (Monochrome Linear / Vercel discipline). */
 export const UI = {
-  /** Near-black crisp primary CTA — unmistakably crafted, never loud neon blue. */
+  /** Near-black crisp primary CTA — unified across every module, zero color clutter. */
   btnPrimary:
     "inline-flex items-center justify-center gap-1.5 rounded-[7px] bg-[#0D0E11] hover:bg-[#23262F] active:translate-y-px text-white font-medium text-[13px] px-3 py-1.5 transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
-  /** Brand Indigo accent CTA for AI / highlight actions. */
+  /** Unified monochrome primary CTA for AI & highlight actions (no loud blue/purple buttons). */
   btnAccent:
-    "inline-flex items-center justify-center gap-1.5 rounded-[7px] bg-[#4F46E5] hover:bg-[#4338CA] active:translate-y-px text-white font-medium text-[13px] px-3 py-1.5 transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
+    "inline-flex items-center justify-center gap-1.5 rounded-[7px] bg-[#0D0E11] hover:bg-[#23262F] active:translate-y-px text-white font-medium text-[13px] px-3 py-1.5 transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
   /** Crisp hairline secondary button. */
   btnSecondary:
     "inline-flex items-center justify-center gap-1.5 rounded-[7px] bg-white hover:bg-[#F7F8F9] active:translate-y-px text-[#1F2329] border border-[#D1D5DB] hover:border-[#B8BFC9] font-medium text-[13px] px-3 py-1.5 transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
   /** Quiet ghost button for inline table & toolbar actions. */
   btnGhost:
     "inline-flex items-center justify-center gap-1.5 rounded-[6px] text-[#4B5162] hover:text-[#0D0E11] hover:bg-[#F2F4F7] font-medium text-[12.5px] px-2.5 py-1.5 transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
-  /** Restrained danger action. */
+  /** Quiet destructive action — neutral hairline at rest, subtle muted rose only on hover. */
   btnDanger:
-    "inline-flex items-center justify-center gap-1.5 rounded-[7px] bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 font-medium text-[13px] px-3 py-1.5 transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
+    "inline-flex items-center justify-center gap-1.5 rounded-[7px] bg-white hover:bg-rose-50/50 text-[#4B5162] hover:text-rose-700 border border-[#D1D5DB] hover:border-rose-300/80 font-medium text-[13px] px-3 py-1.5 transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
   input:
     "w-full rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-1.5 text-[13px] text-[#0D0E11] placeholder:text-[#9CA3AF] transition-colors duration-150 hover:border-[#B8BFC9] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/15 disabled:bg-[#F7F8F9] disabled:text-[#6E7485]",
   inputCompact:
@@ -32,23 +32,23 @@ export type SemanticTone = "success" | "warning" | "danger" | "info" | "neutral"
 
 const TONE_BADGE_STYLES: Record<SemanticTone, { badge: string; dot: string }> = {
   success: {
-    badge: "bg-emerald-50/90 text-emerald-700 border-emerald-200/70",
-    dot: "bg-emerald-500",
+    badge: "bg-[#F7F8F9] text-[#374151] border-[#E5E7EB]",
+    dot: "bg-[#10B981]",
   },
   warning: {
-    badge: "bg-amber-50/90 text-amber-800 border-amber-200/70",
-    dot: "bg-amber-500",
+    badge: "bg-[#F7F8F9] text-[#374151] border-[#E5E7EB]",
+    dot: "bg-[#D97706]",
   },
   danger: {
-    badge: "bg-rose-50/90 text-rose-700 border-rose-200/70",
-    dot: "bg-rose-500",
+    badge: "bg-[#F7F8F9] text-[#374151] border-[#E5E7EB]",
+    dot: "bg-[#E11D48]",
   },
   info: {
-    badge: "bg-[#EEF2FF] text-[#3730A3] border-[#C7D2FE]/70",
-    dot: "bg-[#4F46E5]",
+    badge: "bg-[#F7F8F9] text-[#374151] border-[#E5E7EB]",
+    dot: "bg-[#525866]",
   },
   neutral: {
-    badge: "bg-[#F3F4F6] text-[#4B5162] border-[#E5E7EB]",
+    badge: "bg-[#F7F8F9] text-[#4B5162] border-[#E5E7EB]",
     dot: "bg-[#9CA3AF]",
   },
 };
@@ -266,10 +266,16 @@ export function InlineAlert({
   className?: string;
 }) {
   const styles = {
-    success: "border-emerald-200/80 bg-emerald-50/80 text-emerald-900",
-    error: "border-rose-200/80 bg-rose-50/80 text-rose-900",
-    warning: "border-amber-200/80 bg-amber-50/80 text-amber-900",
-    info: "border-[#C7D2FE]/80 bg-[#EEF2FF]/70 text-[#312E81]",
+    success: "border-[#E5E7EB] bg-[#F9FAFB] text-[#1F2329]",
+    error: "border-rose-200/80 bg-[#F9FAFB] text-[#1F2329]",
+    warning: "border-[#E5E7EB] bg-[#F9FAFB] text-[#1F2329]",
+    info: "border-[#E5E7EB] bg-[#F9FAFB] text-[#1F2329]",
+  };
+  const iconColors = {
+    success: "text-[#10B981]",
+    error: "text-[#E11D48]",
+    warning: "text-[#D97706]",
+    info: "text-[#606673]",
   };
   const Icon =
     tone === "success"
@@ -285,7 +291,7 @@ export function InlineAlert({
       role={tone === "error" ? "alert" : "status"}
       className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-[12.5px] leading-relaxed ${styles[tone]} ${className}`}
     >
-      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconColors[tone]}`} aria-hidden="true" />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );

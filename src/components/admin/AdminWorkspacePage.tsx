@@ -44,6 +44,7 @@ import {
 import { AdminIntegrationManager } from "@/components/admin/AdminIntegrationManager";
 import { ClientScoringRulesEditor } from "@/components/admin/ClientScoringRulesEditor";
 import TwilioSetup from "@/components/admin/TwilioSetup";
+import ZohoConnectionRequests from "@/components/admin/ZohoConnectionRequests";
 import {
   ReconciliationControls,
   currencySummary,
@@ -465,15 +466,15 @@ function AgentsView({ dashboard, canManage, mutate }: AdminManageProps) {
 
               {tableFilter !== "active" &&
                 invitations.map((inv) => (
-                  <tr key={inv.id} className="bg-amber-50/35">
+                  <tr key={inv.id} className="bg-[#F9FAFB]/60">
                     <td>
                       <div className="flex items-center gap-2.5">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-amber-200 bg-amber-50 text-amber-800">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F7F8F9] text-[#4B5162]">
                           <Mail className="h-3.5 w-3.5" />
                         </div>
                         <div className="min-w-0">
                           <p className="truncate font-medium text-[#0D0E11]">{inv.email}</p>
-                          <p className="text-[11px] tabular-nums text-amber-800">
+                          <p className="text-[11px] tabular-nums text-[#606673]">
                             Expires {new Date(inv.expiresAt).toLocaleDateString()}
                           </p>
                         </div>
@@ -1119,6 +1120,7 @@ function IntegrationsView({ dashboard }: { dashboard: AdminDashboardData }) {
         clients={dashboard.clients.map(({ id, name }) => ({ id, name }))}
       />
       <TwilioSetup />
+      <ZohoConnectionRequests />
       <Panel
         icon={DatabaseZap}
         title="Synchronization runs"

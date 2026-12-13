@@ -57,9 +57,7 @@ export default function BrowserCallControls({
           aria-live="polite"
           className={`rounded-md border px-2.5 py-1.5 text-[12px] ${
             state.phase === "error"
-              ? "border-rose-200 bg-rose-50 text-rose-800"
-              : state.phase === "connected"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              ? "border-rose-200 bg-[#F9FAFB] text-rose-700"
               : "border-[#E5E7EB] bg-[#F7F8F9] text-[#4B5162]"
           }`}
         >

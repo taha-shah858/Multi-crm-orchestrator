@@ -1,16 +1,16 @@
 # Graph Report - Multi-crm-orchestrator  (2026-12-12)
 
 ## Corpus Check
-- 355 files · ~212,370 words
+- 355 files · ~212,248 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2215 nodes · 5668 edges · 111 communities (104 shown, 7 thin omitted)
+- 2215 nodes · 5668 edges · 110 communities (103 shown, 7 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 17 edges (avg confidence: 0.71)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `68f027a5`
+- Built from commit: `00146e0e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -79,7 +79,6 @@
 - zoho/oauth.ts
 - time-tracking/route.ts
 - password-reset-test.cjs
-- copilot-stream-test.cjs
 - Current baseline and verification
 - signUp
 - interactions/route.ts
@@ -143,7 +142,7 @@
 ## Hyperedges (group relationships)
 - **Static Assets** — public_file_svg, public_globe_svg, public_next_svg, public_vercel_svg, public_window_svg [INFERRED 0.90]
 
-## Communities (111 total, 7 thin omitted)
+## Communities (110 total, 7 thin omitted)
 
 ### Community 0 - "documents/page.tsx"
 Cohesion: 0.12
@@ -274,8 +273,8 @@ Cohesion: 0.11
 Nodes (17): assert(), calls, { encryptIntegrationSecret, decryptIntegrationSecret }, fs, ids, { listInteractions }, main(), Module (+9 more)
 
 ### Community 44 - "readApiJson"
-Cohesion: 0.09
-Nodes (26): connectionTone(), formatDate(), IntegrationPayload, IntegrationsAppCenter(), AdminIntegrationManager(), TwilioSetup(), ConnectionRequest, Data (+18 more)
+Cohesion: 0.07
+Nodes (33): assert, fs, main(), { readApiJson }, { streamJsonResponse }, ts, connectionTone(), formatDate() (+25 more)
 
 ### Community 45 - "assertClientAccess"
 Cohesion: 0.20
@@ -402,10 +401,6 @@ Nodes (4): dynamic, GET(), POST(), parseTrackingInput()
 ### Community 72 - "password-reset-test.cjs"
 Cohesion: 0.12
 Nodes (24): token(), age(), assert, fs, { hashPassword, createSession, signIn }, main(), messages, Module (+16 more)
-
-### Community 73 - "copilot-stream-test.cjs"
-Cohesion: 0.28
-Nodes (7): assert, fs, main(), { readApiJson }, { streamJsonResponse }, ts, streamJsonResponse()
 
 ### Community 74 - "Current baseline and verification"
 Cohesion: 0.17

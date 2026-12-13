@@ -130,10 +130,10 @@ const startOfMonthGrid = (date: Date) =>
 
 const eventSurface = (status: Status) =>
   status === "CONFIRMED"
-    ? "border-[#C7D2FE] bg-[#EEF2FF]/90 text-[#312E81] hover:border-[#818CF8]"
+    ? "border-[#D1D5DB] bg-white text-[#0D0E11] hover:border-[#9CA3AF]"
     : status === "CANCELLED"
     ? "border-[#E5E7EB] bg-[#F7F8F9] text-[#9CA3AF] line-through"
-    : "border-amber-200/80 bg-amber-50/85 text-amber-900 hover:border-amber-300";
+    : "border-[#E5E7EB] bg-[#F7F8F9] text-[#1F2329] hover:border-[#D1D5DB]";
 
 export default function CalendarPage() {
   const { user, activeClientAccount, isClientAccountReady } = useClientAccount();
@@ -583,7 +583,7 @@ export default function CalendarPage() {
                     {intent.analysis?.evidence ?? intent.body}
                   </p>
                   {intent.analysis && (
-                    <p className="rounded-md border border-[#C7D2FE]/70 bg-[#EEF2FF]/60 px-2.5 py-1.5 text-[11px] text-[#312E81]">
+                    <p className="rounded-md border border-[#E5E7EB] bg-[#F7F8F9] px-2.5 py-1.5 text-[11px] text-[#374151]">
                       {intent.analysis.startTime
                         ? displayDateTime(intent.analysis.startTime)
                         : intent.analysis.proposedTime ?? "Confirm date & time"}{" "}

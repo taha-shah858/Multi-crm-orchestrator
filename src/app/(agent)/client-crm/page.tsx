@@ -574,35 +574,35 @@ export default function ClientCrmPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-600">
-              <Briefcase className="w-5 h-5" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#F3F4F6] text-[#4B5162]">
+              <Briefcase className="h-3.5 w-3.5" />
+            </span>
+            <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-[#0D0E11]">
               Client CRM Operations
             </h1>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           {activeTab !== "CONTACT" && <button
             onClick={handleSyncClientCrm}
             disabled={isSyncing}
-            className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium font-sans flex items-center gap-2 cursor-pointer shadow-xs transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] disabled:opacity-45 cursor-pointer"
             title={`Sync records with ${providerDisplayName} for this client`}
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 ${
-                isSyncing ? "animate-spin text-white" : "text-white"
+              className={`h-3.5 w-3.5 ${
+                isSyncing ? "animate-spin" : ""
               }`}
             />
-            <span>{isSyncing ? `Syncing ${providerDisplayName}...` : `Sync ${providerDisplayName}`}</span>
+            <span>{isSyncing ? `Syncing ${providerDisplayName}…` : `Sync ${providerDisplayName}`}</span>
           </button>}
           <button
             onClick={() => void fetchRecords()}
-            className="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-medium font-sans flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-1.5 text-[13px] font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw className="h-3.5 w-3.5 text-[#606673]" />
             <span>Refresh</span>
           </button>
         </div>
@@ -611,44 +611,40 @@ export default function ClientCrmPage() {
       {/* Feedback Banner */}
       {feedback.type && (
         <div
-          className={`p-3.5 rounded-xl border text-xs font-sans font-medium flex items-center justify-between transition-all ${
+          className={`flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-[12.5px] font-medium transition-all ${
             feedback.type === "success"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-              : "bg-red-50 border-red-200 text-red-700"
+              ? "border-[#E5E7EB] bg-[#F9FAFB] text-[#0D0E11]"
+              : "border-rose-200 bg-[#F9FAFB] text-rose-700"
           }`}
         >
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 shrink-0" />
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#606673]" />
             <span>{feedback.message}</span>
           </div>
           <button
             onClick={() => setFeedback({ type: null, message: "" })}
-            className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+            className="p-1 text-[#6E7485] hover:text-[#0D0E11] cursor-pointer"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
 
       {/* Architectural Banner */}
-      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-600">
-              <Layers className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-slate-900 font-sans">
-                Matched Contacts
-              </p>
-            </div>
-          </div>
+      <div className="rounded-[10px] border border-[#E5E7EB] bg-[#F7F8F9] px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#4B5162]">
+            <Layers className="h-3.5 w-3.5" />
+          </span>
+          <p className="text-[13px] font-semibold text-[#0D0E11]">
+            Matched Contacts
+          </p>
         </div>
       </div>
 
       {/* Navigation Tabs and Controls */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 pb-3">
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3">
+        <div className="inline-flex flex-wrap items-center rounded-lg border border-[#E5E7EB] bg-[#F7F8F9] p-0.5">
           {[
             { id: "CONTACT", label: "Contacts", icon: Users },
             { id: "DEAL", label: "Deals", icon: DollarSign },
@@ -664,41 +660,41 @@ export default function ClientCrmPage() {
                   setActiveTab(tab.id as TabType);
                   setSearchQuery("");
                 }}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-sans transition-colors flex items-center gap-1.5 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[12px] font-medium transition-all cursor-pointer ${
                   isActive
-                    ? "bg-blue-600 text-white font-semibold shadow-xs"
-                    : "text-slate-700 hover:bg-slate-50 bg-white border border-slate-300 font-medium"
+                    ? "bg-white text-[#0D0E11] ring-1 ring-[#E5E7EB]"
+                    : "text-[#606673] hover:text-[#0D0E11]"
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="h-3.5 w-3.5" />
                 <span>{tab.label}</span>
               </button>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           {activeTab === "DEAL" && (
             <button
               type="button"
               onClick={openCreateDealGeneral}
-              className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium font-sans flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors shrink-0"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#23262F] cursor-pointer"
               title="Create a new deal for this client account"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Create Deal</span>
+              <Plus className="h-3.5 w-3.5" />
+              <span>Create deal</span>
             </button>
           )}
 
           {/* Search */}
           <div className="relative w-full sm:w-64">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#868C98]" />
             <input
               type="text"
-              placeholder={`Search ${activeTab.toLowerCase()}...`}
+              placeholder={`Search ${activeTab.toLowerCase()}…`}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white border border-slate-300 rounded-lg pl-9 pr-3.5 py-1.5 text-xs font-sans text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs"
+              className="w-full rounded-[6px] border border-[#D1D5DB] bg-white pl-8 pr-3 py-1.5 text-[12.5px] text-[#0D0E11] placeholder:text-[#9CA3AF] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/15"
             />
           </div>
         </div>
@@ -706,30 +702,30 @@ export default function ClientCrmPage() {
 
       {/* Main Content Area */}
       {isLoading ? (
-        <div className="p-12 text-center text-xs font-sans text-slate-500 flex items-center justify-center gap-2">
-          <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
-          {activeTab === "CONTACT" ? "Loading matching Unified Lead Directory contacts..." : `Loading records for ${activeClientAccount.name}...`}
+        <div className="flex items-center justify-center gap-2 p-12 text-center text-xs text-[#606673]">
+          <RefreshCw className="h-4 w-4 animate-spin text-[#4B5162]" />
+          {activeTab === "CONTACT" ? "Loading matching Unified Lead Directory contacts…" : `Loading records for ${activeClientAccount.name}…`}
         </div>
       ) : activeTab === "HANDOFFS" ? (
         // Deal Handoffs View
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[10px] border border-[#E5E7EB] bg-[#F7F8F9] p-4">
             <div>
-              <h3 className="text-sm font-bold font-sans text-slate-900 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-blue-600" />
+              <h3 className="flex items-center gap-2 text-[13.5px] font-semibold text-[#0D0E11]">
+                <Sparkles className="h-4 w-4 text-[#4B5162]" />
                 <span>{providerDisplayName} Deal Handoff Pipeline</span>
               </h3>
-              <p className="text-xs font-medium text-slate-700 font-sans mt-0.5">
+              <p className="mt-0.5 text-[12px] text-[#606673]">
                 Close agency sales deals and automatically dispatch the deal, customer contact, and closing notes into {activeClientAccount.name}&apos;s {providerDisplayName}.
               </p>
             </div>
             <button
               type="button"
               onClick={openGeneralHandoff}
-              className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium font-sans flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors shrink-0"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#23262F] cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>+ Close & Handoff Deal</span>
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Close & Handoff Deal</span>
             </button>
           </div>
 
@@ -754,28 +750,29 @@ export default function ClientCrmPage() {
           ) : (
             <div className="space-y-3">
               {filteredHandoffs.map((handoff) => {
-                const statusColor =
+                const dotColor =
                   handoff.status === "SYNCED"
-                    ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                    ? "bg-[#10B981]"
                     : handoff.status === "FAILED"
-                    ? "text-rose-700 bg-rose-50 border-rose-200"
+                    ? "bg-[#E11D48]"
                     : handoff.status === "SYNCING"
-                    ? "text-[#3730A3] bg-[#EEF2FF] border-[#C7D2FE]"
-                    : "text-amber-800 bg-amber-50 border-amber-200";
+                    ? "bg-[#525866]"
+                    : "bg-[#D97706]";
 
                 return (
                   <MultiCrmCard key={handoff.id} className="p-4 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5E7EB] pb-3">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-sans text-slate-500">Handoff #{handoff.id.slice(0, 8)}</span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-sans font-semibold border ${statusColor}`}>
+                        <span className="font-mono text-xs text-[#606673]">Handoff #{handoff.id.slice(0, 8)}</span>
+                        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-[#F7F8F9] px-2 py-0.5 text-[11px] font-medium text-[#374151]">
+                          <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />
                           {handoff.status}
                         </span>
-                        <span className="text-[10px] font-sans text-slate-500">
+                        <span className="text-[11px] text-[#606673]">
                           Provider: {handoff.clientCrmProvider}
                         </span>
                         {handoff.clientCrmRecordId && (
-                          <span className="text-[10px] font-sans text-emerald-800">
+                          <span className="font-mono text-[11px] text-[#4B5162]">
                             Ext ID: #{handoff.clientCrmRecordId}
                           </span>
                         )}
@@ -786,13 +783,13 @@ export default function ClientCrmPage() {
                           <button
                             onClick={() => handleRetryHandoff(handoff.id)}
                             disabled={retryingHandoffId === handoff.id}
-                            className="px-3 py-1 rounded-lg bg-rose-500/20 text-red-700 border border-rose-500/40 text-xs font-sans hover:bg-rose-500/30 transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-[6px] border border-[#D1D5DB] bg-white px-2.5 py-1 text-xs font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] disabled:opacity-45 cursor-pointer"
                           >
-                            <RefreshCw className={`w-3 h-3 ${retryingHandoffId === handoff.id ? "animate-spin" : ""}`} />
-                            Retry Handoff
+                            <RefreshCw className={`h-3 w-3 ${retryingHandoffId === handoff.id ? "animate-spin" : ""}`} />
+                            Retry handoff
                           </button>
                         )}
-                        <span className="text-[10px] font-sans text-slate-500">
+                        <span className="font-mono text-[11px] tabular-nums text-[#606673]">
                           {new Date(handoff.createdAt).toLocaleString()}
                         </span>
                       </div>
@@ -800,28 +797,28 @@ export default function ClientCrmPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-sans">
                       <div>
-                        <span className="text-slate-500 text-[10px] block">Agency Deal Title:</span>
-                        <span className="text-slate-900 font-bold">
+                        <span className="block text-[11px] text-[#606673]">Agency Deal Title</span>
+                        <span className="font-semibold text-[#0D0E11]">
                           {handoff.dealName || handoff.agencyDeal?.title || "Untitled Deal"}
                         </span>
                         {handoff.dealAmountCents != null && (
-                          <span className="text-emerald-800 block text-[11px]">
+                          <span className="block font-mono text-[11.5px] font-medium tabular-nums text-[#4B5162]">
                             ${(handoff.dealAmountCents / 100).toFixed(2)} {handoff.currency || "USD"}
                           </span>
                         )}
                       </div>
                       <div>
-                        <span className="text-slate-500 text-[10px] block">Outcome & Next Action:</span>
-                        <span className="text-slate-900 block">
+                        <span className="block text-[11px] text-[#606673]">Outcome & Next Action</span>
+                        <span className="block text-[#0D0E11]">
                           {handoff.closeOutcome || "Client Won"}
                         </span>
                         {handoff.recommendedNextAction && (
-                          <span className="text-slate-500 block text-[10px]">
+                          <span className="block text-[11px] text-[#606673]">
                             Action: {handoff.recommendedNextAction}
                           </span>
                         )}
                         {handoff.agent?.name && (
-                          <span className="text-cyan-400 block text-[10px]">
+                          <span className="block text-[11px] text-[#606673]">
                             Agent: {handoff.agent.name}
                           </span>
                         )}
@@ -865,10 +862,10 @@ export default function ClientCrmPage() {
               <button
                 type="button"
                 onClick={openCreateDealGeneral}
-                className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-bold hover:bg-emerald-700 transition-all inline-flex items-center gap-2 cursor-pointer shadow-md"
+                className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-3.5 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>+ Create First Deal</span>
+                <Plus className="h-3.5 w-3.5" />
+                <span>Create first deal</span>
               </button>
             )}
           </MultiCrmCard>
@@ -963,10 +960,10 @@ export default function ClientCrmPage() {
                           <button
                             type="button"
                             onClick={() => openHandoffForDeal(record)}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/50 text-xs font-sans text-emerald-800 hover:bg-emerald-500/30 transition-all flex items-center gap-1.5 cursor-pointer font-semibold shadow-sm"
+                            className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#23262F] cursor-pointer"
                             title={`Mark deal as Closed Won and hand off to ${providerDisplayName}`}
                           >
-                            <Sparkles className="w-3.5 h-3.5" />
+                            <Sparkles className="h-3.5 w-3.5" />
                             <span>Close & Handoff to {providerDisplayName}</span>
                           </button>
                         ) : (
@@ -976,11 +973,11 @@ export default function ClientCrmPage() {
                               setActiveTab("HANDOFFS");
                               setSearchQuery(record.name || "");
                             }}
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-sans text-emerald-800 hover:bg-emerald-500/20 transition-all flex items-center gap-1 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] cursor-pointer"
                             title="View deal handoff details in Deal Handoffs tab"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Won (View Handoff)</span>
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
+                            <span>Won · View handoff</span>
                           </button>
                         )
                       )}
@@ -1041,26 +1038,26 @@ export default function ClientCrmPage() {
 
       {/* Edit Record Modal */}
       {editingRecord && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-emerald-200 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div className="dashboard-overlay flex items-center justify-center p-4">
+          <div className="w-full max-w-lg space-y-4 rounded-[12px] border border-[#E5E7EB] bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
               <div className="flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-emerald-800" />
-                <h3 className="text-sm font-bold font-sans text-slate-900">
+                <Edit3 className="h-4 w-4 text-[#4B5162]" />
+                <h3 className="text-[14px] font-semibold text-[#0D0E11]">
                   Edit {editingRecord.recordType} in {providerDisplayName}
                 </h3>
               </div>
               <button
                 onClick={() => setEditingRecord(null)}
-                className="text-slate-500 hover:text-white cursor-pointer"
+                className="rounded-md p-1 text-[#606673] hover:bg-[#F2F4F7] hover:text-[#0D0E11] cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
             <form onSubmit={handleSaveRecord} className="space-y-4">
-              <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-[11px] font-sans text-cyan-300 flex items-center gap-2">
-                <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <div className="flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8F9] p-2.5 text-[12px] text-[#4B5162]">
+                <Users className="h-3.5 w-3.5 shrink-0 text-[#606673]" />
                 <span>
                   Edits save directly to this Client&apos;s CRM and keep the agency Unified Lead Directory synchronized.
                 </span>
@@ -1196,20 +1193,20 @@ export default function ClientCrmPage() {
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 border-t border-[#E5E7EB] pt-3">
                 <button
                   type="button"
                   onClick={() => setEditingRecord(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-50 text-xs font-sans text-slate-500 hover:text-white cursor-pointer"
+                  className="rounded-[7px] border border-[#D1D5DB] bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-semibold hover:bg-emerald-700 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-3.5 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#23262F] disabled:opacity-45 cursor-pointer"
                 >
-                  {isSaving ? `Pushing to ${providerDisplayName}...` : `Save & Sync ${providerDisplayName}`}
+                  {isSaving ? `Pushing to ${providerDisplayName}…` : `Save & sync ${providerDisplayName}`}
                 </button>
               </div>
             </form>
@@ -1219,24 +1216,22 @@ export default function ClientCrmPage() {
 
       {/* Close & Handoff to Zoho Modal */}
       {isHandoffModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-emerald-500/40 rounded-2xl w-full max-w-xl p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+        <div className="dashboard-overlay flex items-center justify-center p-4">
+          <div className="w-full max-w-xl space-y-4 rounded-[12px] border border-[#E5E7EB] bg-white p-6 shadow-2xl">
             {/* Modal Header */}
-            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+            <div className="flex items-start justify-between border-b border-[#E5E7EB] pb-3">
               <div className="space-y-1">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-800 border border-emerald-200">
-                    <Sparkles className="w-4 h-4" />
-                  </div>
-                  <h3 className="text-base font-bold font-sans text-slate-900">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[#4B5162]" />
+                  <h3 className="text-[15px] font-semibold text-[#0D0E11]">
                     Close Deal & Handoff to {providerDisplayName}
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-sans bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  <span className="rounded-md border border-[#E5E7EB] bg-[#F7F8F9] px-2 py-0.5 text-[11px] font-medium text-[#4B5162]">
                     {providerDisplayName}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 font-sans">
-                  Client: <span className="text-emerald-800 font-semibold">{activeClientAccount.name}</span> • Dispatches winning deal, customer details, and notes into client CRM.
+                <p className="text-[12px] text-[#606673]">
+                  Client: <span className="font-semibold text-[#0D0E11]">{activeClientAccount.name}</span> · Dispatches winning deal, customer details, and notes into client CRM.
                 </p>
               </div>
               <button
@@ -1244,9 +1239,9 @@ export default function ClientCrmPage() {
                   setIsHandoffModalOpen(false);
                   setHandoffModalDeal(null);
                 }}
-                className="text-slate-500 hover:text-white p-1 cursor-pointer"
+                className="rounded-md p-1 text-[#606673] hover:bg-[#F2F4F7] hover:text-[#0D0E11] cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
@@ -1357,36 +1352,32 @@ export default function ClientCrmPage() {
               </div>
 
               {/* Zoho CRM Handoff Callout Box */}
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-500/25 text-[11px] font-sans text-emerald-300 space-y-1">
-                <div className="flex items-center gap-1.5 font-bold">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-800" />
-                  <span>{providerDisplayName} Handoff Contents:</span>
+              <div className="space-y-1 rounded-lg border border-[#E5E7EB] bg-[#F7F8F9] p-3 text-[11.5px] text-[#4B5162]">
+                <div className="flex items-center gap-1.5 font-semibold text-[#0D0E11]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#606673]" />
+                  <span>{providerDisplayName} handoff contents</span>
                 </div>
-                <p className="text-[10px] text-slate-500 pl-5">
-                  • Creates/Updates Deal in {providerDisplayName} (Stage: Closed Won)
-                  <br />
-                  • Associates Contact Profile in {providerDisplayName}
-                  <br />
-                  • Creates & Attaches Note titled &quot;Deal Handoff: {handoffModalDeal?.title || "Deal"}&quot;
+                <p className="pl-5 text-[11px] leading-relaxed text-[#606673]">
+                  Creates/Updates Deal in {providerDisplayName} (Stage: Closed Won), associates Contact profile, and attaches Note titled &quot;Deal Handoff: {handoffModalDeal?.title || "Deal"}&quot;.
                 </p>
               </div>
 
               {/* Footer Actions */}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 border-t border-[#E5E7EB] pt-3">
                 <button
                   type="button"
                   onClick={() => {
                     setIsHandoffModalOpen(false);
                     setHandoffModalDeal(null);
                   }}
-                  className="px-4 py-2 rounded-xl bg-slate-50 text-xs font-sans text-slate-500 hover:text-white cursor-pointer"
+                  className="rounded-[7px] border border-[#D1D5DB] bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingHandoff || !selectedAgencyDealId}
-                  className="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-bold hover:bg-emerald-700 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shadow-md"
+                  className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-4 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#23262F] disabled:opacity-45 cursor-pointer"
                 >
                   {isSubmittingHandoff ? (
                     <>
@@ -1408,24 +1399,22 @@ export default function ClientCrmPage() {
 
       {/* Create New Deal Modal */}
       {isCreateDealModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-emerald-500/40 rounded-2xl w-full max-w-xl p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+        <div className="dashboard-overlay flex items-center justify-center p-4">
+          <div className="w-full max-w-xl space-y-4 rounded-[12px] border border-[#E5E7EB] bg-white p-6 shadow-2xl">
             {/* Modal Header */}
-            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+            <div className="flex items-start justify-between border-b border-[#E5E7EB] pb-3">
               <div className="space-y-1">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-800 border border-emerald-200">
-                    <DollarSign className="w-4 h-4" />
-                  </div>
-                  <h3 className="text-base font-bold font-sans text-slate-900">
-                    Create New Deal
+                <div className="flex items-center gap-2">
+                  <DollarSign className="h-4 w-4 text-[#4B5162]" />
+                  <h3 className="text-[15px] font-semibold text-[#0D0E11]">
+                    Create new deal
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-sans bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  <span className="rounded-md border border-[#E5E7EB] bg-[#F7F8F9] px-2 py-0.5 text-[11px] font-medium text-[#4B5162]">
                     {providerDisplayName}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 font-sans">
-                  Client Account: <span className="text-emerald-800 font-semibold">{activeClientAccount.name}</span> • Create and assign directly to a contact in this account.
+                <p className="text-[12px] text-[#606673]">
+                  Client Account: <span className="font-semibold text-[#0D0E11]">{activeClientAccount.name}</span> · Create and assign directly to a contact in this account.
                 </p>
               </div>
               <button
@@ -1433,9 +1422,9 @@ export default function ClientCrmPage() {
                   setIsCreateDealModalOpen(false);
                   setDealContactTarget(null);
                 }}
-                className="text-slate-500 hover:text-white p-1 cursor-pointer"
+                className="rounded-md p-1 text-[#606673] hover:bg-[#F2F4F7] hover:text-[#0D0E11] cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
@@ -1482,7 +1471,7 @@ export default function ClientCrmPage() {
                     )}
                   </div>
                 ) : (
-                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-sans">
+                  <div className="rounded-lg border border-[#E5E7EB] bg-[#F7F8F9] p-3 text-xs text-[#4B5162]">
                     No contacts found for {activeClientAccount.name}. Please ensure contacts matching this client exist before creating a deal.
                   </div>
                 )}
@@ -1574,11 +1563,11 @@ export default function ClientCrmPage() {
 
               {/* If Closed Won: show Handoff Details */}
               {createDealForm.status === "CLOSED_WON" && (
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3 animate-in fade-in duration-150">
+                <div className="space-y-3 rounded-lg border border-[#E5E7EB] bg-[#F7F8F9] p-3.5">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-emerald-800" />
-                    <span className="text-xs font-bold font-sans text-emerald-300">
-                      Automatic {providerDisplayName} Handoff Configuration
+                    <Sparkles className="h-3.5 w-3.5 text-[#4B5162]" />
+                    <span className="text-[12.5px] font-semibold text-[#0D0E11]">
+                      Automatic {providerDisplayName} handoff configuration
                     </span>
                   </div>
                   <div className="space-y-1">
@@ -1616,21 +1605,21 @@ export default function ClientCrmPage() {
               )}
 
               {/* Footer Actions */}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 border-t border-[#E5E7EB] pt-3">
                 <button
                   type="button"
                   onClick={() => {
                     setIsCreateDealModalOpen(false);
                     setDealContactTarget(null);
                   }}
-                  className="px-4 py-2 rounded-xl bg-slate-50 text-xs font-sans text-slate-500 hover:text-white cursor-pointer"
+                  className="rounded-[7px] border border-[#D1D5DB] bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingNewDeal || !dealContactTarget?.id}
-                  className="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-sans font-bold hover:bg-emerald-700 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shadow-md"
+                  className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-4 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#23262F] disabled:opacity-45 cursor-pointer"
                 >
                   {isSubmittingNewDeal ? (
                     <>

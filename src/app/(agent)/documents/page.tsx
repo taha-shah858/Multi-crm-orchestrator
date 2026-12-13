@@ -717,12 +717,12 @@ export default function DocumentsPage() {
                   className={UI.input}
                 />
                 {selectedContact ? (
-                  <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
+                  <div className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#F7F8F9] px-3 py-2 text-xs text-[#0D0E11]">
                     <span className="font-medium">
                       {contactName(selectedContact)}
                       {selectedContact.company ? ` · ${selectedContact.company}` : ""}
                     </span>
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
                   </div>
                 ) : (
                   contactSearch && (

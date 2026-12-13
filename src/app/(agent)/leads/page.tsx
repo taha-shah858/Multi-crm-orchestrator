@@ -751,7 +751,7 @@ export default function LeadsPage() {
                 {filteredLeads.length}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-[#F7F8F9] px-2 py-0.5 text-[11px] font-medium text-[#4B5162]">
-                <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#525866]" />
                 HubSpot Agency CRM
               </span>
             </div>
@@ -784,10 +784,10 @@ export default function LeadsPage() {
           {/* User-facing Import Feedback Banner */}
           {importFeedback.type && (
             <div
-              className={`p-3 rounded-lg border text-sm font-medium flex items-center justify-between transition-all ${
+              className={`flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-[12.5px] font-medium transition-all ${
                 importFeedback.type === "success"
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                  : "bg-red-50 border-red-200 text-red-700"
+                  ? "border-[#E5E7EB] bg-[#F9FAFB] text-[#0D0E11]"
+                  : "border-rose-200 bg-[#F9FAFB] text-rose-700"
               }`}
             >
               <div className="flex items-center gap-2">
@@ -1200,7 +1200,7 @@ export default function LeadsPage() {
                   type="button"
                   disabled
                   title="No email address on this lead"
-                  className="px-3.5 py-2 rounded-lg bg-blue-600 text-white font-medium flex items-center gap-1.5 opacity-50 cursor-not-allowed shadow-xs"
+                  className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-3 py-1.5 text-[12.5px] font-medium text-white opacity-45 cursor-not-allowed"
                 >
                   <Send className="w-3.5 h-3.5" /> Direct Email
                 </button>
@@ -1301,7 +1301,7 @@ export default function LeadsPage() {
                       <p><span className="text-slate-500 font-medium">Objections:</span> {selectedLead.analysis.objections || "—"}</p>
                     </div>
                     {selectedLead.analysis.isManualOverride && (
-                      <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+                      <span className="inline-flex rounded-md border border-[#E5E7EB] bg-[#F7F8F9] px-2 py-0.5 text-xs font-medium text-[#374151]">
                         Manual override
                       </span>
                     )}
@@ -1410,7 +1410,7 @@ export default function LeadsPage() {
                       <button
                         type="button"
                         onClick={openNewDealEditor}
-                        className="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1 rounded-[6px] bg-[#0D0E11] px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-[#23262F] cursor-pointer"
                       >
                         <Plus className="w-3 h-3" /> Add Deal
                       </button>
@@ -1423,7 +1423,7 @@ export default function LeadsPage() {
                       <div key={deal.id} className="rounded-lg border border-slate-200 bg-white p-3 text-xs">
                         <div className="flex items-start justify-between gap-3">
                           <span className="font-semibold text-slate-900">{deal.title}</span>
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${deal.status === "CLOSED_WON" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : deal.status === "CLOSED_LOST" ? "bg-red-50 text-red-700 border-red-200" : "bg-amber-50 text-amber-800 border-amber-200"}`}>{deal.status.replaceAll("_", " ")}</span>
+                          <span className="rounded-md border border-[#E5E7EB] bg-[#F7F8F9] px-2 py-0.5 text-[10.5px] font-medium text-[#374151]">{deal.status.replaceAll("_", " ")}</span>
                         </div>
                         <p className="mt-2 text-sm font-bold text-blue-600">{new Intl.NumberFormat(undefined, { style: "currency", currency: deal.currency }).format(deal.valueCents / 100)}</p>
                         <p className="mt-1 text-slate-500">{[deal.pipelineLabel, deal.stageLabel].filter(Boolean).join(" · ") || "Pipeline metadata unavailable"}</p>
@@ -1440,10 +1440,10 @@ export default function LeadsPage() {
                             <button
                               type="button"
                               onClick={() => openDealEditor(deal, "CLOSED_WON")}
-                              className="px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 transition-colors text-xs font-medium flex items-center gap-1 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-[6px] border border-[#D1D5DB] bg-white px-2.5 py-1 text-xs font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9] cursor-pointer"
                               title="Mark deal as Closed Won and hand off to Zoho CRM"
                             >
-                              <Sparkles className="w-3 h-3 text-emerald-600" />
+                              <Sparkles className="h-3 w-3 text-[#606673]" />
                               <span>Close & Handoff to Zoho</span>
                             </button>
                           )}
@@ -1487,20 +1487,20 @@ export default function LeadsPage() {
             </MultiCrmCard>
           </div>
           {contactSyncFeedback && (
-            <div className="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-800 font-medium">
+            <div className="flex items-center gap-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-xs font-medium text-[#1F2329]">
               <span>{contactSyncFeedback}</span>
               {contactSyncFeedback.includes("HubSpot update failed") && (
-                <button onClick={retryHubSpotContactSync} disabled={isSavingContact} className="ml-auto rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-blue-700 hover:bg-slate-50 disabled:opacity-50">
+                <button onClick={retryHubSpotContactSync} disabled={isSavingContact} className="ml-auto rounded-[6px] border border-[#D1D5DB] bg-white px-2.5 py-1 text-[#1F2329] hover:bg-[#F7F8F9] disabled:opacity-50">
                   Retry HubSpot
                 </button>
               )}
             </div>
           )}
           {crmEntityFeedback && (
-            <div className="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-800 font-medium">
+            <div className="flex items-center gap-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-xs font-medium text-[#1F2329]">
               <span>{crmEntityFeedback}</span>
               {crmRetryTarget && (
-                <button type="button" onClick={retrySalesEntitySync} disabled={isSavingCrmEntity} className="ml-auto rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-blue-700 disabled:opacity-50">
+                <button type="button" onClick={retrySalesEntitySync} disabled={isSavingCrmEntity} className="ml-auto rounded-[6px] border border-[#D1D5DB] bg-white px-2.5 py-1 text-[#1F2329] hover:bg-[#F7F8F9] disabled:opacity-50">
                   Retry HubSpot
                 </button>
               )}
@@ -1781,7 +1781,7 @@ export default function LeadsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm shadow-xs transition-colors cursor-pointer"
+                  className="rounded-[7px] bg-[#0D0E11] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] cursor-pointer"
                 >
                   Save Lead Record
                 </button>
@@ -1812,7 +1812,7 @@ export default function LeadsPage() {
               ))}
               <div className="flex justify-end gap-3 pt-3 border-t border-slate-200">
                 <button type="button" onClick={() => setShowEditModal(false)} className="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors">Cancel</button>
-                <button disabled={isSavingContact} className="rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors disabled:opacity-50">{isSavingContact ? 'Saving…' : 'Save & Sync HubSpot'}</button>
+                <button disabled={isSavingContact} className="rounded-[7px] bg-[#0D0E11] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] disabled:opacity-45 cursor-pointer">{isSavingContact ? 'Saving…' : 'Save & Sync HubSpot'}</button>
               </div>
             </form>
           </MultiCrmCard>
@@ -1830,7 +1830,7 @@ export default function LeadsPage() {
               <label className="block space-y-1 text-slate-700 font-medium"><span>Street address</span><input value={companyForm.address} onChange={(event) => setCompanyForm({ ...companyForm, address: event.target.value })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-2xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600" /></label>
               <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
                 <button type="button" onClick={() => setCompanyForm(null)} className="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors">Cancel</button>
-                <button disabled={isSavingCrmEntity} className="rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors disabled:opacity-50">{isSavingCrmEntity ? "Saving…" : "Save & Sync HubSpot"}</button>
+                <button disabled={isSavingCrmEntity} className="rounded-[7px] bg-[#0D0E11] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] disabled:opacity-45 cursor-pointer">{isSavingCrmEntity ? "Saving…" : "Save & Sync HubSpot"}</button>
               </div>
             </form>
           </MultiCrmCard>
@@ -1930,9 +1930,9 @@ export default function LeadsPage() {
 
               {/* Closed Won Special Handoff Section */}
               {dealForm.status === "CLOSED_WON" && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 space-y-3">
-                  <div className="flex items-center gap-2 text-emerald-800 font-semibold text-xs">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                <div className="space-y-3 rounded-lg border border-[#E5E7EB] bg-[#F7F8F9] p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#0D0E11]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#606673]" />
                     <span>Client Zoho CRM Handoff Details</span>
                   </div>
                   <p className="text-xs text-slate-600">
@@ -2023,11 +2023,7 @@ export default function LeadsPage() {
                 </button>
                 <button
                   disabled={isSavingCrmEntity}
-                  className={`rounded-lg px-4 py-2 font-medium text-sm text-white shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-50 ${
-                    dealForm.status === "CLOSED_WON"
-                      ? "bg-emerald-600 hover:bg-emerald-700"
-                      : "bg-blue-600 hover:bg-blue-700"
-                  }`}
+                  className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] disabled:opacity-45 cursor-pointer"
                 >
                   {isSavingCrmEntity ? (
                     "Saving…"
@@ -2063,7 +2059,7 @@ export default function LeadsPage() {
               {[['budget', 'Budget'], ['timeline', 'Timeline'], ['requirements', 'Requirements'], ['intent', 'Intent signals'], ['objections', 'Objections']].map(([field, label]) => <label key={field} className="block space-y-1"><span className="text-xs font-semibold text-slate-700">{label}</span><input value={assessmentForm[field as 'budget' | 'timeline' | 'requirements' | 'intent' | 'objections'] || ""} onChange={(event) => setAssessmentForm({ ...assessmentForm, [field]: event.target.value || null })} className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 shadow-2xs focus:border-blue-600 focus:ring-1 focus:ring-blue-600" /></label>)}
               <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
                 <button type="button" onClick={() => setShowAssessmentModal(false)} className="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors">Cancel</button>
-                <button disabled={isSavingAssessment} className="rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors disabled:opacity-50">{isSavingAssessment ? "Saving…" : "Save manual override"}</button>
+                <button disabled={isSavingAssessment} className="rounded-[7px] bg-[#0D0E11] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] disabled:opacity-45 cursor-pointer">{isSavingAssessment ? "Saving…" : "Save manual override"}</button>
               </div>
             </form>
           </MultiCrmCard>

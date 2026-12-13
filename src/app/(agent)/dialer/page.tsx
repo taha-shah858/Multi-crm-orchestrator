@@ -274,7 +274,7 @@ export default function SmartDialerPage() {
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold ${
                         selected
-                          ? "bg-[#4F46E5] text-white"
+                          ? "bg-[#0D0E11] text-white"
                           : "border border-[#E5E7EB] bg-[#F7F8F9] text-[#4B5162]"
                       }`}
                     >
@@ -411,7 +411,7 @@ export default function SmartDialerPage() {
           </div>
 
           {phoneNumber && !validDestination && (
-            <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11.5px] text-amber-800">
+            <p className="mb-3 rounded-lg border border-[#E5E7EB] bg-[#F7F8F9] px-2.5 py-1.5 text-[11.5px] text-[#4B5162]">
               Enter a full international E.164 number starting with +.
             </p>
           )}

@@ -516,7 +516,7 @@ export default function CopilotPage() {
                     </div>
                     <div className="mx-auto mt-1.5 h-1 w-24 overflow-hidden rounded-full bg-[#E5E7EB]">
                       <div
-                        className="h-full rounded-full bg-emerald-500 transition-all"
+                        className="h-full rounded-full bg-[#0D0E11] transition-all"
                         style={{ width: `${Math.min(100, Math.max(0, edit.dealProbability))}%` }}
                       />
                     </div>

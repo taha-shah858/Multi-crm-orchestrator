@@ -48,7 +48,7 @@ export default function ZohoConnectionRequests() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : "The request could not be updated."); }
     finally { setBusy(null); }
   }
-  return <section className="my-5 space-y-4 rounded-[10px] border border-[#E5E7EB] bg-white p-5" id="zoho-connection-requests">
+  return <section className="space-y-4 rounded-[10px] border border-[#E5E7EB] bg-white p-5" id="zoho-connection-requests">
     <div className="flex items-start justify-between gap-4 border-b border-[#E5E7EB] pb-3"><div><h2 className="text-[14px] font-semibold text-[#0D0E11]">Client Zoho authorization</h2><p className="mt-0.5 text-[12.5px] text-[#606673]">Invite a client representative to connect from their own browser, then review the verified organization. Agent assignments are managed separately.</p></div>
       <button type="button" onClick={() => { setError(""); void load().catch(() => setError("Requests could not be refreshed.")); }} className={UI.btnSecondary}>Refresh requests</button></div>
     {error && <InlineAlert tone="error">{error}</InlineAlert>}

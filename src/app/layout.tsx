@@ -36,7 +36,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="antialiased min-h-[100dvh] bg-[var(--surface-canvas)] text-[var(--ink-primary)] relative overflow-x-hidden font-sans">
+      <body
+        suppressHydrationWarning
+        className="antialiased min-h-[100dvh] bg-[var(--surface-canvas)] text-[var(--ink-primary)] relative overflow-x-hidden font-sans"
+      >
         <ThemeProvider>
           {/* Route groups provide their own dashboard or auth shell. */}
           <div className="relative z-10 flex flex-col min-h-screen">

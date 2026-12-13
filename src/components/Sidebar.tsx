@@ -296,11 +296,11 @@ export default function Sidebar({
               prefetch={true}
               onClick={isMobile ? onCloseMobile : undefined}
               title={collapsed ? "Admin Console" : undefined}
-              className={`flex items-center gap-2 rounded-[7px] px-2 py-1.5 text-[12.5px] font-medium text-[#3730A3] bg-[#EEF2FF]/70 hover:bg-[#EEF2FF] transition-colors ${
+              className={`flex items-center gap-2 rounded-[7px] border border-[#E5E7EB] bg-white px-2 py-1.5 text-[12.5px] font-medium text-[#0D0E11] hover:bg-[#ECEEF2] transition-colors ${
                 collapsed ? "justify-center" : ""
               }`}
             >
-              <Shield strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0 text-[#4F46E5]" />
+              <Shield strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0 text-[#4B5162]" />
               {!collapsed && <span className="truncate">Admin Console</span>}
             </Link>
           </div>
