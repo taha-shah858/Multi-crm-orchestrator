@@ -7,6 +7,7 @@ import {
   Activity,
   BarChart3,
   Building2,
+  Check,
   CheckCircle2,
   CircleDollarSign,
   Clock,
@@ -14,6 +15,7 @@ import {
   DatabaseZap,
   Mail,
   Network,
+  Pencil,
   RefreshCw,
   Send,
   ShieldCheck,
@@ -666,6 +668,48 @@ function InviteMemberContent({
 }
 
 function ClientsView({ dashboard, canManage, mutate }: AdminManageProps) {
+  const [editingClientId, setEditingClientId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editBrandName, setEditBrandName] = useState("");
+  const [isSavingRename, setIsSavingRename] = useState(false);
+
+  const startRename = (client: AdminDashboardData["clients"][number]) => {
+    setEditingClientId(client.id);
+    setEditName(client.name);
+    setEditBrandName(client.brandName);
+  };
+
+  const cancelRename = () => {
+    setEditingClientId(null);
+    setEditName("");
+    setEditBrandName("");
+  };
+
+  const saveRename = async (client: AdminDashboardData["clients"][number]) => {
+    const trimmedName = editName.trim();
+    const trimmedBrand = editBrandName.trim();
+    if (!trimmedName) return;
+    if (trimmedName === client.name && (!trimmedBrand || trimmedBrand === client.brandName)) {
+      cancelRename();
+      return;
+    }
+    setIsSavingRename(true);
+    try {
+      const ok = await mutate(
+        `/api/admin/clients/${client.id}`,
+        "PATCH",
+        {
+          name: trimmedName,
+          ...(trimmedBrand ? { brandName: trimmedBrand } : {}),
+        },
+        `Client account renamed to ${trimmedName}.`,
+      );
+      if (ok) cancelRename();
+    } finally {
+      setIsSavingRename(false);
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
       <Panel
@@ -675,21 +719,95 @@ function ClientsView({ dashboard, canManage, mutate }: AdminManageProps) {
         detail={`${dashboard.clients.length} configured tenant workspaces`}
       >
         <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2">
-          {dashboard.clients.map((client) => (
+          {dashboard.clients.map((client) => {
+            const isEditing = editingClientId === client.id;
+            return (
             <div
               key={client.id}
               className="space-y-3 rounded-[9px] border border-[#E5E7EB] bg-[#F9FAFB]/70 p-3.5"
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-[13.5px] font-semibold text-[#0D0E11]">{client.name}</p>
-                  <p className="truncate text-[12px] text-[#606673]">{client.brandName}</p>
+              {isEditing ? (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void saveRename(client);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") cancelRename();
+                  }}
+                  className="space-y-2"
+                >
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-[#606673]">
+                      Client account name
+                    </label>
+                    <input
+                      type="text"
+                      value={editName}
+                      onChange={(event) => setEditName(event.target.value)}
+                      autoFocus
+                      required
+                      placeholder="Client account name"
+                      className={UI.inputCompact}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-[#606673]">
+                      Brand name
+                    </label>
+                    <input
+                      type="text"
+                      value={editBrandName}
+                      onChange={(event) => setEditBrandName(event.target.value)}
+                      placeholder="Brand name"
+                      className={UI.inputCompact}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1.5 pt-0.5">
+                    <button
+                      type="submit"
+                      disabled={isSavingRename || !editName.trim()}
+                      className={`${UI.btnPrimary} !px-2.5 !py-1 !text-[11.5px]`}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      {isSavingRename ? "Saving..." : "Save"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={cancelRename}
+                      disabled={isSavingRename}
+                      className={`${UI.btnSecondary} !px-2.5 !py-1 !text-[11.5px]`}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-[13.5px] font-semibold text-[#0D0E11]">{client.name}</p>
+                      {canManage && (
+                        <button
+                          type="button"
+                          onClick={() => startRename(client)}
+                          aria-label={`Edit name for ${client.name}`}
+                          title="Edit client name"
+                          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#9CA3AF] transition-colors hover:bg-[#E5E7EB]/70 hover:text-[#0D0E11] cursor-pointer"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                    <p className="truncate text-[12px] text-[#606673]">{client.brandName}</p>
+                  </div>
+                  <StatusBadge
+                    tone={client.status === "ACTIVE" ? "success" : "neutral"}
+                    label={client.status}
+                  />
                 </div>
-                <StatusBadge
-                  tone={client.status === "ACTIVE" ? "success" : "neutral"}
-                  label={client.status}
-                />
-              </div>
+              )}
               <div className="grid grid-cols-2 gap-1.5 text-[11.5px] tabular-nums text-[#4B5162]">
                 <span>{client._count.contacts} contacts</span>
                 <span>{client._count.agentAssignments} assignments</span>
@@ -740,7 +858,8 @@ function ClientsView({ dashboard, canManage, mutate }: AdminManageProps) {
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       </Panel>
       <Panel
