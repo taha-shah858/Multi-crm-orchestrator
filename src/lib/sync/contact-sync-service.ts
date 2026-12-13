@@ -674,6 +674,7 @@ export async function getActiveClientContacts(
           country: true,
           address: true,
           interactionLinks: {
+            where: { interaction: { contactId: null, contactLinks: { none: {} } } },
             include: { interaction: { select: activitySelect } },
             orderBy: { interaction: { occurredAt: "desc" } },
             take: 10,
@@ -688,6 +689,7 @@ export async function getActiveClientContacts(
               company: { select: { id: true, name: true } },
               dealProducts: { orderBy: { createdAt: "asc" } },
               interactionLinks: {
+                where: { interaction: { contactId: null, contactLinks: { none: {} } } },
                 include: { interaction: { select: activitySelect } },
                 orderBy: { interaction: { occurredAt: "desc" } },
                 take: 10,
@@ -702,6 +704,7 @@ export async function getActiveClientContacts(
           company: { select: { id: true, name: true } },
           dealProducts: { orderBy: { createdAt: "asc" } },
           interactionLinks: {
+            where: { interaction: { contactId: null, contactLinks: { none: {} } } },
             include: { interaction: { select: activitySelect } },
             orderBy: { interaction: { occurredAt: "desc" } },
             take: 10,
