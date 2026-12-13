@@ -16,6 +16,7 @@ import {
   Menu,
   Moon,
   Network,
+  Package,
   Search,
   Sun,
   Users,
@@ -43,6 +44,7 @@ const adminNavGroups: Array<{
     items: [
       { name: "Agents / Team", href: "/admin/agents", icon: Users },
       { name: "Client Accounts", href: "/admin/clients", icon: Building2 },
+      { name: "Products", href: "/admin/products", icon: Package },
       { name: "Assignments", href: "/admin/assignments", icon: ClipboardCheck },
     ],
   },

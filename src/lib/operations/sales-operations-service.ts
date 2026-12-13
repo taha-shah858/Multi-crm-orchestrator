@@ -5,6 +5,7 @@ import type { RequestContext } from "@/lib/models/canonical";
 import { prepareActiveClientSync } from "@/lib/sync/contact-sync-service";
 import { commissionPeriodWhere, reconciliationDateRange, summarizeCommissions, type ReconciliationFilters } from "@/lib/operations/reconciliation";
 import { summarizeTime } from "@/lib/operations/time-tracking-policy";
+import { parseDealProductInputs, prepareDealProductLines } from "@/lib/products/product-service";
 
 type Input = Record<string, unknown>;
 type LedgerType = "PAYMENT" | "ADJUSTMENT";
@@ -39,7 +40,7 @@ export async function listSalesOperations(context: RequestContext, filters: Reco
   const scope = { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, ...(context.user.role === "AGENT" ? { userId: context.user.id } : {}) };
   const where = { ...scope, ...commissionPeriodWhere(filters) };
   const [commissions, timeLogs, balances, timeTotal] = await prisma.$transaction([
-    prisma.commissionRecord.findMany({ where, include: { deal: { include: { contact: contactSelection } }, ledgerEntries: { orderBy: { occurredAt: "desc" }, take: 10 } }, orderBy: { updatedAt: "desc" }, take: 100 }),
+    prisma.commissionRecord.findMany({ where, include: { deal: { include: { contact: contactSelection, dealProducts: { orderBy: { createdAt: "asc" } } } }, ledgerEntries: { orderBy: { occurredAt: "desc" }, take: 10 } }, orderBy: { updatedAt: "desc" }, take: 100 }),
     prisma.timeLog.findMany({ where: { ...scope, loggedAt: reconciliationDateRange(filters) }, include: { contact: contactSelection }, orderBy: { loggedAt: "desc" }, take: 100 }),
     prisma.commissionRecord.findMany({ where, select: { expectedCents: true, receivedCents: true, currency: true, deal: { select: { valueCents: true, status: true } } } }),
     prisma.timeLog.groupBy({ by: ["source", "isManualOverride"], orderBy: { source: "asc" }, where: { ...scope, loggedAt: reconciliationDateRange(filters) }, _sum: { minutes: true, trackedSeconds: true } }),
@@ -49,18 +50,28 @@ export async function listSalesOperations(context: RequestContext, filters: Reco
 
 export async function createManualCommission(context: RequestContext, input: Input, requestId: string) {
   await prepareActiveClientSync(context);
-  const title = text(input.dealTitle); const notes = text(input.notes) || null; const expectedCents = cents(input.expectedCommission, "INVALID_COMMISSION_INPUT"); const receivedCents = input.receivedCommission === undefined || input.receivedCommission === "" ? 0 : cents(input.receivedCommission, "INVALID_COMMISSION_INPUT"); const valueCents = cents(input.dealValue, "INVALID_COMMISSION_INPUT");
-  if (!title || expectedCents <= 0 || valueCents <= 0) throw new AppError("INVALID_COMMISSION_INPUT", 422, "Commission details are required.", "Enter a deal title, deal value, and expected commission greater than zero.");
-  const contactId = await contactFor(context, input.contactId); const status = commissionStatus(expectedCents, receivedCents); const clientCurrency = currency(input.currency);
-  const rate = Number(((expectedCents / valueCents) * 100).toFixed(2));
+  const parsedProducts = parseDealProductInputs(input.products);
+  const title = text(input.dealTitle); const notes = text(input.notes) || null;
+  const hasProducts = Boolean(parsedProducts && parsedProducts.length > 0);
+  const manualExpectedCents = hasProducts && (input.expectedCommission === undefined || input.expectedCommission === "") ? null : cents(input.expectedCommission, "INVALID_COMMISSION_INPUT");
+  const receivedCents = input.receivedCommission === undefined || input.receivedCommission === "" ? 0 : cents(input.receivedCommission, "INVALID_COMMISSION_INPUT");
+  const manualValueCents = hasProducts && (input.dealValue === undefined || input.dealValue === "") ? null : cents(input.dealValue, "INVALID_COMMISSION_INPUT");
+  if (!title || (!hasProducts && ((manualExpectedCents ?? 0) <= 0 || (manualValueCents ?? 0) <= 0))) throw new AppError("INVALID_COMMISSION_INPUT", 422, "Commission details are required.", "Enter a deal title, deal value, and expected commission greater than zero.");
+  const contactId = await contactFor(context, input.contactId); const clientCurrency = currency(input.currency);
   const result = await prisma.$transaction(async (transaction) => {
-    const deal = await transaction.deal.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId, userId: context.user.id, title, valueCents, currency: clientCurrency, status: "CLOSED_WON", closedAt: new Date(), notes, isManual: true, commissionRate: rate, expectedRevenueCents: expectedCents } });
+    const prepared = hasProducts ? await prepareDealProductLines(transaction, { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, agentUserId: context.user.id, items: parsedProducts! }) : null;
+    const valueCents = prepared ? prepared.totalValueCents : manualValueCents!;
+    const expectedCents = manualExpectedCents !== null ? manualExpectedCents : (prepared ? prepared.totalExpectedCommissionCents : 0);
+    if (valueCents <= 0 || expectedCents <= 0) throw new AppError("INVALID_COMMISSION_INPUT", 422, "Commission details are required.", "Enter a deal value and expected commission greater than zero.");
+    const status = commissionStatus(expectedCents, receivedCents);
+    const rate = prepared && manualExpectedCents === null ? prepared.blendedCommissionRate : Number(((expectedCents / valueCents) * 100).toFixed(2));
+    const deal = await transaction.deal.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId, userId: context.user.id, title, valueCents, currency: clientCurrency, status: "CLOSED_WON", closedAt: new Date(), notes, isManual: true, commissionRate: rate, expectedRevenueCents: expectedCents, ...(prepared ? { dealProducts: { create: prepared.lines.map((line) => ({ organizationId: context.user.organizationId, ...line })) } } : {}) } });
     const commission = await transaction.commissionRecord.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, dealId: deal.id, userId: context.user.id, expectedCents, receivedCents, currency: clientCurrency, status, source: "MANUAL", notes } });
     await transaction.commissionLedgerEntry.createMany({ data: [{ organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, commissionId: commission.id, userId: context.user.id, type: "EXPECTED", amountCents: expectedCents, note: "Initial expected commission" }, ...(receivedCents > 0 ? [{ organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, commissionId: commission.id, userId: context.user.id, type: "PAYMENT" as const, amountCents: receivedCents, note: "Initial received commission" }] : [])] });
-    return transaction.commissionRecord.findUniqueOrThrow({ where: { id: commission.id }, include: { deal: { include: { contact: contactSelection } }, ledgerEntries: { orderBy: { occurredAt: "desc" } } } });
+    return transaction.commissionRecord.findUniqueOrThrow({ where: { id: commission.id }, include: { deal: { include: { contact: contactSelection, dealProducts: { orderBy: { createdAt: "asc" } } } }, ledgerEntries: { orderBy: { occurredAt: "desc" } } } });
   });
-  await recordAuditEvent(context, { action: "DEAL_CREATED", entityType: "DEAL", entityId: result.dealId ?? undefined, requestId, source: "PLATFORM", metadata: { manual: true, valueCents } });
-  await recordAuditEvent(context, { action: "COMMISSION_CREATED", entityType: "COMMISSION_RECORD", entityId: result.id, requestId, source: "PLATFORM", metadata: { expectedCents, receivedCents, status: result.status } });
+  await recordAuditEvent(context, { action: "DEAL_CREATED", entityType: "DEAL", entityId: result.dealId ?? undefined, requestId, source: "PLATFORM", metadata: { manual: true, valueCents: result.deal?.valueCents ?? 0 } });
+  await recordAuditEvent(context, { action: "COMMISSION_CREATED", entityType: "COMMISSION_RECORD", entityId: result.id, requestId, source: "PLATFORM", metadata: { expectedCents: result.expectedCents, receivedCents: result.receivedCents, status: result.status } });
   try {
     const { syncDealToClickUp } = await import("@/lib/agent-crm/agent-sales-service");
     if (result.dealId) await syncDealToClickUp(result.dealId, context.user.id);

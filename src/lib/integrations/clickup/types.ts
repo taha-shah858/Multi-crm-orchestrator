@@ -137,6 +137,15 @@ export interface ClickUpDealTaskPayload {
   closeOutcome?: string | null;
   recommendedNextAction?: string | null;
   notes?: string | null;
+  products?: Array<{
+    name: string;
+    sku?: string | null;
+    quantity: number;
+    unitPriceCents: number;
+    lineTotalCents: number;
+    commissionRate?: number | null;
+    expectedCommissionCents?: number | null;
+  }>;
 }
 
 export interface ClickUpSyncResult {

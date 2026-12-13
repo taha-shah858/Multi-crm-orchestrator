@@ -147,6 +147,8 @@ enum AuditAction {
   CALENDLY_AVAILABILITY_UPDATED
   APPOINTMENT_SYNC_COMPLETED
   APPOINTMENT_SYNC_FAILED
+  PRODUCT_CREATED
+  PRODUCT_UPDATED
 }
 
 enum ScriptChannel {
@@ -328,6 +330,9 @@ model Organization {
   clientCrmRecords        ClientCrmRecord[]
   agentClickUpRecords     AgentClickUpRecord[]
   workspaceInvitations    WorkspaceInvitation[]
+  clientProducts          ClientProduct[]
+  agentProductCommissions AgentProductCommissionRate[]
+  dealProducts            DealProduct[]
 }
 
 model User {
@@ -369,6 +374,7 @@ model User {
   hourlyRateCents         Int?
   hourlyRateCurrency      String                  @default("USD")
   agentClickUpRecords     AgentClickUpRecord[]
+  productCommissions      AgentProductCommissionRate[]
 
   @@index([organizationId])
 }
@@ -422,6 +428,8 @@ model ClientAccount {
   defaultCommissionRate           Float?
   leadScoringConfig               Json?
   agentClickUpRecords             AgentClickUpRecord[]
+  products                        ClientProduct[]
+  agentProductCommissions         AgentProductCommissionRate[]
 
   @@index([organizationId])
 }
@@ -815,6 +823,7 @@ model Deal {
   interactionLinks     InteractionDeal[]
   handoffs             DealHandoff[]
   agentClickUpRecords  AgentClickUpRecord[]
+  dealProducts         DealProduct[]
 
   @@index([organizationId, clientAccountId, status])
   @@index([contactId])
@@ -1272,3 +1281,67 @@ model ZohoConnectionRequest {
   @@index([clientAccountId])
 }
 
+
+model ClientProduct {
+  id                    String                       @id @default(cuid())
+  organizationId        String
+  clientAccountId       String
+  name                  String
+  sku                   String?
+  description           String?
+  category              String?
+  unitPriceCents        Int
+  currency              String                       @default("USD")
+  defaultCommissionRate Float?
+  isActive              Boolean                      @default(true)
+  createdAt             DateTime                     @default(now())
+  updatedAt             DateTime                     @updatedAt
+  organization          Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  clientAccount         ClientAccount                @relation(fields: [clientAccountId], references: [id], onDelete: Cascade)
+  agentCommissionRates  AgentProductCommissionRate[]
+  dealProducts          DealProduct[]
+
+  @@index([organizationId, clientAccountId, isActive])
+}
+
+model AgentProductCommissionRate {
+  id              String        @id @default(cuid())
+  organizationId  String
+  clientAccountId String
+  userId          String
+  productId       String
+  commissionRate  Float
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  clientAccount   ClientAccount @relation(fields: [clientAccountId], references: [id], onDelete: Cascade)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product         ClientProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([organizationId, clientAccountId, userId])
+  @@index([productId])
+}
+
+model DealProduct {
+  id                      String         @id @default(cuid())
+  organizationId          String
+  dealId                  String
+  productId               String?
+  productNameSnapshot     String
+  skuSnapshot             String?
+  quantity                Int            @default(1)
+  unitPriceCents          Int
+  lineTotalCents          Int
+  commissionRateSnapshot  Float?
+  expectedCommissionCents Int?
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+  organization            Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deal                    Deal           @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  product                 ClientProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([dealId])
+  @@index([productId])
+  @@index([organizationId, dealId])
+}

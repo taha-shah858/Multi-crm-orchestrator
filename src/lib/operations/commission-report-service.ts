@@ -11,16 +11,17 @@ export async function getCommissionReport(user: AuthenticatedUser, clientAccount
   else if (user.role === "AGENT") throw new AppError("FORBIDDEN", 403, "Company reports require admin access.", "Export commissions from your assigned client account.");
   const records = await prisma.commissionRecord.findMany({
     where: { organizationId: user.organizationId, ...(clientAccountId ? { clientAccountId } : {}), ...(user.role === "AGENT" ? { userId: user.id } : {}), ...commissionPeriodWhere(filters) },
-    include: { clientAccount: { select: { name: true } }, user: { select: { name: true } }, deal: { include: { contact: { select: { firstName: true, lastName: true } } } } },
+    include: { clientAccount: { select: { name: true } }, user: { select: { name: true } }, deal: { include: { contact: { select: { firstName: true, lastName: true } }, dealProducts: { orderBy: { createdAt: "asc" } } } } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   return { records, summary: summarizeCommissions(records) };
 }
 
 export function commissionReportCsv(report: Awaited<ReturnType<typeof getCommissionReport>>) {
-  const rows: unknown[][] = [["Client", "Agent", "Deal", "Contact", "Closed date (UTC)", "Currency", "Deal value", "Commission rate (%)", "Expected commission", "Received commission", "Pending commission", "Status", "Source", "Manually corrected", "Notes"]];
+  const rows: unknown[][] = [["Client", "Agent", "Deal", "Products", "Contact", "Closed date (UTC)", "Currency", "Deal value", "Commission rate (%)", "Expected commission", "Received commission", "Pending commission", "Status", "Source", "Manually corrected", "Notes"]];
   for (const record of report.records) rows.push([
     record.clientAccount.name, record.user?.name ?? "Unassigned", record.deal?.title ?? "Manual commission",
+    record.deal?.dealProducts?.length ? record.deal.dealProducts.map((item) => `${item.quantity > 1 ? `${item.quantity}x ` : ""}${item.productNameSnapshot}`).join("; ") : "",
     [record.deal?.contact?.firstName, record.deal?.contact?.lastName].filter(Boolean).join(" "),
     (record.deal?.closedAt ?? record.createdAt).toISOString(), record.currency, (record.deal?.valueCents ?? 0) / 100,
     record.deal?.commissionRate ?? "", record.expectedCents / 100, record.receivedCents / 100,

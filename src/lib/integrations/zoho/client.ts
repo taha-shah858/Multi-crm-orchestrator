@@ -367,6 +367,12 @@ export async function syncHandoffToZoho(
 
   // 2. Create or update Deal in Zoho CRM
   const dealAmount = (payload.amountCents / 100).toFixed(2);
+  const productSummaryLines = (payload.products ?? []).map((item) => {
+    const sku = item.sku ? ` [${item.sku}]` : "";
+    const unit = (item.unitPriceCents / 100).toFixed(2);
+    const total = (item.lineTotalCents / 100).toFixed(2);
+    return `- ${item.name}${sku}: ${item.quantity} x ${unit} = ${total} ${payload.currency}`;
+  });
   const dealPayload: Record<string, unknown> = {
     Deal_Name: payload.dealName,
     Amount: parseFloat(dealAmount),
@@ -379,6 +385,7 @@ export async function syncHandoffToZoho(
       `Outcome: ${payload.closeOutcome || "Client accepted proposal"}`,
       `Recommended Next Action: ${payload.recommendedNextAction || "Begin onboarding"}`,
       payload.notes ? `Handoff Notes: ${payload.notes}` : "",
+      productSummaryLines.length ? `Products:\n${productSummaryLines.join("\n")}` : "",
     ]
       .filter(Boolean)
       .join("\n"),
@@ -401,6 +408,7 @@ export async function syncHandoffToZoho(
         `Close Outcome: ${payload.closeOutcome || "Client accepted proposal"}`,
         `What The Client Should Do Next: ${payload.recommendedNextAction || "Begin onboarding"}`,
         payload.notes ? `Special Notes: ${payload.notes}` : "",
+        productSummaryLines.length ? `Products:\n${productSummaryLines.join("\n")}` : "",
       ]
         .filter(Boolean)
         .join("\n"),

@@ -6,6 +6,12 @@ import { MultiCrmCard, MultiCrmTag } from "@/components/ui/MultiCrmCard";
 import { InteractiveBarChart, PayoutBreakdownBar } from "@/components/ui/Charts";
 import { StatusBadge } from "@/components/ui/DesignSystem";
 import { useClientAccount } from "@/context/ClientAccountContext";
+import {
+  DealProductSelector,
+  computeProductLinesTotals,
+  type CatalogProductOption,
+  type SelectedDealProductLine,
+} from "@/components/deals/DealProductSelector";
 import type { CurrencyTotals } from "@/lib/operations/reconciliation";
 import { ReconciliationControls, currencySummary, downloadCommissionReport, reportQuery, type ReportDates } from "@/components/operations/ReconciliationControls";
 
@@ -96,6 +102,26 @@ export default function OperationsPage() {
 
   // Forms
   const [dealForm, setDealForm] = useState({ dealTitle: "", dealValue: "", expectedCommission: "", receivedCommission: "", currency: "USD", contactId: "", notes: "" });
+  const [clientProducts, setClientProducts] = useState<CatalogProductOption[]>([]);
+  const [dealProducts, setDealProducts] = useState<SelectedDealProductLine[]>([]);
+
+  useEffect(() => {
+    if (!isClientAccountReady || !activeClientAccount.id) return;
+    let cancelled = false;
+    fetch("/api/products", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data: { success?: boolean; products?: CatalogProductOption[] }) => {
+        if (!cancelled && data.success && Array.isArray(data.products)) {
+          setClientProducts(data.products);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setClientProducts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeClientAccount.id, isClientAccountReady]);
   const [ledgerForm, setLedgerForm] = useState({ type: "PAYMENT" as LedgerType, amount: "", note: "" });
   const [workspacesData, setWorkspacesData] = useState<{ teams: any[]; currentDestination: any } | null>(null);
   const [selectedListId, setSelectedListId] = useState("");
@@ -168,6 +194,7 @@ export default function OperationsPage() {
 
   const openDeal = () => {
     setDealForm({ dealTitle: "", dealValue: "", expectedCommission: "", receivedCommission: "", currency: "USD", contactId: "", notes: "" });
+    setDealProducts([]);
     setContactSearch("");
     setModal("deal");
   };
@@ -354,7 +381,19 @@ export default function OperationsPage() {
 
   const submitDeal = async (event: FormEvent) => {
     event.preventDefault();
-    const data = await request("/api/commissions", "POST", { ...dealForm, contactId: dealForm.contactId || undefined });
+    const data = await request("/api/commissions", "POST", {
+      ...dealForm,
+      contactId: dealForm.contactId || undefined,
+      ...(dealProducts.length > 0
+        ? {
+            products: dealProducts.map((line) => ({
+              productId: line.productId,
+              quantity: line.quantity,
+              unitPrice: Number(line.unitPrice),
+            })),
+          }
+        : {}),
+    });
     if (!data) return;
     setModal(null);
     setMessage({ tone: "success", text: "Manual deal and commission record saved. Synced to ClickUp." });
@@ -881,6 +920,24 @@ export default function OperationsPage() {
                       className={inputCls}
                     />
                   </label>
+                  <div className="sm:col-span-2">
+                    <DealProductSelector
+                      compact
+                      catalog={clientProducts}
+                      lines={dealProducts}
+                      onChange={(nextLines) => {
+                        setDealProducts(nextLines);
+                        if (nextLines.length > 0) {
+                          const totals = computeProductLinesTotals(clientProducts, nextLines);
+                          setDealForm((prev) => ({
+                            ...prev,
+                            dealValue: totals.totalAmount.toFixed(2),
+                            expectedCommission: totals.totalCommission.toFixed(2),
+                          }));
+                        }
+                      }}
+                    />
+                  </div>
                   <label className="space-y-1 block">
                     <span className={labelCls}>Deal value</span>
                     <input

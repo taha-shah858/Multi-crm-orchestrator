@@ -37,7 +37,22 @@ export interface AdminDashboardData {
     updatedAt: string;
     clientAccount: { id: string; name: string };
     user: { id: string; name: string } | null;
-    deal: { title: string; valueCents: number; commissionRate: number | null } | null;
+    deal: {
+      title: string;
+      valueCents: number;
+      commissionRate: number | null;
+      dealProducts?: Array<{
+        id: string;
+        productId: string | null;
+        productNameSnapshot: string;
+        skuSnapshot: string | null;
+        quantity: number;
+        unitPriceCents: number;
+        lineTotalCents: number;
+        commissionRateSnapshot: number | null;
+        expectedCommissionCents: number | null;
+      }>;
+    } | null;
   }>;
   timeLogs: Array<{
     id: string;
@@ -72,6 +87,22 @@ export interface AdminDashboardData {
     startedAt: string;
     completedAt: string | null;
     clientAccount: { id: string; name: string };
+  }>;
+  products: Array<{
+    id: string;
+    clientAccountId: string;
+    name: string;
+    sku: string | null;
+    description: string | null;
+    category: string | null;
+    unitPriceCents: number;
+    currency: string;
+    defaultCommissionRate: number | null;
+    isActive: boolean;
+    createdAt: string;
+    clientAccount: { id: string; name: string };
+    agentCommissionRates: Array<{ id: string; userId: string; commissionRate: number }>;
+    _count: { dealProducts: number };
   }>;
   summary: {
     currencyTotals: CurrencyTotals[];

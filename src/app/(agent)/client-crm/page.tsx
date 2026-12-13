@@ -4,6 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Briefcase, Users, DollarSign, FileText, RefreshCw, Search, ShieldCheck, Edit3, CheckCircle2, X, Layers, Sparkles, Plus } from "lucide-react";
 import { MultiCrmCard } from "@/components/ui/MultiCrmCard";
 import { useClientAccount } from "@/context/ClientAccountContext";
+import {
+  DealProductSelector,
+  computeProductLinesTotals,
+  type CatalogProductOption,
+  type SelectedDealProductLine,
+} from "@/components/deals/DealProductSelector";
 import type { ClientCrmRecordSummary, DealHandoffSummary } from "@/lib/models/canonical";
 
 type TabType = "CONTACT" | "DEAL" | "NOTE" | "HANDOFFS";
@@ -98,6 +104,26 @@ export default function ClientCrmPage() {
     recommendedNextAction: "Schedule onboarding kick-off call for Tuesday",
   });
   const [isSubmittingNewDeal, setIsSubmittingNewDeal] = useState(false);
+  const [clientProducts, setClientProducts] = useState<CatalogProductOption[]>([]);
+  const [createDealProducts, setCreateDealProducts] = useState<SelectedDealProductLine[]>([]);
+
+  useEffect(() => {
+    if (!isClientAccountReady || !activeClientAccount.id) return;
+    let cancelled = false;
+    fetch("/api/products", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data: { success?: boolean; products?: CatalogProductOption[] }) => {
+        if (!cancelled && data.success && Array.isArray(data.products)) {
+          setClientProducts(data.products);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setClientProducts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeClientAccount.id, isClientAccountReady]);
 
   const fetchClientContacts = useCallback(async (): Promise<{ id: string; name: string; email?: string; companyName?: string }[]> => {
     if (!isClientAccountReady) return [];
@@ -394,6 +420,7 @@ export default function ClientCrmPage() {
       closeOutcome: "Client accepted enterprise proposal",
       recommendedNextAction: "Schedule onboarding kick-off call for Tuesday",
     });
+    setCreateDealProducts([]);
     setIsCreateDealModalOpen(true);
   };
 
@@ -414,6 +441,7 @@ export default function ClientCrmPage() {
       closeOutcome: "Client accepted enterprise proposal",
       recommendedNextAction: "Schedule onboarding kick-off call for Tuesday",
     });
+    setCreateDealProducts([]);
     setIsCreateDealModalOpen(true);
   };
 
@@ -451,6 +479,15 @@ export default function ClientCrmPage() {
           closeOutcome: createDealForm.status === "CLOSED_WON" ? createDealForm.closeOutcome : undefined,
           recommendedNextAction:
             createDealForm.status === "CLOSED_WON" ? createDealForm.recommendedNextAction : undefined,
+          ...(createDealProducts.length > 0
+            ? {
+                products: createDealProducts.map((line) => ({
+                  productId: line.productId,
+                  quantity: line.quantity,
+                  unitPrice: Number(line.unitPrice),
+                })),
+              }
+            : {}),
         }),
       });
 
@@ -1491,6 +1528,19 @@ export default function ClientCrmPage() {
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-emerald-500/50"
                 />
               </div>
+
+              {/* Products Selector */}
+              <DealProductSelector
+                catalog={clientProducts}
+                lines={createDealProducts}
+                onChange={(nextLines) => {
+                  setCreateDealProducts(nextLines);
+                  if (nextLines.length > 0) {
+                    const totals = computeProductLinesTotals(clientProducts, nextLines);
+                    setCreateDealForm((prev) => ({ ...prev, amount: totals.totalAmount.toFixed(2) }));
+                  }
+                }}
+              />
 
               {/* Amount and Stage Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -28,7 +28,7 @@ export async function getAdminDashboard(user: AuthenticatedUser, filters: Reconc
   requireElevated(user);
   const organizationId = user.organizationId;
   const commissionWhere = { organizationId, ...commissionPeriodWhere(filters) };
-  const [clients, agents, commissions, timeLogs, audits, syncRuns, balances, timeTotal] = await Promise.all([
+  const [clients, agents, commissions, timeLogs, audits, syncRuns, balances, timeTotal, products] = await Promise.all([
     prisma.clientAccount.findMany({
       where: { organizationId },
       select: {
@@ -72,7 +72,7 @@ export async function getAdminDashboard(user: AuthenticatedUser, filters: Reconc
         updatedAt: true,
         clientAccount: { select: { id: true, name: true } },
         user: { select: { id: true, name: true } },
-        deal: { select: { title: true, valueCents: true, commissionRate: true } },
+        deal: { select: { title: true, valueCents: true, commissionRate: true, dealProducts: { select: { id: true, productId: true, productNameSnapshot: true, skuSnapshot: true, quantity: true, unitPriceCents: true, lineTotalCents: true, commissionRateSnapshot: true, expectedCommissionCents: true }, orderBy: { createdAt: "asc" } } } },
       },
       orderBy: { updatedAt: "desc" },
       take: 100,
@@ -128,6 +128,15 @@ export async function getAdminDashboard(user: AuthenticatedUser, filters: Reconc
     }),
     prisma.commissionRecord.findMany({ where: commissionWhere, select: { expectedCents: true, receivedCents: true, currency: true, deal: { select: { valueCents: true, status: true } } } }),
     prisma.timeLog.groupBy({ by: ["source", "isManualOverride"], orderBy: { source: "asc" }, where: { organizationId, loggedAt: reconciliationDateRange(filters) }, _sum: { minutes: true, trackedSeconds: true } }),
+    prisma.clientProduct.findMany({
+      where: { organizationId },
+      include: {
+        clientAccount: { select: { id: true, name: true } },
+        agentCommissionRates: { select: { id: true, userId: true, commissionRate: true } },
+        _count: { select: { dealProducts: true } },
+      },
+      orderBy: [{ clientAccount: { name: "asc" } }, { isActive: "desc" }, { name: "asc" }],
+    }),
   ]);
 
 
@@ -138,6 +147,7 @@ export async function getAdminDashboard(user: AuthenticatedUser, filters: Reconc
     timeLogs,
     audits,
     syncRuns,
+    products,
     summary: {
       ...summarizeCommissions(balances),
       ...summarizeTime(timeTotal),

@@ -11,6 +11,7 @@
     "test:system": "node scripts/phase10-system-test.cjs",
     "test:commissions": "node scripts/closed-deal-commission-test.cjs",
     "test:reconciliation": "node scripts/commission-reconciliation-test.cjs",
+    "test:products": "node scripts/client-products-test.cjs",
     "test:time-tracking": "node scripts/active-time-tracking-test.cjs",
     "test:calendar": "node scripts/calendar-provider-sync-test.cjs",
     "test:twilio": "node scripts/twilio-gateway-test.cjs",

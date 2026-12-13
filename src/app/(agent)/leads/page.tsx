@@ -4,6 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Users, Search, Sparkles, Phone, ExternalLink, Building2, Download, Plus, ArrowLeft, Send, Edit3, X, Database, DollarSign, ShieldCheck, RefreshCw, Check, Copy, Mail, Pencil } from "lucide-react";
 import { MultiCrmCard, MultiCrmTag } from "@/components/ui/MultiCrmCard";
+import {
+  DealProductSelector,
+  computeProductLinesTotals,
+  type CatalogProductOption,
+  type SelectedDealProductLine,
+} from "@/components/deals/DealProductSelector";
 import { Kbd, StatusBadge, TableSkeleton, TemperatureBadge } from "@/components/ui/DesignSystem";
 import { useClientAccount } from "@/context/ClientAccountContext";
 import { loadAgencyDirectory } from "@/lib/leads/load-directory";
@@ -63,6 +69,17 @@ interface PersistedContact {
     id: string; title: string; valueCents: number; currency: string; status: "OPEN" | "CLOSED_WON" | "CLOSED_LOST";
     pipelineId: string | null; pipelineLabel: string | null; stageId: string | null; stageLabel: string | null; expectedCloseAt: string | null; closedAt: string | null;
     owner: { id: string; displayName: string; email: string | null } | null; company: { id: string; name: string } | null;
+    dealProducts?: Array<{
+      id: string;
+      productId: string | null;
+      productNameSnapshot: string;
+      skuSnapshot: string | null;
+      quantity: number;
+      unitPriceCents: number;
+      lineTotalCents: number;
+      commissionRateSnapshot: number | null;
+      expectedCommissionCents: number | null;
+    }>;
   }>;
   recentActivities: Array<{ id: string; type: string; subject: string | null; body: string; occurredAt: string; source: string }>;
 }
@@ -96,6 +113,7 @@ type DealForm = {
   notes: string;
   closeOutcome: string;
   recommendedNextAction: string;
+  products: SelectedDealProductLine[];
 };
 
 export default function LeadsPage() {
@@ -112,6 +130,25 @@ export default function LeadsPage() {
   const [editContact, setEditContact] = useState({ firstName: "", lastName: "", email: "", phone: "", company: "" });
   const [companyForm, setCompanyForm] = useState<CompanyForm | null>(null);
   const [dealForm, setDealForm] = useState<DealForm | null>(null);
+  const [clientProducts, setClientProducts] = useState<CatalogProductOption[]>([]);
+
+  useEffect(() => {
+    if (!isClientAccountReady || !activeClientAccount.id) return;
+    let cancelled = false;
+    fetch("/api/products", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data: { success?: boolean; products?: CatalogProductOption[] }) => {
+        if (!cancelled && data.success && Array.isArray(data.products)) {
+          setClientProducts(data.products);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setClientProducts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeClientAccount.id, isClientAccountReady]);
   const [isSavingCrmEntity, setIsSavingCrmEntity] = useState(false);
   const [crmEntityFeedback, setCrmEntityFeedback] = useState("");
   const [crmRetryTarget, setCrmRetryTarget] = useState<{ type: "companies" | "deals"; id: string } | null>(null);
@@ -376,6 +413,7 @@ export default function LeadsPage() {
       notes: "",
       closeOutcome: "Client accepted proposal",
       recommendedNextAction: "Begin onboarding",
+      products: [],
     });
   };
 
@@ -398,6 +436,13 @@ export default function LeadsPage() {
       notes: (deal as { notes?: string }).notes || "",
       closeOutcome: "Client accepted proposal",
       recommendedNextAction: "Begin onboarding",
+      products: (deal.dealProducts ?? [])
+        .filter((item): item is typeof item & { productId: string } => Boolean(item.productId))
+        .map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: (item.unitPriceCents / 100).toFixed(2),
+        })),
     });
   };
 
@@ -416,6 +461,17 @@ export default function LeadsPage() {
         notes: dealForm.notes || null,
         closeOutcome: dealForm.closeOutcome || undefined,
         recommendedNextAction: dealForm.recommendedNextAction || undefined,
+        ...(dealForm.products.length > 0
+          ? {
+              products: dealForm.products.map((line) => ({
+                productId: line.productId,
+                quantity: line.quantity,
+                unitPrice: Number(line.unitPrice),
+              })),
+            }
+          : !isCreate
+          ? { products: [] }
+          : {}),
         ...(isCreate ? { contactId: selectedLead.id } : {}),
       };
       const response = await fetch(
@@ -446,6 +502,7 @@ export default function LeadsPage() {
           closedAt: data.deal.closedAt ?? null,
           owner: null,
           company: null,
+          dealProducts: data.deal.dealProducts ?? [],
         };
         setSelectedLead({
           ...selectedLead,
@@ -1104,8 +1161,8 @@ export default function LeadsPage() {
                               )}
                               {lead.phone && lead.phone !== "N/A" && (
                                 <Link
-                                  href="/dialer"
-                                  title="Open Smart Dialer"
+                                  href={`/dialer?phone=${encodeURIComponent(lead.phone)}${lead.isPersisted ? `&contactId=${encodeURIComponent(lead.id)}` : ""}`}
+                                  title={`Dial ${lead.name} (${lead.phone})`}
                                   aria-label={`Dial ${lead.name}`}
                                   className="rounded-md p-1.5 text-[#606673] transition-colors hover:bg-[#ECEEF2] hover:text-emerald-600"
                                 >
@@ -1426,6 +1483,19 @@ export default function LeadsPage() {
                           <span className="rounded-md border border-[#E5E7EB] bg-[#F7F8F9] px-2 py-0.5 text-[10.5px] font-medium text-[#374151]">{deal.status.replaceAll("_", " ")}</span>
                         </div>
                         <p className="mt-2 text-sm font-bold text-blue-600">{new Intl.NumberFormat(undefined, { style: "currency", currency: deal.currency }).format(deal.valueCents / 100)}</p>
+                        {deal.dealProducts && deal.dealProducts.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {deal.dealProducts.map((item) => (
+                              <span
+                                key={item.id}
+                                className="rounded bg-blue-50 px-1.5 py-0.5 text-[10.5px] font-medium text-blue-700"
+                              >
+                                {item.quantity > 1 ? `${item.quantity}x ` : ""}
+                                {item.productNameSnapshot}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         <p className="mt-1 text-slate-500">{[deal.pipelineLabel, deal.stageLabel].filter(Boolean).join(" · ") || "Pipeline metadata unavailable"}</p>
                         <p className="mt-1 text-slate-500">Owner: {deal.owner?.displayName || "Unassigned"}</p>
                         <div className="mt-2.5 flex items-center gap-2 flex-wrap">
@@ -1877,6 +1947,19 @@ export default function LeadsPage() {
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-2xs focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
                 />
               </label>
+
+              <DealProductSelector
+                catalog={clientProducts}
+                lines={dealForm.products}
+                onChange={(nextLines) => {
+                  const totals = computeProductLinesTotals(clientProducts, nextLines);
+                  setDealForm({
+                    ...dealForm,
+                    products: nextLines,
+                    amount: nextLines.length > 0 ? totals.totalAmount.toFixed(2) : dealForm.amount,
+                  });
+                }}
+              />
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1 block text-slate-700 font-medium">

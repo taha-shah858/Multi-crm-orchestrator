@@ -12,10 +12,15 @@ import { prepareActiveClientSync } from "@/lib/sync/contact-sync-service";
 import { createDealHandoffFromAgencyDeal } from "@/lib/handoff/handoff-service";
 import { ensureClosedDealCommission } from "@/lib/operations/closed-deal-commission";
 import { assertClientMutationTarget } from "@/lib/client-crm/connection";
+import {
+  formatDealProductsMultiline,
+  parseDealProductInputs,
+  prepareDealProductLines,
+} from "@/lib/products/product-service";
 
 type Input = Record<string, unknown>;
-const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
-const nullableText = (value: unknown) => value === null ? null : typeof value === "string" ? value.trim() || null : undefined;
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+const nullableText = (value: unknown) => (value === null ? null : typeof value === "string" ? value.trim() || null : undefined);
 
 function dateValue(value: unknown) {
   if (value === null || value === "") return null;
@@ -27,7 +32,6 @@ function dateValue(value: unknown) {
 
 export async function updateAgencyCompany(context: RequestContext, companyId: string, input: Input, requestId: string) {
   await prepareActiveClientSync(context);
-  // An agency company belongs to the agency organization
   const company = await prisma.crmCompany.findFirst({
     where: {
       id: companyId,
@@ -78,7 +82,6 @@ export async function updateAgencyCompany(context: RequestContext, companyId: st
 
 export async function updateAgencyDeal(context: RequestContext, dealId: string, input: Input, requestId: string) {
   await prepareActiveClientSync(context);
-  // An Agency Deal belongs to the agency organization, associated with its clientAccountId
   const deal = await prisma.deal.findFirst({
     where: {
       id: dealId,
@@ -95,39 +98,75 @@ export async function updateAgencyDeal(context: RequestContext, dealId: string, 
   const title = input.title === undefined ? deal.title : text(input.title);
   if (!title) throw new AppError("INVALID_DEAL_INPUT", 422, "Deal title is required.", "Enter a deal title.");
 
-  const newStatus = input.status === "CLOSED_WON" || input.status === "CLOSED_LOST" || input.status === "OPEN"
-    ? input.status
-    : typeof input.stageLabel === "string" && input.stageLabel.toLowerCase().includes("won")
-    ? "CLOSED_WON"
-    : typeof input.stageLabel === "string" && input.stageLabel.toLowerCase().includes("lost")
-    ? "CLOSED_LOST"
-    : deal.status;
+  const newStatus =
+    input.status === "CLOSED_WON" || input.status === "CLOSED_LOST" || input.status === "OPEN"
+      ? input.status
+      : typeof input.stageLabel === "string" && input.stageLabel.toLowerCase().includes("won")
+      ? "CLOSED_WON"
+      : typeof input.stageLabel === "string" && input.stageLabel.toLowerCase().includes("lost")
+      ? "CLOSED_LOST"
+      : deal.status;
 
-  const closedAt = newStatus === "CLOSED_WON"
-    ? deal.closedAt || new Date()
-    : newStatus === "CLOSED_LOST"
-    ? deal.closedAt || new Date()
-    : null;
+  const closedAt =
+    newStatus === "CLOSED_WON"
+      ? deal.closedAt || new Date()
+      : newStatus === "CLOSED_LOST"
+      ? deal.closedAt || new Date()
+      : null;
+
+  const parsedProducts = parseDealProductInputs(input.products);
 
   const persisted = await prisma.$transaction(async (tx) => {
+    let nextValueCents = Math.round(amount * 100);
+    let nextCommissionRate: number | undefined;
+    let nextExpectedRevenueCents: number | undefined;
+
+    if (parsedProducts !== null) {
+      await tx.dealProduct.deleteMany({ where: { dealId: deal.id } });
+      if (parsedProducts.length > 0) {
+        const prepared = await prepareDealProductLines(tx, {
+          organizationId: context.user.organizationId,
+          clientAccountId: deal.clientAccountId,
+          agentUserId: deal.userId ?? context.user.id,
+          items: parsedProducts,
+        });
+        await tx.dealProduct.createMany({
+          data: prepared.lines.map((line) => ({
+            organizationId: context.user.organizationId,
+            dealId: deal.id,
+            ...line,
+          })),
+        });
+        nextValueCents = prepared.totalValueCents;
+        nextCommissionRate = prepared.blendedCommissionRate;
+        nextExpectedRevenueCents = prepared.totalExpectedCommissionCents;
+      }
+    }
+
     await tx.deal.update({
       where: { id: deal.id },
       data: {
         title,
-        valueCents: Math.round(amount * 100),
+        valueCents: nextValueCents,
+        ...(nextCommissionRate !== undefined ? { commissionRate: nextCommissionRate } : {}),
+        ...(nextExpectedRevenueCents !== undefined ? { expectedRevenueCents: nextExpectedRevenueCents } : {}),
         status: newStatus,
         closedAt,
         pipelineId: input.pipelineId === undefined ? deal.pipelineId : nullableText(input.pipelineId),
         stageId: input.stageId === undefined ? deal.stageId : nullableText(input.stageId),
         stageLabel: input.stageLabel === undefined ? deal.stageLabel : nullableText(input.stageLabel),
         expectedCloseAt: input.expectedCloseAt === undefined ? deal.expectedCloseAt : dateValue(input.expectedCloseAt),
+        notes: input.notes === undefined ? deal.notes : nullableText(input.notes),
         crmOwnerId,
       },
     });
     if (newStatus === "CLOSED_WON") await ensureClosedDealCommission(tx, context, deal.id);
-    return tx.deal.findUniqueOrThrow({ where: { id: deal.id } });
+    return tx.deal.findUniqueOrThrow({
+      where: { id: deal.id },
+      include: { dealProducts: { orderBy: { createdAt: "asc" } } },
+    });
   });
-  await recordAuditEvent(context, { action: "DEAL_UPDATED", entityType: "DEAL", entityId: deal.id, requestId, source: "PLATFORM", metadata: { localFirst: true } });
+  await recordAuditEvent(context, { action: "DEAL_UPDATED", entityType: "DEAL", entityId: deal.id, requestId, source: "PLATFORM", metadata: { localFirst: true, productCount: persisted.dealProducts.length } });
 
   // When an Agency Deal becomes CLOSED_WON, trigger the Deal Handoff to its associated client CRM
   let handoff = null;
@@ -160,7 +199,20 @@ export async function updateAgencyDeal(context: RequestContext, dealId: string, 
       if (!ownerMapping) throw new AppError("INVALID_DEAL_OWNER", 422, "Deal owner has no mapping for this HubSpot account.", "Choose an owner synchronized from the connected HubSpot account.");
       ownerExternalId = ownerMapping.externalId;
     }
-    const outbound: DealWriteInput = { name: persisted.title, amount: (persisted.valueCents / 100).toFixed(2), pipelineId: persisted.pipelineId, stageId: persisted.stageId, expectedCloseAt: persisted.expectedCloseAt, ownerExternalId };
+    const productLines = formatDealProductsMultiline(persisted.dealProducts, persisted.currency);
+    const description =
+      [persisted.notes || "", productLines.length ? `Products:\n${productLines.join("\n")}` : ""]
+        .filter(Boolean)
+        .join("\n\n") || null;
+    const outbound: DealWriteInput = {
+      name: persisted.title,
+      amount: (persisted.valueCents / 100).toFixed(2),
+      pipelineId: persisted.pipelineId,
+      stageId: persisted.stageId,
+      expectedCloseAt: persisted.expectedCloseAt,
+      ownerExternalId,
+      description,
+    };
     const adapter = getIntegrationAdapter("HUBSPOT");
     if (!adapter.updateDeal) throw new Error("HubSpot deal writes are unavailable.");
     await adapter.updateDeal(mapping.connection, mapping.externalId, outbound);
@@ -196,6 +248,7 @@ export async function createAgencyDeal(
     notes?: unknown;
     closeOutcome?: unknown;
     recommendedNextAction?: unknown;
+    products?: unknown;
   },
   requestId: string,
 ) {
@@ -206,7 +259,8 @@ export async function createAgencyDeal(
     throw new AppError("INVALID_DEAL_INPUT", 422, "Deal title is required.", "Enter a valid deal title.");
   }
 
-  const rawAmount = Number(input.amount);
+  const parsedProducts = parseDealProductInputs(input.products);
+  const rawAmount = input.amount === undefined || input.amount === "" ? 0 : Number(input.amount);
   if (Number.isNaN(rawAmount) || rawAmount < 0) {
     throw new AppError("INVALID_DEAL_INPUT", 422, "Deal amount must be a positive number.", "Enter a valid amount in USD.");
   }
@@ -234,7 +288,6 @@ export async function createAgencyDeal(
     });
 
     if (!contact) {
-      // Check if contactIdStr is a ClientCrmRecord ID or externalId
       const clientRecord = await prisma.clientCrmRecord.findFirst({
         where: {
           organizationId: context.user.organizationId,
@@ -282,6 +335,16 @@ export async function createAgencyDeal(
       : "Initial Contact";
 
   const createdDeal = await prisma.$transaction(async (tx) => {
+    const prepared =
+      parsedProducts && parsedProducts.length > 0
+        ? await prepareDealProductLines(tx, {
+            organizationId: context.user.organizationId,
+            clientAccountId,
+            agentUserId: context.user.id,
+            items: parsedProducts,
+          })
+        : null;
+
     const created = await tx.deal.create({
       data: {
         organizationId: context.user.organizationId,
@@ -290,7 +353,7 @@ export async function createAgencyDeal(
         companyId: contact?.crmCompanyId || null,
         userId: context.user.id,
         title,
-        valueCents: Math.round(rawAmount * 100),
+        valueCents: prepared ? prepared.totalValueCents : Math.round(rawAmount * 100),
         currency: "USD",
         status,
         stageLabel,
@@ -298,11 +361,26 @@ export async function createAgencyDeal(
         closedAt: status === "CLOSED_WON" ? new Date() : null,
         notes: nullableText(input.notes),
         isManual: true,
+        ...(prepared
+          ? {
+              commissionRate: prepared.blendedCommissionRate,
+              expectedRevenueCents: prepared.totalExpectedCommissionCents,
+              dealProducts: {
+                create: prepared.lines.map((line) => ({
+                  organizationId: context.user.organizationId,
+                  ...line,
+                })),
+              },
+            }
+          : {}),
       },
-      include: { contact: true },
+      include: { contact: true, dealProducts: { orderBy: { createdAt: "asc" } } },
     });
     if (created.status === "CLOSED_WON") await ensureClosedDealCommission(tx, context, created.id);
-    return tx.deal.findUniqueOrThrow({ where: { id: created.id }, include: { contact: true } });
+    return tx.deal.findUniqueOrThrow({
+      where: { id: created.id },
+      include: { contact: true, dealProducts: { orderBy: { createdAt: "asc" } } },
+    });
   });
 
   await recordAuditEvent(context, {
@@ -314,9 +392,10 @@ export async function createAgencyDeal(
     clientAccountId,
     metadata: {
       title: createdDeal.title,
-      amount: rawAmount,
+      amount: createdDeal.valueCents / 100,
       contactId: contact?.id,
       status: createdDeal.status,
+      productCount: createdDeal.dealProducts.length,
     },
   });
 
@@ -359,13 +438,19 @@ export async function createAgencyDeal(
 
       const adapter = getIntegrationAdapter("HUBSPOT");
       if (adapter.createDeal) {
-        const outbound = {
+        const productLines = formatDealProductsMultiline(createdDeal.dealProducts, createdDeal.currency);
+        const description =
+          [createdDeal.notes || "", productLines.length ? `Products:\n${productLines.join("\n")}` : ""]
+            .filter(Boolean)
+            .join("\n\n") || null;
+        const outbound: DealWriteInput = {
           name: createdDeal.title,
           amount: (createdDeal.valueCents / 100).toFixed(2),
           pipelineId: null,
           stageId: null,
           expectedCloseAt: createdDeal.expectedCloseAt,
           ownerExternalId: null,
+          description,
         };
         const externalResult = await adapter.createDeal(hubspotConnection, outbound, contactExternalId);
         if (externalResult?.id) {
@@ -423,6 +508,14 @@ export async function createAgencyDeal(
           dealId: createdDeal.id,
           contactId: createdDeal.contactId,
           contactName,
+          products: createdDeal.dealProducts.map((item) => ({
+            productId: item.productId,
+            name: item.productNameSnapshot,
+            sku: item.skuSnapshot,
+            quantity: item.quantity,
+            unitPriceCents: item.unitPriceCents,
+            lineTotalCents: item.lineTotalCents,
+          })),
         },
         lastSyncedAt: null,
       },

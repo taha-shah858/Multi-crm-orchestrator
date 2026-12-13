@@ -3,6 +3,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { AppError } from "@/lib/errors/app-error";
 import type { RequestContext } from "@/lib/models/canonical";
+import { formatDealProductsInline, resolveProductCommissionRate } from "@/lib/products/product-service";
 
 /** Run in the transaction that closes the deal, before any provider calls. */
 export async function ensureClosedDealCommission(
@@ -20,6 +21,12 @@ export async function ensureClosedDealCommission(
     include: {
       user: { select: { organizationId: true, defaultCommissionRate: true } },
       clientAccount: { select: { defaultCommissionRate: true } },
+      dealProducts: {
+        include: {
+          product: { select: { id: true, defaultCommissionRate: true } },
+        },
+        orderBy: { createdAt: "asc" },
+      },
     },
   });
   if (!deal) throw new AppError("DEAL_NOT_FOUND", 404, "Deal was not found.", "Choose a valid deal.");
@@ -56,13 +63,82 @@ export async function ensureClosedDealCommission(
       select: { commissionRate: true },
     }),
   ]);
-  const commissionRate = deal.commissionRate ?? assignment?.commissionRate
-    ?? agent.defaultCommissionRate ?? deal.clientAccount.defaultCommissionRate ?? 10;
-  const expectedCents = deal.expectedRevenueCents ?? Math.round(deal.valueCents * commissionRate / 100);
-  if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 100
-    || !Number.isSafeInteger(expectedCents) || expectedCents < 0 || expectedCents > 2147483647) {
+
+  let commissionRate: number;
+  let expectedCents: number;
+  let ledgerNote: string;
+
+  if (deal.dealProducts.length > 0) {
+    const productIds = deal.dealProducts
+      .map((item) => item.productId)
+      .filter((id): id is string => Boolean(id));
+    const agentProductRates = productIds.length
+      ? await tx.agentProductCommissionRate.findMany({
+          where: {
+            organizationId: deal.organizationId,
+            clientAccountId: deal.clientAccountId,
+            userId,
+            productId: { in: productIds },
+          },
+        })
+      : [];
+    const agentProductRateMap = new Map(agentProductRates.map((r) => [r.productId, r.commissionRate]));
+
+    let totalValueCents = 0;
+    let totalCommissionCents = 0;
+
+    for (const item of deal.dealProducts) {
+      const lineRate = resolveProductCommissionRate({
+        explicitRate: item.commissionRateSnapshot,
+        agentProductRate: item.productId ? agentProductRateMap.get(item.productId) : null,
+        productDefaultRate: item.product?.defaultCommissionRate,
+        assignmentRate: assignment?.commissionRate,
+        agentDefaultRate: agent.defaultCommissionRate,
+        clientDefaultRate: deal.clientAccount.defaultCommissionRate,
+      });
+      const lineCommission =
+        item.expectedCommissionCents ?? Math.round((item.lineTotalCents * lineRate) / 100);
+      totalValueCents += item.lineTotalCents;
+      totalCommissionCents += lineCommission;
+
+      if (item.commissionRateSnapshot !== lineRate || item.expectedCommissionCents !== lineCommission) {
+        await tx.dealProduct.update({
+          where: { id: item.id },
+          data: { commissionRateSnapshot: lineRate, expectedCommissionCents: lineCommission },
+        });
+      }
+    }
+
+    expectedCents = totalCommissionCents;
+    const baseValue = totalValueCents || deal.valueCents;
+    commissionRate =
+      baseValue > 0
+        ? Number(((expectedCents / baseValue) * 100).toFixed(2))
+        : deal.commissionRate ?? assignment?.commissionRate ?? agent.defaultCommissionRate ?? 10;
+    const productSummary = formatDealProductsInline(deal.dealProducts);
+    ledgerNote = `Closed Won commission (${commissionRate}%) · Products: ${productSummary}`;
+  } else {
+    commissionRate =
+      deal.commissionRate ??
+      assignment?.commissionRate ??
+      agent.defaultCommissionRate ??
+      deal.clientAccount.defaultCommissionRate ??
+      10;
+    expectedCents = deal.expectedRevenueCents ?? Math.round((deal.valueCents * commissionRate) / 100);
+    ledgerNote = `Closed Won commission at ${commissionRate}%`;
+  }
+
+  if (
+    !Number.isFinite(commissionRate) ||
+    commissionRate < 0 ||
+    commissionRate > 100 ||
+    !Number.isSafeInteger(expectedCents) ||
+    expectedCents < 0 ||
+    expectedCents > 2147483647
+  ) {
     throw new AppError("INVALID_COMMISSION_INPUT", 422, "Deal commission is invalid.", "Set a valid commission rate and deal value.");
   }
+
   await tx.deal.update({
     where: { id: dealId },
     data: { userId, commissionRate, expectedRevenueCents: expectedCents },
@@ -85,7 +161,7 @@ export async function ensureClosedDealCommission(
           userId,
           type: "EXPECTED",
           amountCents: expectedCents,
-          note: `Closed Won commission at ${commissionRate}%`,
+          note: ledgerNote,
           occurredAt: deal.closedAt ?? new Date(),
         },
       },
@@ -101,7 +177,14 @@ export async function ensureClosedDealCommission(
       entityId: commission.id,
       source: "PLATFORM",
       requestId: `closed-deal-commission-${dealId}`,
-      metadata: { dealId, userId, commissionRate, expectedCents, source: "CRM" },
+      metadata: {
+        dealId,
+        userId,
+        commissionRate,
+        expectedCents,
+        source: "CRM",
+        productCount: deal.dealProducts.length,
+      },
     },
   });
   return commission;

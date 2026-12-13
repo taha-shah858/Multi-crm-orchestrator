@@ -161,6 +161,7 @@ export async function dispatchHandoffToClientCrm(
           valueCents: true,
           contactId: true,
           status: true,
+          dealProducts: { orderBy: { createdAt: "asc" } },
         },
       },
       agent: { select: { id: true, name: true, email: true } },
@@ -236,6 +237,13 @@ export async function dispatchHandoffToClientCrm(
         agentName: handoff.agent?.name || context.user.name,
         notes: handoff.notes || undefined,
         customer: customerInfo,
+        products: handoff.agencyDeal.dealProducts.map((item) => ({
+          name: item.productNameSnapshot,
+          sku: item.skuSnapshot,
+          quantity: item.quantity,
+          unitPriceCents: item.unitPriceCents,
+          lineTotalCents: item.lineTotalCents,
+        })),
       });
 
       externalId = result.externalId;

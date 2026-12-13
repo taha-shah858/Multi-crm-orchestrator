@@ -48,6 +48,19 @@ export function buildClickUpTaskDescription(payload: ClickUpDealTaskPayload): st
   if (payload.recommendedNextAction) {
     lines.push(`**Next Action:** ${payload.recommendedNextAction}`);
   }
+  if (payload.products && payload.products.length > 0) {
+    lines.push(``, `### Products & Commission Breakdown`);
+    for (const item of payload.products) {
+      const sku = item.sku ? ` (${item.sku})` : "";
+      const ratePart =
+        typeof item.commissionRate === "number"
+          ? ` · ${item.commissionRate}%${typeof item.expectedCommissionCents === "number" ? ` (${formatDealCurrency(item.expectedCommissionCents, payload.currency)})` : ""}`
+          : "";
+      lines.push(
+        `- **${item.name}**${sku}: ${item.quantity} x ${formatDealCurrency(item.unitPriceCents, payload.currency)} = ${formatDealCurrency(item.lineTotalCents, payload.currency)}${ratePart}`,
+      );
+    }
+  }
   if (payload.notes) {
     lines.push(``, `### Notes & Special Instructions`, payload.notes);
   }

@@ -67,6 +67,17 @@ export interface PersistedContactSummary {
     closedAt: Date | null;
     owner: { id: string; displayName: string; email: string | null } | null;
     company: { id: string; name: string } | null;
+    dealProducts?: Array<{
+      id: string;
+      productId: string | null;
+      productNameSnapshot: string;
+      skuSnapshot: string | null;
+      quantity: number;
+      unitPriceCents: number;
+      lineTotalCents: number;
+      commissionRateSnapshot: number | null;
+      expectedCommissionCents: number | null;
+    }>;
   }>;
   recentActivities: Array<{
     id: string;
@@ -649,8 +660,8 @@ export async function getActiveClientContacts(
     include: {
       crmOwner: { select: { id: true, displayName: true, email: true } },
       crmCompany: { select: { id: true, name: true, domain: true, website: true, phone: true, industry: true, city: true, state: true, country: true, address: true } },
-      dealLinks: { include: { deal: { include: { crmOwner: { select: { id: true, displayName: true, email: true } }, company: { select: { id: true, name: true } } } } } },
-      deals: { include: { crmOwner: { select: { id: true, displayName: true, email: true } }, company: { select: { id: true, name: true } } } },
+      dealLinks: { include: { deal: { include: { crmOwner: { select: { id: true, displayName: true, email: true } }, company: { select: { id: true, name: true } }, dealProducts: { orderBy: { createdAt: "asc" } } } } } },
+      deals: { include: { crmOwner: { select: { id: true, displayName: true, email: true } }, company: { select: { id: true, name: true } }, dealProducts: { orderBy: { createdAt: "asc" } } } },
       interactions: { orderBy: { occurredAt: "desc" }, take: 10, select: { id: true, type: true, subject: true, body: true, occurredAt: true, source: true } },
       externalRecords: {
         ...(options?.scope === "agency" ? {
@@ -669,7 +680,7 @@ export async function getActiveClientContacts(
 
     const deals = [...contact.dealLinks.map((link) => link.deal), ...contact.deals]
       .filter((deal, index, all) => all.findIndex((candidate) => candidate.id === deal.id) === index)
-      .map((deal) => ({ id: deal.id, title: deal.title, valueCents: deal.valueCents, currency: deal.currency, status: deal.status, pipelineId: deal.pipelineId, pipelineLabel: deal.pipelineLabel, stageId: deal.stageId, stageLabel: deal.stageLabel, expectedCloseAt: deal.expectedCloseAt, closedAt: deal.closedAt, owner: deal.crmOwner, company: deal.company }));
+      .map((deal) => ({ id: deal.id, title: deal.title, valueCents: deal.valueCents, currency: deal.currency, status: deal.status, pipelineId: deal.pipelineId, pipelineLabel: deal.pipelineLabel, stageId: deal.stageId, stageLabel: deal.stageLabel, expectedCloseAt: deal.expectedCloseAt, closedAt: deal.closedAt, owner: deal.crmOwner, company: deal.company, dealProducts: deal.dealProducts }));
     return [{
       id: contact.id,
       externalId: externalRecord.externalId,

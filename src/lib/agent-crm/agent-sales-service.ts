@@ -112,6 +112,7 @@ export async function syncDealToClickUp(
       contact: true,
       user: true,
       commission: { select: { expectedCents: true } },
+      dealProducts: { orderBy: { createdAt: "asc" } },
       handoffs: {
         orderBy: { createdAt: "desc" },
         take: 1,
@@ -277,6 +278,15 @@ export async function syncDealToClickUp(
       closeOutcome: latestHandoff?.closeOutcome || null,
       recommendedNextAction: latestHandoff?.recommendedNextAction || null,
       notes: deal.notes || null,
+      products: deal.dealProducts.map((item) => ({
+        name: item.productNameSnapshot,
+        sku: item.skuSnapshot,
+        quantity: item.quantity,
+        unitPriceCents: item.unitPriceCents,
+        lineTotalCents: item.lineTotalCents,
+        commissionRate: item.commissionRateSnapshot,
+        expectedCommissionCents: item.expectedCommissionCents,
+      })),
     };
 
     const existingRecord = deal.agentClickUpRecords[0];
@@ -456,6 +466,7 @@ export async function listAgentSales(user: AuthenticatedUser, filters: Reconcili
     include: {
       clientAccount: { select: { id: true, name: true, defaultCommissionRate: true } },
       contact: { select: { id: true, firstName: true, lastName: true, company: true, email: true } },
+      dealProducts: { orderBy: { createdAt: "asc" } },
       commission: {
         include: {
           ledgerEntries: { orderBy: { occurredAt: "desc" } },
@@ -513,6 +524,7 @@ export async function listAgentSales(user: AuthenticatedUser, filters: Reconcili
       status: deal.status,
       clientAccount: deal.clientAccount,
       contact: deal.contact,
+      products: deal.dealProducts,
       clickUp: {
         status: clickUpRecord?.status || (isClickUpConnected ? "PENDING" : "NOT_CONNECTED"),
         taskId: clickUpRecord?.clickUpTaskId || null,

@@ -42,6 +42,7 @@ import {
   PayoutBreakdownBar,
 } from "@/components/ui/Charts";
 import { AdminIntegrationManager } from "@/components/admin/AdminIntegrationManager";
+import { AdminProductsView } from "@/components/admin/AdminProductsView";
 import { ClientScoringRulesEditor } from "@/components/admin/ClientScoringRulesEditor";
 import TwilioSetup from "@/components/admin/TwilioSetup";
 import ZohoConnectionRequests from "@/components/admin/ZohoConnectionRequests";
@@ -58,6 +59,7 @@ export type AdminView =
   | "dashboard"
   | "agents"
   | "clients"
+  | "products"
   | "assignments"
   | "operations"
   | "commissions"
@@ -77,6 +79,10 @@ const headings: Record<AdminView, { title: string; description?: string }> = {
   clients: {
     title: "Client Accounts",
     description: "Manage multi-tenant client workspaces, scoring rubrics, and integration permissions.",
+  },
+  products: {
+    title: "Client Products",
+    description: "Manage each client's sellable products, pricing, and default commission rates.",
   },
   assignments: {
     title: "Client Assignments",
@@ -252,6 +258,7 @@ function ViewContent({
 }) {
   if (view === "agents") return <AgentsView dashboard={dashboard} canManage={canManage} mutate={mutate} />;
   if (view === "clients") return <ClientsView dashboard={dashboard} canManage={canManage} mutate={mutate} />;
+  if (view === "products") return <AdminProductsView dashboard={dashboard} canManage={canManage} mutate={mutate} />;
   if (view === "assignments") return <AssignmentsView dashboard={dashboard} canManage={canManage} mutate={mutate} />;
   if (view === "operations") return <OperationsView dashboard={dashboard} />;
   if (view === "commissions") return <CommissionsView dashboard={dashboard} canManage={canManage} mutate={mutate} />;
@@ -885,6 +892,9 @@ function CommissionsView({ dashboard, canManage, mutate }: AdminManageProps) {
                 key={`${activeAgent.id}:${access.clientAccount.id}`}
                 agent={activeAgent}
                 access={access}
+                clientProducts={(dashboard.products ?? []).filter(
+                  (p) => p.clientAccountId === access.clientAccount.id && p.isActive,
+                )}
                 canManage={canManage}
                 mutate={mutate}
               />
@@ -903,6 +913,7 @@ function CommissionsView({ dashboard, canManage, mutate }: AdminManageProps) {
             "Agent",
             "Client",
             "Deal",
+            "Products",
             "Deal value",
             "Rate",
             "Source",
@@ -914,6 +925,11 @@ function CommissionsView({ dashboard, canManage, mutate }: AdminManageProps) {
             record.user?.name ?? "Unassigned",
             record.clientAccount.name,
             record.deal?.title ?? "Manual commission",
+            record.deal?.dealProducts?.length
+              ? record.deal.dealProducts
+                  .map((p) => `${p.quantity > 1 ? `${p.quantity}x ` : ""}${p.productNameSnapshot}`)
+                  .join(", ")
+              : "—",
             money(record.deal?.valueCents ?? 0, record.currency),
             record.deal?.commissionRate == null ? "—" : `${record.deal.commissionRate}%`,
             record.source === "CRM" ? "CRM Closed Won" : "Manual",
@@ -930,11 +946,13 @@ function CommissionsView({ dashboard, canManage, mutate }: AdminManageProps) {
 function CommissionRateRow({
   agent,
   access,
+  clientProducts,
   canManage,
   mutate,
 }: {
   agent: AdminDashboardData["agents"][number];
   access: AdminDashboardData["agents"][number]["clientAccess"][number];
+  clientProducts: AdminDashboardData["products"];
   canManage: boolean;
   mutate: AdminManageProps["mutate"];
 }) {
@@ -965,12 +983,128 @@ function CommissionRateRow({
   };
 
   const fallbackRate = agent.defaultCommissionRate ?? 10;
+  const clientEffectiveRate = access.commissionRate ?? fallbackRate;
 
   return (
-    <div className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-      <p className="truncate text-[12.5px] font-medium text-[#0D0E11]">
-        {access.clientAccount.name}
-      </p>
+    <div className="py-3 space-y-2.5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="truncate text-[12.5px] font-semibold text-[#0D0E11]">
+            {access.clientAccount.name}
+          </p>
+          <p className="text-[11px] text-[#606673]">
+            Client fallback rate for {agent.name}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="relative">
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.1"
+              disabled={!canManage || saving}
+              value={rate}
+              onChange={(event) => setRate(event.target.value)}
+              placeholder={`Default (${fallbackRate}%)`}
+              aria-label={`Commission percentage for ${agent.name} on ${access.clientAccount.name}`}
+              className={`${UI.inputCompact} w-32 pr-6 tabular-nums`}
+            />
+            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11.5px] text-[#9CA3AF]">
+              %
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={!canManage || saving}
+            onClick={() => void save(rate)}
+            className={UI.btnPrimary}
+          >
+            {saving ? "Saving…" : "Save"}
+          </button>
+          {access.commissionRate != null && canManage && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void save("")}
+              className={UI.btnSecondary}
+            >
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
+
+      {clientProducts.length > 0 && (
+        <div className="ml-3 space-y-1.5 border-l-2 border-[#E5E7EB] pl-3">
+          {clientProducts.map((product) => (
+            <ProductCommissionRateRow
+              key={`${agent.id}:${product.id}`}
+              agent={agent}
+              product={product}
+              fallbackRate={product.defaultCommissionRate ?? clientEffectiveRate}
+              canManage={canManage}
+              mutate={mutate}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProductCommissionRateRow({
+  agent,
+  product,
+  fallbackRate,
+  canManage,
+  mutate,
+}: {
+  agent: AdminDashboardData["agents"][number];
+  product: AdminDashboardData["products"][number];
+  fallbackRate: number;
+  canManage: boolean;
+  mutate: AdminManageProps["mutate"];
+}) {
+  const existingOverride = product.agentCommissionRates.find((r) => r.userId === agent.id);
+  const [rate, setRate] = useState(
+    existingOverride == null ? "" : String(existingOverride.commissionRate),
+  );
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setRate(existingOverride == null ? "" : String(existingOverride.commissionRate));
+  }, [existingOverride]);
+
+  const save = async (nextRate: string) => {
+    setSaving(true);
+    await mutate(
+      "/api/admin/commissions/product-rates",
+      "PATCH",
+      {
+        userId: agent.id,
+        productId: product.id,
+        commissionRate: nextRate.trim() === "" ? null : Number(nextRate),
+      },
+      nextRate.trim() === ""
+        ? `Reset ${product.name} commission rate for ${agent.name}.`
+        : `Set ${product.name} commission to ${nextRate}% for ${agent.name}.`,
+    );
+    setSaving(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5 py-1 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <p className="truncate text-[12px] font-medium text-[#374151]">
+          {product.name}
+          {product.sku ? <span className="ml-1.5 font-mono text-[10.5px] text-[#6B7280]">({product.sku})</span> : null}
+        </p>
+        <p className="text-[11px] text-[#606673]">
+          {money(product.unitPriceCents, product.currency)}
+          {product.defaultCommissionRate != null ? ` · Product default ${product.defaultCommissionRate}%` : ""}
+        </p>
+      </div>
       <div className="flex shrink-0 items-center gap-2">
         <div className="relative">
           <input
@@ -981,8 +1115,8 @@ function CommissionRateRow({
             disabled={!canManage || saving}
             value={rate}
             onChange={(event) => setRate(event.target.value)}
-            placeholder={`Default (${fallbackRate}%)`}
-            aria-label={`Commission percentage for ${agent.name} on ${access.clientAccount.name}`}
+            placeholder={`Inherits (${fallbackRate}%)`}
+            aria-label={`Commission percentage for ${agent.name} on ${product.name}`}
             className={`${UI.inputCompact} w-32 pr-6 tabular-nums`}
           />
           <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11.5px] text-[#9CA3AF]">
@@ -993,11 +1127,11 @@ function CommissionRateRow({
           type="button"
           disabled={!canManage || saving}
           onClick={() => void save(rate)}
-          className={UI.btnPrimary}
+          className={UI.btnSecondary}
         >
           {saving ? "Saving…" : "Save"}
         </button>
-        {access.commissionRate != null && canManage && (
+        {existingOverride != null && canManage && (
           <button
             type="button"
             disabled={saving}

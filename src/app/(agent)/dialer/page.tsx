@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Building2, Delete, Headphones, PhoneCall, RefreshCw, Search } from "lucide-react";
 import { useClientAccount } from "@/context/ClientAccountContext";
 import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
@@ -26,13 +27,27 @@ interface Contact {
 }
 
 export default function SmartDialerPage() {
+  return (
+    <Suspense fallback={<div className={UI.pageContainer} />}>
+      <SmartDialerContent />
+    </Suspense>
+  );
+}
+
+function SmartDialerContent() {
+  const searchParams = useSearchParams();
+  const initialPrefill = useRef({
+    phone: searchParams.get("phone")?.trim() ?? "",
+    contactId: searchParams.get("contactId")?.trim() ?? "",
+  });
+  const prefillApplied = useRef(false);
   const { activeClientAccount, isClientAccountReady } = useClientAccount();
   const [identities, setIdentities] = useState<CommunicationIdentity[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [identityId, setIdentityId] = useState("");
   const [contactId, setContactId] = useState("");
   const [contactSearch, setContactSearch] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState(() => initialPrefill.current.phone);
   const [isLoading, setIsLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const requestVersion = useRef(0);
@@ -48,6 +63,8 @@ export default function SmartDialerPage() {
       const version = ++requestVersion.current;
       const clientAccountId = activeClientAccount.id;
       const cacheScope = `dialer:${clientAccountId}`;
+      const { phone: prefillPhone, contactId: prefillContactId } = initialPrefill.current;
+      const shouldApplyPrefill = !prefillApplied.current && Boolean(prefillPhone || prefillContactId);
       if (forceRefresh) {
         invalidateApiCache("/api/communications/identities", cacheScope);
         invalidateApiCache("/api/contacts?view=summary", cacheScope);
@@ -81,9 +98,13 @@ export default function SmartDialerPage() {
         setContacts([]);
         setIdentityId("");
       }
-      setContactId("");
-      setPhoneNumber("");
-      setContactSearch("");
+      if (!shouldApplyPrefill) {
+        setContactId("");
+        setPhoneNumber("");
+        setContactSearch("");
+      } else {
+        setPhoneNumber(prefillPhone);
+      }
 
       try {
         const [identityData, contactData] = await Promise.all([
@@ -99,13 +120,31 @@ export default function SmartDialerPage() {
         if (version !== requestVersion.current || currentClientAccountId.current !== clientAccountId) return;
 
         const availableIdentities = identityData.identities as CommunicationIdentity[];
+        const loadedContacts = contactData.contacts as Contact[];
         setIdentities(availableIdentities);
-        setContacts(contactData.contacts as Contact[]);
+        setContacts(loadedContacts);
         setIdentityId((current) =>
           availableIdentities.some((identity) => identity.id === current)
             ? current
             : availableIdentities.find((identity) => identity.isDefault)?.id ?? availableIdentities[0]?.id ?? "",
         );
+        if (shouldApplyPrefill) {
+          prefillApplied.current = true;
+          const matched = prefillContactId
+            ? loadedContacts.find((c) => c.id === prefillContactId)
+            : loadedContacts.find(
+                (c) =>
+                  c.phone &&
+                  c.phone.replace(/[\s().-]/g, "") === prefillPhone.replace(/[\s().-]/g, ""),
+              );
+          if (matched) {
+            setContactId(matched.id);
+            setPhoneNumber(matched.phone ?? prefillPhone);
+          } else if (prefillPhone) {
+            setContactId("");
+            setPhoneNumber(prefillPhone);
+          }
+        }
       } catch (error) {
         if (version !== requestVersion.current || currentClientAccountId.current !== clientAccountId) return;
         if (!cachedIdentities && !cachedContacts) {

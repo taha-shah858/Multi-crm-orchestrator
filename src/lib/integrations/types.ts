@@ -86,6 +86,7 @@ export interface DealWriteInput {
   stageId: string | null;
   expectedCloseAt: Date | null;
   ownerExternalId: string | null;
+  description?: string | null;
 }
 
 /**

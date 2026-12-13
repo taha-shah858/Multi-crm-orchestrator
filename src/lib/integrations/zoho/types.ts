@@ -42,6 +42,13 @@ export interface ZohoHandoffPayload {
   recommendedNextAction?: string;
   agentName?: string;
   notes?: string;
+  products?: Array<{
+    name: string;
+    sku?: string | null;
+    quantity: number;
+    unitPriceCents: number;
+    lineTotalCents: number;
+  }>;
   customer?: {
     firstName?: string;
     lastName?: string;

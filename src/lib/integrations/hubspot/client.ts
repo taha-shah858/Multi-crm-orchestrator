@@ -223,6 +223,7 @@ export function updateHubSpotDeal(connection: IntegrationConnection, dealId: str
   if (deal.stageId) values.dealstage = deal.stageId;
   if (deal.expectedCloseAt) values.closedate = deal.expectedCloseAt.toISOString();
   if (deal.ownerExternalId) values.hubspot_owner_id = deal.ownerExternalId;
+  if (deal.description) values.description = deal.description;
   return patchObject(connection, "deals", dealId, values);
 }
 
@@ -237,6 +238,7 @@ export async function createHubSpotDeal(
   if (deal.stageId) values.dealstage = deal.stageId;
   if (deal.expectedCloseAt) values.closedate = deal.expectedCloseAt.toISOString();
   if (deal.ownerExternalId) values.hubspot_owner_id = deal.ownerExternalId;
+  if (deal.description) values.description = deal.description;
 
   const payload: {
     properties: Record<string, string>;
