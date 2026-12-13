@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Briefcase, Users, DollarSign, FileText, RefreshCw, Search, ShieldCheck, Edit3, CheckCircle2, X, Layers, Sparkles, Plus } from "lucide-react";
 import { MultiCrmCard } from "@/components/ui/MultiCrmCard";
 import { useClientAccount } from "@/context/ClientAccountContext";
+import { useAutoSync } from "@/lib/sync/use-auto-sync";
 import {
   DealProductSelector,
   computeProductLinesTotals,
@@ -206,6 +207,16 @@ export default function ClientCrmPage() {
     window.addEventListener("focus", refresh);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, [activeTab, isClientAccountReady, fetchRecords]);
+
+  useAutoSync({
+    scope: "client",
+    scopeKey: activeClientAccount.id,
+    enabled: isClientAccountReady && Boolean(activeClientAccount.id),
+    onSynced: async () => {
+      await fetchRecords(true);
+      if (activeTab !== "CONTACT") await fetchClientContacts();
+    },
+  });
 
   const handleSyncClientCrm = async () => {
     setIsSyncing(true);

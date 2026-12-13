@@ -13,6 +13,7 @@ import {
 import { Kbd, StatusBadge, TableSkeleton, TemperatureBadge } from "@/components/ui/DesignSystem";
 import { useClientAccount } from "@/context/ClientAccountContext";
 import { loadAgencyDirectory } from "@/lib/leads/load-directory";
+import { useAutoSync } from "@/lib/sync/use-auto-sync";
 import { useKeyboardList } from "@/lib/ui/use-keyboard-list";
 
 // Comprehensive Lead Data Structure
@@ -229,7 +230,11 @@ export default function LeadsPage() {
           latestAnalysisByContact.set(analysis.contact.id, analysis);
         }
       }
-      setLeads(directory.contacts.map((contact) => mapPersistedContactToLead(contact, latestAnalysisByContact.get(contact.id))));
+      const mappedLeads = directory.contacts.map((contact) => mapPersistedContactToLead(contact, latestAnalysisByContact.get(contact.id)));
+      setLeads(mappedLeads);
+      if (!clearSelection) {
+        setSelectedLead((current) => (current ? mappedLeads.find((item) => item.id === current.id) ?? current : null));
+      }
       if (directory.analysisWarning) setImportFeedback({ type: "error", message: directory.analysisWarning });
       return true;
     } catch (error) {
@@ -251,6 +256,14 @@ export default function LeadsPage() {
     // Agency data loads once the session is ready; client switching does not replace it.
     queueMicrotask(() => void loadPersistedContacts(false, false));
   }, [loadPersistedContacts]);
+
+  useAutoSync({
+    scope: "agency",
+    enabled: isClientAccountReady,
+    onSynced: async () => {
+      await loadPersistedContacts(false, false);
+    },
+  });
 
   /**
    * Trigger backend import from HubSpot CRM and merge newly fetched contacts

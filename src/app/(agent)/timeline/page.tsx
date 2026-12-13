@@ -17,6 +17,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useClientAccount } from "@/context/ClientAccountContext";
+import { useAutoSync } from "@/lib/sync/use-auto-sync";
 import { useKeyboardList } from "@/lib/ui/use-keyboard-list";
 import {
   EmptyState,
@@ -193,6 +194,12 @@ export default function TimelinePage() {
     }, 15000);
     return () => clearInterval(interval);
   }, [loadInteractions]);
+
+  useAutoSync({
+    scope: "agency",
+    enabled: isClientAccountReady,
+    onSynced: () => loadInteractions(false),
+  });
 
   const openManualLog = async () => {
     const version = requestVersion.current;

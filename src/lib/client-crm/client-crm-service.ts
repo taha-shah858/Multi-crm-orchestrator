@@ -171,6 +171,10 @@ export async function syncClientCrm(
       });
       count += 1;
     }
+    await prisma.integrationConnection.update({
+      where: { id: connection.id },
+      data: { lastSyncAt: new Date(), status: "CONNECTED", lastError: null },
+    });
     await recordAuditEvent(context, {
       action: "CLIENT_CRM_SYNC_COMPLETED", entityType: "CLIENT_CRM", requestId: "crm-sync-" + connection.id,
       source: provider, clientAccountId: context.activeClientAccountId, metadata: { count, provider },
