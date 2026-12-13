@@ -20,7 +20,9 @@ const clean = (value: string | null | undefined) => value?.trim() || null;
 const activityPlainText = (value: string | null | undefined) => normalizeRichTextToPlainText(value);
 const validDate = (value: string | null | undefined) => {
   if (!value) return null;
-  const result = new Date(value);
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const result = /^\d+$/.test(trimmed) ? new Date(Number(trimmed)) : new Date(trimmed);
   return Number.isNaN(result.getTime()) ? null : result;
 };
 const jsonProperties = (properties: ProviderSalesRecord["properties"]): Prisma.InputJsonObject => Object.fromEntries(

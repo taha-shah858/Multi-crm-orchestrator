@@ -655,14 +655,65 @@ export async function getActiveClientContacts(
     whereCondition.clientAccountId = options?.clientAccountId || context.activeClientAccountId;
   }
 
+  const activitySelect = { id: true, type: true, subject: true, body: true, occurredAt: true, source: true } as const;
+
   const contacts = await prisma.contact.findMany({
     where: whereCondition,
     include: {
       crmOwner: { select: { id: true, displayName: true, email: true } },
-      crmCompany: { select: { id: true, name: true, domain: true, website: true, phone: true, industry: true, city: true, state: true, country: true, address: true } },
-      dealLinks: { include: { deal: { include: { crmOwner: { select: { id: true, displayName: true, email: true } }, company: { select: { id: true, name: true } }, dealProducts: { orderBy: { createdAt: "asc" } } } } } },
-      deals: { include: { crmOwner: { select: { id: true, displayName: true, email: true } }, company: { select: { id: true, name: true } }, dealProducts: { orderBy: { createdAt: "asc" } } } },
-      interactions: { orderBy: { occurredAt: "desc" }, take: 10, select: { id: true, type: true, subject: true, body: true, occurredAt: true, source: true } },
+      crmCompany: {
+        select: {
+          id: true,
+          name: true,
+          domain: true,
+          website: true,
+          phone: true,
+          industry: true,
+          city: true,
+          state: true,
+          country: true,
+          address: true,
+          interactionLinks: {
+            include: { interaction: { select: activitySelect } },
+            orderBy: { interaction: { occurredAt: "desc" } },
+            take: 10,
+          },
+        },
+      },
+      dealLinks: {
+        include: {
+          deal: {
+            include: {
+              crmOwner: { select: { id: true, displayName: true, email: true } },
+              company: { select: { id: true, name: true } },
+              dealProducts: { orderBy: { createdAt: "asc" } },
+              interactionLinks: {
+                include: { interaction: { select: activitySelect } },
+                orderBy: { interaction: { occurredAt: "desc" } },
+                take: 10,
+              },
+            },
+          },
+        },
+      },
+      deals: {
+        include: {
+          crmOwner: { select: { id: true, displayName: true, email: true } },
+          company: { select: { id: true, name: true } },
+          dealProducts: { orderBy: { createdAt: "asc" } },
+          interactionLinks: {
+            include: { interaction: { select: activitySelect } },
+            orderBy: { interaction: { occurredAt: "desc" } },
+            take: 10,
+          },
+        },
+      },
+      interactions: { orderBy: { occurredAt: "desc" }, take: 10, select: activitySelect },
+      interactionLinks: {
+        include: { interaction: { select: activitySelect } },
+        orderBy: { interaction: { occurredAt: "desc" } },
+        take: 10,
+      },
       externalRecords: {
         ...(options?.scope === "agency" ? {
           where: { objectType: "CONTACT", connection: { organizationId: context.user.organizationId, ownershipType: "COMPANY", provider: "HUBSPOT" } },
@@ -678,9 +729,48 @@ export async function getActiveClientContacts(
     const externalRecord = contact.externalRecords[0];
     if (!externalRecord) return [];
 
-    const deals = [...contact.dealLinks.map((link) => link.deal), ...contact.deals]
-      .filter((deal, index, all) => all.findIndex((candidate) => candidate.id === deal.id) === index)
+    const allDeals = [...contact.dealLinks.map((link) => link.deal), ...contact.deals]
+      .filter((deal, index, all) => all.findIndex((candidate) => candidate.id === deal.id) === index);
+
+    const deals = allDeals
       .map((deal) => ({ id: deal.id, title: deal.title, valueCents: deal.valueCents, currency: deal.currency, status: deal.status, pipelineId: deal.pipelineId, pipelineLabel: deal.pipelineLabel, stageId: deal.stageId, stageLabel: deal.stageLabel, expectedCloseAt: deal.expectedCloseAt, closedAt: deal.closedAt, owner: deal.crmOwner, company: deal.company, dealProducts: deal.dealProducts }));
+
+    const mergedActivityMap = new Map<string, typeof contact.interactions[number]>();
+    for (const interaction of [
+      ...contact.interactions,
+      ...contact.interactionLinks.map((link) => link.interaction),
+      ...(contact.crmCompany?.interactionLinks.map((link) => link.interaction) ?? []),
+      ...allDeals.flatMap((deal) => deal.interactionLinks.map((link) => link.interaction)),
+    ]) {
+      if (!mergedActivityMap.has(interaction.id)) {
+        mergedActivityMap.set(interaction.id, interaction);
+      }
+    }
+    const recentActivities = [...mergedActivityMap.values()]
+      .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())
+      .slice(0, 10)
+      .map((interaction) => ({
+        ...interaction,
+        body: interaction.source === "HUBSPOT"
+          ? normalizeRichTextToPlainText(interaction.body) ?? "Activity logged in HubSpot"
+          : interaction.body,
+      }));
+
+    const companyDetails = contact.crmCompany
+      ? {
+          id: contact.crmCompany.id,
+          name: contact.crmCompany.name,
+          domain: contact.crmCompany.domain,
+          website: contact.crmCompany.website,
+          phone: contact.crmCompany.phone,
+          industry: contact.crmCompany.industry,
+          city: contact.crmCompany.city,
+          state: contact.crmCompany.state,
+          country: contact.crmCompany.country,
+          address: contact.crmCompany.address,
+        }
+      : null;
+
     return [{
       id: contact.id,
       externalId: externalRecord.externalId,
@@ -693,14 +783,9 @@ export async function getActiveClientContacts(
       createdAt: contact.createdAt,
       updatedAt: contact.updatedAt,
       crmOwner: contact.crmOwner,
-      companyDetails: contact.crmCompany,
+      companyDetails,
       deals,
-      recentActivities: contact.interactions.map((interaction) => ({
-        ...interaction,
-        body: interaction.source === "HUBSPOT"
-          ? normalizeRichTextToPlainText(interaction.body) ?? "Activity logged in HubSpot"
-          : interaction.body,
-      })),
+      recentActivities,
     }];
   });
 }
