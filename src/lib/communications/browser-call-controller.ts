@@ -35,10 +35,30 @@ export function preloadBrowserVoice() {
   return sdkPromise ??= import("@twilio/voice-sdk").catch(error => { sdkPromise = undefined; throw error; });
 }
 
+const NORMAL_CALL_OUTCOMES: Record<number, string> = {
+  31480: "No answer — recipient is unavailable.",
+  31486: "Recipient is busy.",
+  31600: "Recipient is busy.",
+  31603: "Call was declined.",
+  31408: "No answer — the call timed out.",
+  31487: "Call ended before it was answered.",
+};
+
+function twilioErrorCode(error: unknown): number | undefined {
+  const outer = error && typeof error === "object" ? error as Record<string, unknown> : {};
+  const detail = outer.twilioError && typeof outer.twilioError === "object" ? outer.twilioError as Record<string, unknown> : outer;
+  return typeof detail.code === "number" ? detail.code : typeof outer.code === "number" ? outer.code : undefined;
+}
+
+export function browserVoiceOutcome(error: unknown): string | null {
+  const code = twilioErrorCode(error);
+  return code && NORMAL_CALL_OUTCOMES[code] ? NORMAL_CALL_OUTCOMES[code] : null;
+}
+
 export function browserVoiceError(error: unknown, sid?: string) {
   const outer = error && typeof error === "object" ? error as Record<string, unknown> : {};
   const detail = outer.twilioError && typeof outer.twilioError === "object" ? outer.twilioError as Record<string, unknown> : outer;
-  const code = typeof detail.code === "number" ? detail.code : typeof outer.code === "number" ? outer.code : undefined;
+  const code = twilioErrorCode(error);
   const hints: Record<number, string> = {
     31401: "Microphone access was denied. Allow microphone access in your browser’s site settings.",
     53405: "Audio connection failed. Check your network, VPN or firewall and try a different network.",
@@ -121,7 +141,15 @@ export class BrowserCallController {
         this.release();
         this.publish({ phase, muted: false, message });
       };
-      device.on("error", error => finish("error", browserVoiceError(error, this.call?.parameters?.CallSid)));
+      const handleVoiceError = (error: unknown, sid?: string) => {
+        const outcome = browserVoiceOutcome(error);
+        if (outcome) {
+          finish("ended", outcome);
+          return;
+        }
+        finish("error", browserVoiceError(error, sid));
+      };
+      device.on("error", error => handleVoiceError(error, this.call?.parameters?.CallSid));
       this.publish({ phase: "connecting", from: prepared.from, to: prepared.to, message: "Connecting from this laptop…" });
       const call = await device.connect({ params: { InteractionId: prepared.interactionId }, rtcConstraints: { audio: true } });
       if (!current()) { call.disconnect(); return; }
@@ -131,14 +159,19 @@ export class BrowserCallController {
       call.on("disconnect", () => finish("ended", "Call ended. Check the timeline for the provider outcome."));
       call.on("cancel", () => finish("ended", "Call canceled."));
       call.on("reject", () => finish("ended", "Call declined."));
-      call.on("error", error => finish("error", browserVoiceError(error, call.parameters?.CallSid)));
+      call.on("error", error => handleVoiceError(error, call.parameters?.CallSid));
       // Avoid missing an accept/disconnect that occurred before connect() resolved.
       if (call.status() === "open") this.publish({ phase: "connected", message: "Connected — speak through your microphone/headset." });
       else if (call.status() === "closed") finish("ended", "Call ended. Check the timeline for the provider outcome.");
     } catch (error) {
       if (!current()) return;
       this.release();
-      this.publish({ phase: "error", muted: false, message: browserVoiceError(error) });
+      const outcome = browserVoiceOutcome(error);
+      this.publish({
+        phase: outcome ? "ended" : "error",
+        muted: false,
+        message: outcome ?? browserVoiceError(error),
+      });
     }
   }
   toggleMute() {

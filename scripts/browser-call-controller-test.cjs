@@ -73,6 +73,14 @@ async function main() {
   const error = setup(); await error.controller.start(input); error.call.emit("error", new Error("Network loss"));
   assert.equal(error.last().phase, "error"); assert.equal(error.counters.destroys, 1);
   assert.match(error.last().message, /Network loss/);
+  const unavailable = setup(); await unavailable.controller.start(input);
+  unavailable.call.emit("error", { code: 31480, message: "TemporarilyUnavailable (31480): Temporarily Unavailable" });
+  assert.equal(unavailable.last().phase, "ended");
+  assert.equal(unavailable.last().message, "No answer — recipient is unavailable.");
+  const busy = setup(); await busy.controller.start(input);
+  busy.call.emit("error", { twilioError: { code: 31486, message: "BusyHere (31486)" } });
+  assert.equal(busy.last().phase, "ended");
+  assert.equal(busy.last().message, "Recipient is busy.");
   const completed = setup(); await completed.controller.start(input); completed.call.emit("disconnect");
   assert.equal(completed.last().phase, "ended"); assert.equal(completed.counters.destroys, 1);
   const connected = setup(); connected.call.status = () => "open"; await connected.controller.start(input);
