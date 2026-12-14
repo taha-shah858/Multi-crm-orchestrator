@@ -245,6 +245,7 @@ async function applyContactAssociations(context: RequestContext, connection: Int
           orgClients,
           effectiveCompanyName,
           context.activeClientAccountId,
+          clean(record.properties.email),
         );
         await prisma.contact.update({
           where: { id: contactId },

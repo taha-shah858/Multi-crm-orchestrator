@@ -137,19 +137,51 @@ export async function prepareActiveClientSync(context: RequestContext) {
   markClientAccessVerified(context, context.activeClientAccountId);
 }
 
+function normalizeCompanyKey(value: string | null | undefined): string {
+  return (value ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
 export function matchClientAccountIdByCompany(
   clientAccounts: Array<{ id: string; name: string; brandName: string }>,
   companyName: string | null | undefined,
   fallbackClientAccountId: string,
+  email?: string | null,
 ): string {
   const normalized = companyName?.trim().toLowerCase();
-  if (!normalized) return fallbackClientAccountId;
-  const matched = clientAccounts.find(
-    (client) =>
-      client.name.trim().toLowerCase() === normalized ||
-      client.brandName.trim().toLowerCase() === normalized,
-  );
-  return matched?.id ?? fallbackClientAccountId;
+  if (normalized) {
+    const exact = clientAccounts.find(
+      (client) =>
+        client.name.trim().toLowerCase() === normalized ||
+        client.brandName.trim().toLowerCase() === normalized,
+    );
+    if (exact) return exact.id;
+
+    const alphaKey = normalizeCompanyKey(companyName);
+    if (alphaKey.length >= 3) {
+      const fuzzy = clientAccounts.find((client) => {
+        const nameKey = normalizeCompanyKey(client.name);
+        const brandKey = normalizeCompanyKey(client.brandName);
+        return (
+          nameKey === alphaKey ||
+          brandKey === alphaKey ||
+          (nameKey.length >= 4 && (nameKey.includes(alphaKey) || alphaKey.includes(nameKey)))
+        );
+      });
+      if (fuzzy) return fuzzy.id;
+    }
+  }
+
+  const domainPart = email?.split("@")[1]?.split(".")[0]?.trim().toLowerCase();
+  if (domainPart && domainPart.length >= 4) {
+    const byDomain = clientAccounts.find((client) => {
+      const nameKey = normalizeCompanyKey(client.name);
+      const brandKey = normalizeCompanyKey(client.brandName);
+      return nameKey.includes(domainPart) || brandKey.includes(domainPart);
+    });
+    if (byDomain) return byDomain.id;
+  }
+
+  return fallbackClientAccountId;
 }
 
 export async function persistContacts(
@@ -190,6 +222,7 @@ export async function persistContacts(
           orgClients,
           contact.company,
           context.activeClientAccountId,
+          contact.email,
         );
         const data = {
           firstName: contact.first_name,

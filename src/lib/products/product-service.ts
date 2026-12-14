@@ -371,6 +371,34 @@ export async function createClientProduct(actor: AuthenticatedUser, input: Recor
   });
 }
 
+export async function deleteClientProduct(actor: AuthenticatedUser, id: string) {
+  requireAdmin(actor);
+  const existing = await prisma.clientProduct.findFirst({
+    where: { id, organizationId: actor.organizationId },
+    select: { id: true, clientAccountId: true, name: true, sku: true },
+  });
+  if (!existing) {
+    throw new AppError("INVALID_DEAL_INPUT", 404, "Product was not found.", "Choose a product in your company.");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.clientProduct.delete({ where: { id: existing.id } });
+    await tx.auditLog.create({
+      data: {
+        organizationId: actor.organizationId,
+        clientAccountId: existing.clientAccountId,
+        userId: actor.id,
+        action: "PRODUCT_UPDATED",
+        entityType: "CLIENT_PRODUCT",
+        entityId: existing.id,
+        source: "PLATFORM",
+        metadata: { deleted: true, name: existing.name, sku: existing.sku },
+      },
+    });
+    return { id: existing.id, name: existing.name };
+  });
+}
+
 export async function updateClientProduct(actor: AuthenticatedUser, id: string, input: Record<string, unknown>) {
   requireAdmin(actor);
   const existing = await prisma.clientProduct.findFirst({

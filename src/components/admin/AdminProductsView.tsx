@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Archive, CheckCircle2, Edit3, Package, Plus, RotateCcw, X } from "lucide-react";
+import { Archive, CheckCircle2, Edit3, Package, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import type { AdminDashboardData } from "@/lib/admin/admin-types";
 import { StatusBadge, UI } from "@/components/ui/DesignSystem";
 
@@ -31,6 +31,8 @@ export function AdminProductsView({
   const [filterClientId, setFilterClientId] = useState<string>("ALL");
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<ProductRow | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     clientAccountId: dashboard.clients[0]?.id ?? "",
@@ -96,6 +98,24 @@ export function AdminProductsView({
       { isActive: !product.isActive },
       product.isActive ? `Archived "${product.name}".` : `Reactivated "${product.name}".`,
     );
+  };
+
+  const handleDelete = async (product: ProductRow) => {
+    setDeletingId(product.id);
+    try {
+      const ok = await mutate(
+        `/api/admin/products/${product.id}`,
+        "DELETE",
+        {},
+        `Deleted product "${product.name}".`,
+      );
+      if (ok) {
+        setConfirmDeleteId(null);
+        if (editing?.id === product.id) setEditing(null);
+      }
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -186,32 +206,69 @@ export function AdminProductsView({
 
                 {canManage && (
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setEditing(product)}
-                      className={UI.btnSecondary}
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void toggleActive(product)}
-                      className={UI.btnSecondary}
-                      title={product.isActive ? "Archive product" : "Reactivate product"}
-                    >
-                      {product.isActive ? (
-                        <>
-                          <Archive className="h-3.5 w-3.5" />
-                          Archive
-                        </>
-                      ) : (
-                        <>
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          Restore
-                        </>
-                      )}
-                    </button>
+                    {confirmDeleteId === product.id ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={deletingId === product.id}
+                          onClick={() => void handleDelete(product)}
+                          className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#DC2626] px-2.5 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#B91C1C] disabled:opacity-50 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          {deletingId === product.id ? "Deleting..." : "Confirm delete"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingId === product.id}
+                          onClick={() => setConfirmDeleteId(null)}
+                          className={UI.btnSecondary}
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setEditing(product)}
+                          className={UI.btnSecondary}
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void toggleActive(product)}
+                          className={UI.btnSecondary}
+                          title={product.isActive ? "Archive product" : "Reactivate product"}
+                        >
+                          {product.isActive ? (
+                            <>
+                              <Archive className="h-3.5 w-3.5" />
+                              Archive
+                            </>
+                          ) : (
+                            <>
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              Restore
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(product.id)}
+                          className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#606673] transition-colors hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-[#DC2626] cursor-pointer"
+                          title={
+                            product._count.dealProducts > 0
+                              ? "Delete product (existing deal line snapshots are preserved)"
+                              : "Delete product"
+                          }
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </button>
+                      </>
+                    )}
                   </div>
                 )}
               </div>

@@ -4,6 +4,7 @@ import { hashPassword } from "@/lib/auth/auth-service";
 import { EMAIL_REQUIREMENTS, PASSWORD_REQUIREMENTS, isValidEmail, isValidNewPassword } from "@/lib/auth/credential-policy";
 import { isAdminWorkspaceRole } from "@/lib/auth/roles";
 import { prisma } from "@/lib/db/prisma";
+import { matchClientAccountIdByCompany } from "@/lib/sync/contact-sync-service";
 import { AppError } from "@/lib/errors/app-error";
 import type { AuthenticatedUser } from "@/lib/models/canonical";
 import { commissionPeriodWhere, reconciliationDateRange, summarizeCommissions, type ReconciliationFilters } from "@/lib/operations/reconciliation";
@@ -28,7 +29,7 @@ export async function getAdminDashboard(user: AuthenticatedUser, filters: Reconc
   requireElevated(user);
   const organizationId = user.organizationId;
   const commissionWhere = { organizationId, ...commissionPeriodWhere(filters) };
-  const [clients, agents, commissions, timeLogs, audits, syncRuns, balances, timeTotal, products] = await Promise.all([
+  const [clients, orgContacts, agents, commissions, timeLogs, audits, syncRuns, balances, timeTotal, products] = await Promise.all([
     prisma.clientAccount.findMany({
       where: { organizationId },
       select: {
@@ -44,6 +45,15 @@ export async function getAdminDashboard(user: AuthenticatedUser, filters: Reconc
         _count: { select: { contacts: true, agentAssignments: true } },
       },
       orderBy: { name: "asc" },
+    }),
+    prisma.contact.findMany({
+      where: { organizationId },
+      select: {
+        clientAccountId: true,
+        company: true,
+        email: true,
+        crmCompany: { select: { name: true } },
+      },
     }),
     prisma.user.findMany({
       where: { organizationId },
@@ -140,8 +150,27 @@ export async function getAdminDashboard(user: AuthenticatedUser, filters: Reconc
   ]);
 
 
+  const contactCountByClient = new Map<string, number>();
+  for (const contact of orgContacts) {
+    const attributedClientId = matchClientAccountIdByCompany(
+      clients,
+      contact.crmCompany?.name ?? contact.company,
+      contact.clientAccountId,
+      contact.email,
+    );
+    contactCountByClient.set(attributedClientId, (contactCountByClient.get(attributedClientId) ?? 0) + 1);
+  }
+
+  const enrichedClients = clients.map((client) => ({
+    ...client,
+    _count: {
+      ...client._count,
+      contacts: contactCountByClient.get(client.id) ?? 0,
+    },
+  }));
+
   return {
-    clients,
+    clients: enrichedClients,
     agents,
     commissions,
     timeLogs,
