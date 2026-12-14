@@ -127,17 +127,25 @@ function LoginContent() {
           </div>
 
           <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label htmlFor="login-password" className="text-[12px] font-medium text-[#4B5162]">
+                Password
+              </label>
+              <Link
+                href={email.trim() ? `/forgot-password?email=${encodeURIComponent(email.trim())}` : "/forgot-password"}
+                className="text-[12px] font-medium text-[#0D0E11] underline underline-offset-2 hover:text-[#4B5162]"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <PasswordInput
-              label="Password"
+              id="login-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
               autoComplete="current-password"
               placeholder="Enter your password"
             />
-            <div className="mt-1.5 text-right">
-              <Link href={`/forgot-password?email=${encodeURIComponent(email)}`} className="text-[12px] font-medium text-[#4F46E5] hover:text-[#4338CA] hover:underline">Forgot password?</Link>
-            </div>
           </div>
 
           {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] text-rose-800">{error}</p>}

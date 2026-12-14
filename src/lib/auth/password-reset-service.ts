@@ -13,13 +13,33 @@ export async function requestPasswordReset(input: unknown, now = new Date()) {
   if (!parsed.success) throw new AppError("INVALID_REQUEST", 400, "Invalid reset request.", formatZodError(parsed.error));
   const account = await prisma.user.findUnique({ where: { email: parsed.data.email }, select: { id: true, status: true } });
   if (!account || account.status !== "ACTIVE") return { message: MESSAGE };
-  // Trust configured application URL, never the incoming Host/Origin header.
-  const configuredUrl = process.env.APP_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim() || (process.env.NODE_ENV !== "production" ? "http://localhost:3000" : "");
-  let resetUrl: URL;
-  try {
-    resetUrl = new URL("/reset-password", configuredUrl);
-    if (!["https:", "http:"].includes(resetUrl.protocol) || resetUrl.username || resetUrl.password || (process.env.NODE_ENV === "production" && resetUrl.protocol !== "https:")) throw new Error("Invalid application URL");
-  } catch {
+  // Trust configured application URL (or Netlify's canonical HTTPS URL), never the incoming Host/Origin header.
+  const candidates = [
+    process.env.APP_URL?.trim(),
+    process.env.NEXT_PUBLIC_APP_URL?.trim(),
+    process.env.URL?.trim(),
+    process.env.DEPLOY_PRIME_URL?.trim(),
+    process.env.NODE_ENV !== "production" ? "http://localhost:3000" : "",
+  ].filter((value): value is string => Boolean(value));
+
+  let resetUrl: URL | null = null;
+  for (const candidate of candidates) {
+    try {
+      const parsedUrl = new URL("/reset-password", candidate);
+      if (
+        ["https:", "http:"].includes(parsedUrl.protocol) &&
+        !parsedUrl.username &&
+        !parsedUrl.password &&
+        (process.env.NODE_ENV !== "production" || parsedUrl.protocol === "https:")
+      ) {
+        resetUrl = parsedUrl;
+        break;
+      }
+    } catch {
+      // Try next configured URL candidate
+    }
+  }
+  if (!resetUrl) {
     console.warn("[Password reset] Application URL is not configured correctly.");
     return { message: MESSAGE };
   }
