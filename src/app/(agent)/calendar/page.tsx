@@ -863,9 +863,6 @@ export default function CalendarPage() {
         subtitle="All times and calendar invites are confirmed by the agent before booking."
       >
         <form onSubmit={submit} className="space-y-4">
-          {message && message.tone === "error" && (
-            <InlineAlert tone="error">{message.text}</InlineAlert>
-          )}
           <CalendarBookingFields
             value={form}
             onChange={(patch) => {
@@ -1069,16 +1066,16 @@ export default function CalendarPage() {
 
           {message?.tone === "error" && <InlineAlert tone="error">{message.text}</InlineAlert>}
 
-          <div className="flex justify-end gap-2 border-t border-[#E5E7EB] pt-4">
+          <div className="flex justify-start gap-2 border-t border-[#E5E7EB] pt-4">
+            <button type="submit" disabled={isWorking || readOnly} className={UI.btnPrimary}>
+              {isWorking ? "Saving…" : editing ? "Save changes" : "Schedule meeting"}
+            </button>
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
               className={UI.btnSecondary}
             >
               Close
-            </button>
-            <button type="submit" disabled={isWorking || readOnly} className={UI.btnPrimary}>
-              {isWorking ? "Saving…" : editing ? "Save changes" : "Schedule meeting"}
             </button>
           </div>
         </form>
