@@ -38,7 +38,17 @@ async function contextFor(context: RequestContext, input: ScriptInput) {
     ? await requireAiClientContact(context, analysis.contactId)
     : null);
   // An account-level draft must not borrow an unrelated prospect's conversation.
-  const interactions = contact ? await prisma.interaction.findMany({ where: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: contact.id }, orderBy: { occurredAt: "desc" }, take: 5, select: { type: true, body: true, occurredAt: true } }) : [];
+  const interactions = contact
+    ? await prisma.interaction.findMany({
+        where: {
+          organizationId: context.user.organizationId,
+          OR: [{ contactId: contact.id }, { contactLinks: { some: { contactId: contact.id } } }],
+        },
+        orderBy: { occurredAt: "desc" },
+        take: 5,
+        select: { type: true, subject: true, body: true, occurredAt: true },
+      })
+    : [];
   return { account, contact, analysis, interactions };
 }
 
@@ -71,7 +81,20 @@ export async function generateSalesScript(context: RequestContext, input: Script
   const generated = await generateGeminiContent(selectedChannel, {
     client: data.account, purpose, brief,
     prospect: data.contact ? { firstName: data.contact.firstName, lastName: data.contact.lastName, company: data.contact.company } : null,
-    analysis: data.analysis ? { summary: data.analysis.summary, requirements: data.analysis.requirements, timeline: data.analysis.timeline, objections: data.analysis.objections, intent: data.analysis.intent, leadScore: data.analysis.leadScore, temperature: data.analysis.temperature, reviewedByAgent: data.analysis.isManualOverride } : null,
+    analysis: data.analysis ? {
+      summary: data.analysis.summary,
+      requirements: data.analysis.requirements,
+      budget: data.analysis.budget,
+      timeline: data.analysis.timeline,
+      objections: data.analysis.objections,
+      intent: data.analysis.intent,
+      leadScore: data.analysis.leadScore,
+      temperature: data.analysis.temperature,
+      dealProbability: data.analysis.dealProbability,
+      transcript: data.analysis.transcript?.slice(0, 6000) ?? null,
+      transcriptExcerpt: (data.analysis.transcript?.length ?? 0) > 6000,
+      reviewedByAgent: data.analysis.isManualOverride,
+    } : null,
     recentConversations: data.interactions.map(item => ({ ...item, body: item.body?.slice(0, 6000), excerpt: (item.body?.length ?? 0) > 6000 })),
   });
   const content = generated.content ?? generatedContent(selectedChannel, purpose, data);

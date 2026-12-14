@@ -27,9 +27,17 @@ interface Contact {
 interface Analysis {
   contactId: string | null;
   id: string;
+  summary: string | null;
+  budget: string | null;
+  timeline: string | null;
+  requirements: string | null;
+  intent: string | null;
+  objections: string | null;
   leadScore: number;
   temperature: string;
-  contact: { firstName: string; lastName: string } | null;
+  dealProbability: number | null;
+  transcript?: string | null;
+  contact: { id?: string; firstName: string; lastName: string; company?: string | null } | null;
 }
 interface Template {
   key: string;
@@ -282,6 +290,42 @@ export default function ScriptsPage() {
     }
   };
 
+  const selectedAnalysis = analyses.find((item) => item.id === leadAnalysisId) ?? null;
+
+  const handleSelectAnalysis = (nextAnalysisId: string) => {
+    setLeadAnalysisId(nextAnalysisId);
+    const chosen = analyses.find((item) => item.id === nextAnalysisId);
+    if (chosen?.contactId && contacts.some((c) => c.id === chosen.contactId)) {
+      setContactId(chosen.contactId);
+    }
+  };
+
+  const handleSelectContact = (nextContactId: string) => {
+    setContactId(nextContactId);
+    if (leadAnalysisId) {
+      const current = analyses.find((item) => item.id === leadAnalysisId);
+      if (current?.contactId && nextContactId && current.contactId !== nextContactId) {
+        setLeadAnalysisId("");
+      }
+    }
+  };
+
+  const copyAnalysisIntoBrief = () => {
+    if (!selectedAnalysis) return;
+    const parts = [
+      selectedAnalysis.summary ? `Summary: ${selectedAnalysis.summary}` : null,
+      selectedAnalysis.requirements ? `Requirements: ${selectedAnalysis.requirements}` : null,
+      selectedAnalysis.budget ? `Budget: ${selectedAnalysis.budget}` : null,
+      selectedAnalysis.timeline ? `Timeline: ${selectedAnalysis.timeline}` : null,
+      selectedAnalysis.intent ? `Intent: ${selectedAnalysis.intent}` : null,
+      selectedAnalysis.objections && selectedAnalysis.objections !== "None detected"
+        ? `Objections: ${selectedAnalysis.objections}`
+        : null,
+    ].filter(Boolean);
+    if (parts.length === 0) return;
+    setBrief((prev) => (prev.trim() ? `${prev.trim()}\n\n${parts.join("\n")}` : parts.join("\n")));
+  };
+
   const activeRecipientEmail =
     selected?.contact?.email ??
     contacts.find((contact) => contact.id === contactId)?.email ??
@@ -350,7 +394,7 @@ export default function ScriptsPage() {
                 <span className={UI.label}>Contact</span>
                 <select
                   value={contactId}
-                  onChange={(event) => setContactId(event.target.value)}
+                  onChange={(event) => handleSelectContact(event.target.value)}
                   className={UI.inputCompact}
                 >
                   <option value="">Account-level</option>
@@ -367,7 +411,7 @@ export default function ScriptsPage() {
                 <span className={UI.label}>Lead analysis</span>
                 <select
                   value={leadAnalysisId}
-                  onChange={(event) => setLeadAnalysisId(event.target.value)}
+                  onChange={(event) => handleSelectAnalysis(event.target.value)}
                   className={UI.inputCompact}
                 >
                   <option value="">None</option>
@@ -380,6 +424,73 @@ export default function ScriptsPage() {
                 </select>
               </label>
             </div>
+
+            {selectedAnalysis && (
+              <div className="space-y-2.5 rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-[12px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-[#0D0E11]">Lead intelligence attached</span>
+                    <TemperatureBadge
+                      temperature={selectedAnalysis.temperature}
+                      score={selectedAnalysis.leadScore}
+                    />
+                    {typeof selectedAnalysis.dealProbability === "number" && (
+                      <span className="text-[11px] tabular-nums text-[#606673]">
+                        {selectedAnalysis.dealProbability}% close prob.
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={copyAnalysisIntoBrief}
+                    className="rounded-[5px] border border-[#D1D5DB] bg-white px-2 py-0.5 text-[11px] font-medium text-[#1F2329] transition-colors hover:bg-[#F3F4F6] cursor-pointer"
+                  >
+                    Copy into brief
+                  </button>
+                </div>
+
+                {selectedAnalysis.summary && (
+                  <p className="leading-relaxed text-[#374151]">{selectedAnalysis.summary}</p>
+                )}
+
+                <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 sm:grid-cols-2 text-[11.5px]">
+                  {selectedAnalysis.requirements && (
+                    <div className="sm:col-span-2">
+                      <span className="font-medium text-[#606673]">Requirements: </span>
+                      <span className="text-[#1F2329]">{selectedAnalysis.requirements}</span>
+                    </div>
+                  )}
+                  {selectedAnalysis.budget && (
+                    <div>
+                      <span className="font-medium text-[#606673]">Budget: </span>
+                      <span className="text-[#1F2329]">{selectedAnalysis.budget}</span>
+                    </div>
+                  )}
+                  {selectedAnalysis.timeline && (
+                    <div>
+                      <span className="font-medium text-[#606673]">Timeline: </span>
+                      <span className="text-[#1F2329]">{selectedAnalysis.timeline}</span>
+                    </div>
+                  )}
+                  {selectedAnalysis.intent && (
+                    <div className="sm:col-span-2">
+                      <span className="font-medium text-[#606673]">Intent: </span>
+                      <span className="text-[#1F2329]">{selectedAnalysis.intent}</span>
+                    </div>
+                  )}
+                  {selectedAnalysis.objections && selectedAnalysis.objections !== "None detected" && (
+                    <div className="sm:col-span-2">
+                      <span className="font-medium text-[#606673]">Objections: </span>
+                      <span className="text-[#1F2329]">{selectedAnalysis.objections}</span>
+                    </div>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-[#606673]">
+                  All extracted fields{selectedAnalysis.transcript ? " and the source transcript" : ""} will be sent automatically when generating the script.
+                </p>
+              </div>
+            )}
 
             <label className="block space-y-1">
               <span className={UI.label}>Purpose</span>
