@@ -145,55 +145,68 @@ export async function persistContacts(
   let recordsCreated = 0;
   let recordsUpdated = 0;
 
-  await prisma.$transaction(async (transaction) => {
-    for (const contact of contacts) {
-      const existing = await transaction.externalRecord.findUnique({
-        where: {
-          connectionId_objectType_externalId: {
-            connectionId,
-            objectType: "CONTACT",
-            externalId: contact.id,
-          },
-        },
-      });
+  if (contacts.length === 0) {
+    return { recordsCreated, recordsUpdated };
+  }
 
-      const data = {
-        firstName: contact.first_name,
-        lastName: contact.last_name,
-        email: contact.email || null,
-        phone: contact.phone || null,
-        company: contact.company || null,
-      };
+  const existingRecords = await prisma.externalRecord.findMany({
+    where: {
+      connectionId,
+      objectType: "CONTACT",
+      externalId: { in: contacts.map((contact) => contact.id) },
+    },
+    select: { id: true, externalId: true, contactId: true },
+  });
+  const existingByExternalId = new Map(existingRecords.map((record) => [record.externalId, record]));
 
-      if (existing?.contactId) {
-        await transaction.contact.update({ where: { id: existing.contactId }, data });
-        await transaction.externalRecord.update({
-          where: { id: existing.id },
-          data: { lastSyncedAt: new Date() },
-        });
-        recordsUpdated += 1;
-        continue;
-      }
+  const BATCH_SIZE = 8;
+  for (let i = 0; i < contacts.length; i += BATCH_SIZE) {
+    const batch = contacts.slice(i, i + BATCH_SIZE);
+    const results = await Promise.all(
+      batch.map(async (contact) => {
+        const existing = existingByExternalId.get(contact.id);
+        const data = {
+          firstName: contact.first_name,
+          lastName: contact.last_name,
+          email: contact.email || null,
+          phone: contact.phone || null,
+          company: contact.company || null,
+        };
 
-      await transaction.contact.create({
-        data: {
-          organizationId: context.user.organizationId,
-          clientAccountId: context.activeClientAccountId,
-          ...data,
-          externalRecords: {
-            create: {
-              clientAccountId: context.activeClientAccountId,
-              connectionId,
-              objectType: "CONTACT",
-              externalId: contact.id,
-              lastSyncedAt: new Date(),
+        if (existing?.contactId) {
+          await prisma.contact.update({ where: { id: existing.contactId }, data });
+          await prisma.externalRecord.update({
+            where: { id: existing.id },
+            data: { lastSyncedAt: new Date() },
+          });
+          return "updated" as const;
+        }
+
+        await prisma.contact.create({
+          data: {
+            organizationId: context.user.organizationId,
+            clientAccountId: context.activeClientAccountId,
+            ...data,
+            externalRecords: {
+              create: {
+                clientAccountId: context.activeClientAccountId,
+                connectionId,
+                objectType: "CONTACT",
+                externalId: contact.id,
+                lastSyncedAt: new Date(),
+              },
             },
           },
-        },
-      });
-      recordsCreated += 1;
+        });
+        return "created" as const;
+      }),
+    );
+
+    for (const outcome of results) {
+      if (outcome === "updated") recordsUpdated += 1;
+      else recordsCreated += 1;
     }
-  });
+  }
 
   return { recordsCreated, recordsUpdated };
 }

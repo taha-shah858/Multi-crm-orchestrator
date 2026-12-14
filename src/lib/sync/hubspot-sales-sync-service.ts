@@ -115,31 +115,49 @@ async function persistPipelines(context: RequestContext, connection: Integration
 
 async function persistCompanies(context: RequestContext, connection: IntegrationConnection, snapshot: SalesCrmSnapshot, counts: CategoryCounts) {
   counts.companies.read = snapshot.companies.length;
-  const ids = await mappedIds(connection.id);
-  for (const company of snapshot.companies) {
-    const mapping = await prisma.externalRecord.findUnique({ where: { connectionId_objectType_externalId: { connectionId: connection.id, objectType: "COMPANY", externalId: company.id } } });
-    const ownerId = clean(company.properties.hubspot_owner_id);
-    const data = {
-      name: clean(company.properties.name) ?? `HubSpot company ${company.id}`,
-      domain: clean(company.properties.domain),
-      website: clean(company.properties.website),
-      phone: clean(company.properties.phone),
-      industry: clean(company.properties.industry),
-      city: clean(company.properties.city),
-      state: clean(company.properties.state),
-      country: clean(company.properties.country),
-      address: clean(company.properties.address),
-      crmOwnerId: ownerId ? ids.owners.get(ownerId) ?? null : null,
-      sourceMetadata: jsonProperties(company.properties),
-    } satisfies Prisma.CrmCompanyUncheckedUpdateInput;
-    if (mapping?.crmCompanyId) {
-      await prisma.crmCompany.update({ where: { id: mapping.crmCompanyId }, data });
-      await prisma.externalRecord.update({ where: { id: mapping.id }, data: { lastSyncedAt: new Date() } });
-      counts.companies.updated += 1;
-    } else {
-      const created = await prisma.crmCompany.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, ...data } });
-      await prisma.externalRecord.upsert({ where: { connectionId_objectType_externalId: { connectionId: connection.id, objectType: "COMPANY", externalId: company.id } }, create: { clientAccountId: context.activeClientAccountId, connectionId: connection.id, objectType: "COMPANY", externalId: company.id, crmCompanyId: created.id, lastSyncedAt: new Date() }, update: { crmCompanyId: created.id, lastSyncedAt: new Date() } });
-      counts.companies.created += 1;
+  if (snapshot.companies.length === 0) return;
+  const [ids, existingRecords] = await Promise.all([
+    mappedIds(connection.id),
+    prisma.externalRecord.findMany({
+      where: { connectionId: connection.id, objectType: "COMPANY", externalId: { in: snapshot.companies.map((c) => c.id) } },
+      select: { id: true, externalId: true, crmCompanyId: true },
+    }),
+  ]);
+  const existingByExternalId = new Map(existingRecords.map((record) => [record.externalId, record]));
+
+  const BATCH_SIZE = 8;
+  for (let i = 0; i < snapshot.companies.length; i += BATCH_SIZE) {
+    const batch = snapshot.companies.slice(i, i + BATCH_SIZE);
+    const outcomes = await Promise.all(
+      batch.map(async (company) => {
+        const mapping = existingByExternalId.get(company.id);
+        const ownerId = clean(company.properties.hubspot_owner_id);
+        const data = {
+          name: clean(company.properties.name) ?? `HubSpot company ${company.id}`,
+          domain: clean(company.properties.domain),
+          website: clean(company.properties.website),
+          phone: clean(company.properties.phone),
+          industry: clean(company.properties.industry),
+          city: clean(company.properties.city),
+          state: clean(company.properties.state),
+          country: clean(company.properties.country),
+          address: clean(company.properties.address),
+          crmOwnerId: ownerId ? ids.owners.get(ownerId) ?? null : null,
+          sourceMetadata: jsonProperties(company.properties),
+        } satisfies Prisma.CrmCompanyUncheckedUpdateInput;
+        if (mapping?.crmCompanyId) {
+          await prisma.crmCompany.update({ where: { id: mapping.crmCompanyId }, data });
+          await prisma.externalRecord.update({ where: { id: mapping.id }, data: { lastSyncedAt: new Date() } });
+          return "updated" as const;
+        }
+        const created = await prisma.crmCompany.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, ...data } });
+        await prisma.externalRecord.upsert({ where: { connectionId_objectType_externalId: { connectionId: connection.id, objectType: "COMPANY", externalId: company.id } }, create: { clientAccountId: context.activeClientAccountId, connectionId: connection.id, objectType: "COMPANY", externalId: company.id, crmCompanyId: created.id, lastSyncedAt: new Date() }, update: { crmCompanyId: created.id, lastSyncedAt: new Date() } });
+        return "created" as const;
+      }),
+    );
+    for (const outcome of outcomes) {
+      if (outcome === "updated") counts.companies.updated += 1;
+      else counts.companies.created += 1;
     }
   }
 }
@@ -200,13 +218,32 @@ async function persistDeals(context: RequestContext, connection: IntegrationConn
 
 async function applyContactAssociations(connection: IntegrationConnection, snapshot: SalesCrmSnapshot) {
   const ids = await mappedIds(connection.id);
-  for (const record of snapshot.contactRecords) {
-    const contactId = ids.contacts.get(record.id);
-    if (!contactId) continue;
-    const companyId = record.associations.companies.map((id) => ids.companies.get(id)).find(Boolean) ?? null;
-    const ownerExternalId = clean(record.properties.hubspot_owner_id);
-    const company = companyId ? await prisma.crmCompany.findUnique({ where: { id: companyId }, select: { name: true } }) : null;
-    await prisma.contact.update({ where: { id: contactId }, data: { crmCompanyId: companyId, crmOwnerId: ownerExternalId ? ids.owners.get(ownerExternalId) ?? null : null, ...(company ? { company: company.name } : {}) } });
+  const companyIds = [...new Set([...ids.companies.values()])];
+  const companies = companyIds.length
+    ? await prisma.crmCompany.findMany({ where: { id: { in: companyIds } }, select: { id: true, name: true } })
+    : [];
+  const companyNameById = new Map(companies.map((c) => [c.id, c.name]));
+
+  const BATCH_SIZE = 8;
+  for (let i = 0; i < snapshot.contactRecords.length; i += BATCH_SIZE) {
+    const batch = snapshot.contactRecords.slice(i, i + BATCH_SIZE);
+    await Promise.all(
+      batch.map(async (record) => {
+        const contactId = ids.contacts.get(record.id);
+        if (!contactId) return;
+        const companyId = record.associations.companies.map((id) => ids.companies.get(id)).find(Boolean) ?? null;
+        const ownerExternalId = clean(record.properties.hubspot_owner_id);
+        const companyName = companyId ? companyNameById.get(companyId) ?? null : null;
+        await prisma.contact.update({
+          where: { id: contactId },
+          data: {
+            crmCompanyId: companyId,
+            crmOwnerId: ownerExternalId ? ids.owners.get(ownerExternalId) ?? null : null,
+            ...(companyName ? { company: companyName } : {}),
+          },
+        });
+      }),
+    );
   }
 }
 
