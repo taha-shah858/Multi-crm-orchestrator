@@ -9,7 +9,7 @@ import { getIntegrationAdapter } from "@/lib/integrations/registry";
 import type { ProviderSalesRecord, SalesCrmSnapshot } from "@/lib/integrations/types";
 import type { RequestContext } from "@/lib/models/canonical";
 import type { ContactSyncSummary } from "@/lib/sync/contact-sync-service";
-import { persistContacts } from "@/lib/sync/contact-sync-service";
+import { matchClientAccountIdByCompany, persistContacts } from "@/lib/sync/contact-sync-service";
 import { normalizeRichTextToPlainText } from "@/lib/text/plain-text";
 
 type Counts = { read: number; created: number; updated: number; failed: number };
@@ -216,8 +216,14 @@ async function persistDeals(context: RequestContext, connection: IntegrationConn
   }
 }
 
-async function applyContactAssociations(connection: IntegrationConnection, snapshot: SalesCrmSnapshot) {
-  const ids = await mappedIds(connection.id);
+async function applyContactAssociations(context: RequestContext, connection: IntegrationConnection, snapshot: SalesCrmSnapshot) {
+  const [ids, orgClients] = await Promise.all([
+    mappedIds(connection.id),
+    prisma.clientAccount.findMany({
+      where: { organizationId: context.user.organizationId },
+      select: { id: true, name: true, brandName: true },
+    }),
+  ]);
   const companyIds = [...new Set([...ids.companies.values()])];
   const companies = companyIds.length
     ? await prisma.crmCompany.findMany({ where: { id: { in: companyIds } }, select: { id: true, name: true } })
@@ -234,12 +240,19 @@ async function applyContactAssociations(connection: IntegrationConnection, snaps
         const companyId = record.associations.companies.map((id) => ids.companies.get(id)).find(Boolean) ?? null;
         const ownerExternalId = clean(record.properties.hubspot_owner_id);
         const companyName = companyId ? companyNameById.get(companyId) ?? null : null;
+        const effectiveCompanyName = companyName ?? clean(record.properties.company);
+        const matchedClientAccountId = matchClientAccountIdByCompany(
+          orgClients,
+          effectiveCompanyName,
+          context.activeClientAccountId,
+        );
         await prisma.contact.update({
           where: { id: contactId },
           data: {
             crmCompanyId: companyId,
             crmOwnerId: ownerExternalId ? ids.owners.get(ownerExternalId) ?? null : null,
             ...(companyName ? { company: companyName } : {}),
+            ...(effectiveCompanyName ? { clientAccountId: matchedClientAccountId } : {}),
           },
         });
       }),
@@ -387,7 +400,7 @@ export async function syncHubSpotSalesCrm(context: RequestContext, connection: I
     const contactCounts = await persistContacts(context, connection.id, snapshot.contacts);
     counts.contacts.created = contactCounts.recordsCreated;
     counts.contacts.updated = contactCounts.recordsUpdated;
-    await applyContactAssociations(connection, snapshot);
+    await applyContactAssociations(context, connection, snapshot);
     await persistDeals(context, connection, snapshot, counts);
     await persistActivities(context, connection, snapshot, counts);
     await pruneRemovedHubSpotRecords(connection, snapshot);

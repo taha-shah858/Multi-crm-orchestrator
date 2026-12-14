@@ -137,6 +137,21 @@ export async function prepareActiveClientSync(context: RequestContext) {
   markClientAccessVerified(context, context.activeClientAccountId);
 }
 
+export function matchClientAccountIdByCompany(
+  clientAccounts: Array<{ id: string; name: string; brandName: string }>,
+  companyName: string | null | undefined,
+  fallbackClientAccountId: string,
+): string {
+  const normalized = companyName?.trim().toLowerCase();
+  if (!normalized) return fallbackClientAccountId;
+  const matched = clientAccounts.find(
+    (client) =>
+      client.name.trim().toLowerCase() === normalized ||
+      client.brandName.trim().toLowerCase() === normalized,
+  );
+  return matched?.id ?? fallbackClientAccountId;
+}
+
 export async function persistContacts(
   context: RequestContext,
   connectionId: string,
@@ -149,14 +164,20 @@ export async function persistContacts(
     return { recordsCreated, recordsUpdated };
   }
 
-  const existingRecords = await prisma.externalRecord.findMany({
-    where: {
-      connectionId,
-      objectType: "CONTACT",
-      externalId: { in: contacts.map((contact) => contact.id) },
-    },
-    select: { id: true, externalId: true, contactId: true },
-  });
+  const [existingRecords, orgClients] = await Promise.all([
+    prisma.externalRecord.findMany({
+      where: {
+        connectionId,
+        objectType: "CONTACT",
+        externalId: { in: contacts.map((contact) => contact.id) },
+      },
+      select: { id: true, externalId: true, contactId: true },
+    }),
+    prisma.clientAccount.findMany({
+      where: { organizationId: context.user.organizationId },
+      select: { id: true, name: true, brandName: true },
+    }),
+  ]);
   const existingByExternalId = new Map(existingRecords.map((record) => [record.externalId, record]));
 
   const BATCH_SIZE = 8;
@@ -165,19 +186,25 @@ export async function persistContacts(
     const results = await Promise.all(
       batch.map(async (contact) => {
         const existing = existingByExternalId.get(contact.id);
+        const resolvedClientAccountId = matchClientAccountIdByCompany(
+          orgClients,
+          contact.company,
+          context.activeClientAccountId,
+        );
         const data = {
           firstName: contact.first_name,
           lastName: contact.last_name,
           email: contact.email || null,
           phone: contact.phone || null,
           company: contact.company || null,
+          clientAccountId: resolvedClientAccountId,
         };
 
         if (existing?.contactId) {
           await prisma.contact.update({ where: { id: existing.contactId }, data });
           await prisma.externalRecord.update({
             where: { id: existing.id },
-            data: { lastSyncedAt: new Date() },
+            data: { clientAccountId: resolvedClientAccountId, lastSyncedAt: new Date() },
           });
           return "updated" as const;
         }
@@ -185,11 +212,10 @@ export async function persistContacts(
         await prisma.contact.create({
           data: {
             organizationId: context.user.organizationId,
-            clientAccountId: context.activeClientAccountId,
             ...data,
             externalRecords: {
               create: {
-                clientAccountId: context.activeClientAccountId,
+                clientAccountId: resolvedClientAccountId,
                 connectionId,
                 objectType: "CONTACT",
                 externalId: contact.id,
