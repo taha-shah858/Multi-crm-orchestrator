@@ -388,6 +388,26 @@ export default function CalendarPage() {
     event.preventDefault();
     const version = requestVersion.current;
     const clientId = activeClientAccount.id;
+    const parsedStart = new Date(form.startTime);
+    const parsedEnd = new Date(form.endTime);
+    if (Number.isNaN(parsedStart.getTime()) || Number.isNaN(parsedEnd.getTime())) {
+      setMessage({ tone: "error", text: "Enter a valid start and end date and time." });
+      return;
+    }
+    if (parsedEnd <= parsedStart) {
+      setMessage({ tone: "error", text: "End time must be after the start time." });
+      return;
+    }
+    const isReschedulingTime = Boolean(
+      editing && parsedStart.getTime() !== new Date(editing.startTime).getTime(),
+    );
+    if ((!editing || (isReschedulingTime && form.status !== "CANCELLED")) && parsedStart.getTime() < Date.now()) {
+      setMessage({
+        tone: "error",
+        text: "Meetings cannot be booked in the past. Choose a future date and time.",
+      });
+      return;
+    }
     setIsWorking(true);
     setMessage(null);
     try {
@@ -843,6 +863,9 @@ export default function CalendarPage() {
         subtitle="All times and calendar invites are confirmed by the agent before booking."
       >
         <form onSubmit={submit} className="space-y-4">
+          {message && message.tone === "error" && (
+            <InlineAlert tone="error">{message.text}</InlineAlert>
+          )}
           <CalendarBookingFields
             value={form}
             onChange={(patch) => {
@@ -885,6 +908,7 @@ export default function CalendarPage() {
                 required
                 disabled={readOnly || lockedCalendly}
                 type="datetime-local"
+                min={!editing ? localDateTime(new Date().toISOString()) : undefined}
                 value={form.startTime}
                 onChange={(event) => setForm({ ...form, startTime: event.target.value })}
                 className={`${UI.input} tabular-nums`}
@@ -896,6 +920,7 @@ export default function CalendarPage() {
                 required
                 disabled={readOnly || lockedCalendly}
                 type="datetime-local"
+                min={form.startTime || (!editing ? localDateTime(new Date().toISOString()) : undefined)}
                 value={form.endTime}
                 onChange={(event) => setForm({ ...form, endTime: event.target.value })}
                 className={`${UI.input} tabular-nums`}

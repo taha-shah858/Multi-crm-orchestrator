@@ -111,7 +111,9 @@ async function connect(provider, who = user) {
   await completeCalendarConnection(who, provider, url.searchParams.get("state"), "test-code", marker);
   return url;
 }
-const booking = (provider, extra = {}) => ({ title: "Client follow-up", description: "Discuss requirements", startTime: "2026-11-01T10:00:00Z", endTime: "2026-11-01T10:30:00Z", provider, contactId: ids.contact, ...extra });
+const futureStart = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+const futureEnd = new Date(futureStart.getTime() + 30 * 60 * 1000);
+const booking = (provider, extra = {}) => ({ title: "Client follow-up", description: "Discuss requirements", startTime: futureStart.toISOString(), endTime: futureEnd.toISOString(), provider, contactId: ids.contact, ...extra });
 async function token(userId) { const value = randomUUID(); await prisma.authSession.create({ data: { userId, tokenHash: createHash("sha256").update(value).digest("hex"), expiresAt: new Date(Date.now() + 600000) } }); return value; }
 function request(url, session, body, client = ids.client) { return new NextRequest(`http://localhost:3005${url}`, { method: body === undefined ? "GET" : "POST", headers: { ...(session ? { cookie: `multi_crm_session=${session}; multi_crm_active_client=${client}` } : {}), "content-type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); }
 async function main() {
@@ -191,7 +193,7 @@ async function main() {
     const invited = await createAppointment(context, booking("GOOGLE", { sendInvite: true }), marker);
     sent = calls.find(call => call.body?.id === invited.externalId);
     assert.equal(sent.body.attendees[0].email, "prospect@example.test"); assert.equal(new URL(sent.url).searchParams.get("sendUpdates"), "all");
-    google = await updateAppointment(context, google.id, { title: "Changed", startTime: "2026-11-01T11:00:00Z", endTime: "2026-11-01T11:30:00Z" }, marker);
+    google = await updateAppointment(context, google.id, { title: "Changed", startTime: new Date(futureStart.getTime() + 3600000).toISOString(), endTime: new Date(futureEnd.getTime() + 3600000).toISOString() }, marker);
     assert.equal(remoteEvents.get(google.externalId).summary, "Changed");
     remoteEvents.get(google.externalId).summary = "Changed in Google";
     assert.equal((await syncCalendarAppointment(context, google.id, marker, "PULL")).title, "Changed in Google");
@@ -204,7 +206,7 @@ async function main() {
     assert.equal(sent.body.start.timeZone, "UTC"); assert.equal(sent.body.attendees[0].emailAddress.address, "prospect@example.test");
     outlook = await updateAppointment(context, outlook.id, { description: "Updated notes" }, marker);
     assert.equal(remoteEvents.get(outlook.externalId).body.content, "Updated notes");
-    assert.equal((await syncCalendarAppointment(context, outlook.id, marker, "PULL")).startTime.toISOString(), "2026-11-01T10:00:00.000Z");
+    assert.equal((await syncCalendarAppointment(context, outlook.id, marker, "PULL")).startTime.toISOString(), futureStart.toISOString());
     await updateAppointment(context, outlook.id, { status: "CANCELLED" }, marker);
     assert.equal(remoteEvents.has(outlook.externalId), false);
     await assert.rejects(updateAppointment(context, outlook.id, { status: "SCHEDULED" }, marker), error => error.status === 422);
@@ -299,6 +301,7 @@ async function main() {
     assert.equal(forged.status, 303); assert.match(forged.headers.get("location"), /^http:\/\/localhost:3005\/calendar\?calendarError=connection_failed$/);
     await assert.rejects(listCalendarWorkspace({ user: { ...user, organizationId: ids.foreign }, activeClientAccountId: ids.client }), error => error.status === 403);
     await assert.rejects(createAppointment(context, booking("MANUAL", { timeZone: "Invalid/Timezone" }), marker), error => error.status === 422);
+    await assert.rejects(createAppointment(context, booking("MANUAL", { startTime: new Date(Date.now() - 3600000).toISOString(), endTime: new Date(Date.now() - 1800000).toISOString() }), marker), error => error.status === 422 && /past/i.test(error.safeMessage));
     assert.ok(await prisma.auditLog.count({ where: { organizationId: ids.org, action: "APPOINTMENT_SYNC_FAILED" } }));
     passed("HTTP routes maintain session, agency, client and booking-owner boundaries and return safe errors");
     console.log(`${checks} calendar provider integration checks passed.`);

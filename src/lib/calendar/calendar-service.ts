@@ -88,6 +88,9 @@ export async function createAppointment(context: RequestContext, input: Appointm
   const startTime = date(input.startTime, "start time");
   const endTime = date(input.endTime, "end time");
   if (!title || endTime <= startTime) throw new AppError("INVALID_APPOINTMENT_INPUT", 422, "Invalid appointment details.", "Enter a title and an end time after the start time.");
+  if (startTime.getTime() < Date.now()) {
+    throw new AppError("INVALID_APPOINTMENT_INPUT", 422, "Cannot book an appointment in the past.", "Meetings cannot be booked in the past. Choose a future date and time.");
+  }
   const selectedProvider = provider(input.provider);
   const links = await validateLinks(context, input);
   const remote = isRemoteCalendarProvider(selectedProvider);
@@ -124,6 +127,14 @@ export async function updateAppointment(context: RequestContext, id: string, inp
     const title = input.title === undefined ? existing.title : text(input.title);
     if (!title || endTime <= startTime) throw new AppError("INVALID_APPOINTMENT_INPUT", 422, "Invalid appointment details.", "Enter a title and an end time after the start time.");
     const nextStatus = input.status === undefined ? existing.status : status(input.status);
+    if (
+      input.startTime !== undefined &&
+      startTime.getTime() !== existing.startTime.getTime() &&
+      nextStatus !== "CANCELLED" &&
+      startTime.getTime() < Date.now()
+    ) {
+      throw new AppError("INVALID_APPOINTMENT_INPUT", 422, "Cannot reschedule an appointment to the past.", "Meetings cannot be rescheduled to a past time. Choose a future date and time.");
+    }
     if (remote && existing.status === "CANCELLED" && nextStatus !== "CANCELLED") throw new AppError("INVALID_APPOINTMENT_INPUT", 422, "Cannot reopen a cancelled external booking.", "Create a new meeting to book another time.");
     const description = input.description === undefined ? existing.description : text(input.description) || null;
     if (existing.provider === "CALENDLY" && existing.externalId && (startTime.getTime() !== existing.startTime.getTime() || endTime.getTime() !== existing.endTime.getTime() || title !== existing.title || description !== existing.description)) throw new AppError("INVALID_APPOINTMENT_INPUT", 422, "Calendly does not edit bookings through this endpoint.", "Use the Calendly reschedule link, then refresh the meeting here.");
