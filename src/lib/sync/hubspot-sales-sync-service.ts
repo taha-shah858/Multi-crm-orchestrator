@@ -281,6 +281,80 @@ async function persistActivities(context: RequestContext, connection: Integratio
   }
 }
 
+async function pruneRemovedHubSpotRecords(connection: IntegrationConnection, snapshot: SalesCrmSnapshot) {
+  const failedCategories = new Set(snapshot.failures.map((failure) => failure.category));
+
+  if (!failedCategories.has("contacts")) {
+    const activeContactExternalIds = snapshot.contacts.map((contact) => contact.id);
+    const staleContactMappings = await prisma.externalRecord.findMany({
+      where: {
+        connectionId: connection.id,
+        objectType: "CONTACT",
+        ...(activeContactExternalIds.length ? { externalId: { notIn: activeContactExternalIds } } : {}),
+      },
+      select: { id: true, contactId: true },
+    });
+
+    if (staleContactMappings.length > 0) {
+      await prisma.externalRecord.deleteMany({
+        where: { id: { in: staleContactMappings.map((record) => record.id) } },
+      });
+
+      const candidateContactIds = [
+        ...new Set(staleContactMappings.map((record) => record.contactId).filter((id): id is string => Boolean(id))),
+      ];
+      if (candidateContactIds.length > 0) {
+        await prisma.contact.deleteMany({
+          where: {
+            id: { in: candidateContactIds },
+            externalRecords: { none: {} },
+            deals: { none: {} },
+            dealLinks: { none: {} },
+            appointments: { none: {} },
+            timeLogs: { none: {} },
+            documents: { none: {} },
+          },
+        });
+      }
+    }
+  }
+
+  if (!failedCategories.has("companies")) {
+    const activeCompanyExternalIds = snapshot.companies.map((company) => company.id);
+    const staleCompanyMappings = await prisma.externalRecord.findMany({
+      where: {
+        connectionId: connection.id,
+        objectType: "COMPANY",
+        ...(activeCompanyExternalIds.length ? { externalId: { notIn: activeCompanyExternalIds } } : {}),
+      },
+      select: { id: true, crmCompanyId: true },
+    });
+
+    if (staleCompanyMappings.length > 0) {
+      await prisma.externalRecord.deleteMany({
+        where: { id: { in: staleCompanyMappings.map((record) => record.id) } },
+      });
+
+      const candidateCompanyIds = [
+        ...new Set(staleCompanyMappings.map((record) => record.crmCompanyId).filter((id): id is string => Boolean(id))),
+      ];
+      if (candidateCompanyIds.length > 0) {
+        await prisma.contact.updateMany({
+          where: { crmCompanyId: { in: candidateCompanyIds } },
+          data: { crmCompanyId: null },
+        });
+        await prisma.crmCompany.deleteMany({
+          where: {
+            id: { in: candidateCompanyIds },
+            externalRecords: { none: {} },
+            deals: { none: {} },
+          },
+        });
+      }
+    }
+  }
+}
+
 export async function syncHubSpotSalesCrm(context: RequestContext, connection: IntegrationConnection, requestId: string): Promise<ContactSyncSummary> {
   await assertClientAccess(context.user, context.activeClientAccountId);
   const isCompanyConnection = connection.ownershipType === "COMPANY" && connection.organizationId === context.user.organizationId;
@@ -316,6 +390,7 @@ export async function syncHubSpotSalesCrm(context: RequestContext, connection: I
     await applyContactAssociations(connection, snapshot);
     await persistDeals(context, connection, snapshot, counts);
     await persistActivities(context, connection, snapshot, counts);
+    await pruneRemovedHubSpotRecords(connection, snapshot);
 
     for (const failure of snapshot.failures) {
       const category = counts[failure.category] ?? counts.activities;
