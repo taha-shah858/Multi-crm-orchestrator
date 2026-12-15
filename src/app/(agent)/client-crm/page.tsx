@@ -1265,9 +1265,9 @@ export default function ClientCrmPage() {
       {/* Close & Handoff to Zoho Modal */}
       {isHandoffModalOpen && (
         <div className="dashboard-overlay flex items-center justify-center p-4">
-          <div className="w-full max-w-xl space-y-4 rounded-[12px] border border-[#E5E7EB] bg-white p-6 shadow-2xl">
+          <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-[12px] border border-[#E5E7EB] bg-white shadow-2xl">
             {/* Modal Header */}
-            <div className="flex items-start justify-between border-b border-[#E5E7EB] pb-3">
+            <div className="flex shrink-0 items-start justify-between border-b border-[#E5E7EB] px-6 py-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-[#4B5162]" />
@@ -1283,6 +1283,7 @@ export default function ClientCrmPage() {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setIsHandoffModalOpen(false);
                   setHandoffModalDeal(null);
@@ -1293,7 +1294,8 @@ export default function ClientCrmPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmitHandoff} className="space-y-4">
+            <form onSubmit={handleSubmitHandoff} className="flex min-h-0 flex-1 flex-col">
+              <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
               {/* Target Deal Selection / Display */}
               <div className="space-y-1.5">
                 <label className="text-[11px] font-sans text-slate-500 uppercase tracking-wider block">
@@ -1410,8 +1412,10 @@ export default function ClientCrmPage() {
                 </p>
               </div>
 
+              </div>
+
               {/* Footer Actions */}
-              <div className="flex items-center justify-end gap-2 border-t border-[#E5E7EB] pt-3">
+              <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[#E5E7EB] bg-white px-6 py-3.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -1448,9 +1452,9 @@ export default function ClientCrmPage() {
       {/* Create New Deal Modal */}
       {isCreateDealModalOpen && (
         <div className="dashboard-overlay flex items-center justify-center p-4">
-          <div className="w-full max-w-xl space-y-4 rounded-[12px] border border-[#E5E7EB] bg-white p-6 shadow-2xl">
+          <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-[12px] border border-[#E5E7EB] bg-white shadow-2xl">
             {/* Modal Header */}
-            <div className="flex items-start justify-between border-b border-[#E5E7EB] pb-3">
+            <div className="flex shrink-0 items-start justify-between border-b border-[#E5E7EB] px-6 py-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <DollarSign className="h-4 w-4 text-[#4B5162]" />
@@ -1466,6 +1470,7 @@ export default function ClientCrmPage() {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setIsCreateDealModalOpen(false);
                   setDealContactTarget(null);
@@ -1476,7 +1481,8 @@ export default function ClientCrmPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateDealSubmit} className="space-y-4">
+            <form onSubmit={handleCreateDealSubmit} className="flex min-h-0 flex-1 flex-col">
+              <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
               {/* Target Contact Selector */}
               <div className="space-y-1.5">
                 <label className="text-[11px] font-sans text-slate-500 uppercase tracking-wider block">
@@ -1665,8 +1671,10 @@ export default function ClientCrmPage() {
                 </div>
               )}
 
+              </div>
+
               {/* Footer Actions */}
-              <div className="flex items-center justify-end gap-2 border-t border-[#E5E7EB] pt-3">
+              <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[#E5E7EB] bg-white px-6 py-3.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -1690,7 +1698,7 @@ export default function ClientCrmPage() {
                   ) : createDealForm.status === "CLOSED_WON" ? (
                     <>
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>Create & Handoff to {providerDisplayName}</span>
+                      <span>Close & Handoff to {providerDisplayName}</span>
                     </>
                   ) : (
                     <>

@@ -64,11 +64,38 @@ async function hubSpotRequest<T>(token: string, path: string, init: RequestInit 
   }
 
   const status = response?.status ?? 502;
+  let hubSpotErrorDetail = "";
+  if (response && (status === 400 || status === 409)) {
+    try {
+      const errorBody = (await response.json()) as { message?: unknown };
+      if (typeof errorBody?.message === "string") {
+        hubSpotErrorDetail = errorBody.message.trim();
+      }
+    } catch {
+      // Ignore non-JSON error bodies.
+    }
+  }
   if (status === 401) {
     throw new AppError("EXTERNAL_SERVICE_ERROR", 502, "HubSpot authentication failed.", "HubSpot authentication needs attention. Reconnect the client account.");
   }
   if (status === 403) {
     throw new AppError("EXTERNAL_SERVICE_ERROR", 502, "HubSpot rejected the requested sales CRM scope.", "HubSpot is missing a required CRM permission. Update the app scopes and reconnect the client account.");
+  }
+  if (status === 409) {
+    throw new AppError(
+      "EXTERNAL_SERVICE_ERROR",
+      409,
+      hubSpotErrorDetail || "HubSpot rejected the request due to a conflicting record.",
+      "A contact with this email already exists in HubSpot. Sync agency leads or use a different email.",
+    );
+  }
+  if (status === 400) {
+    throw new AppError(
+      "INVALID_CONTACT_INPUT",
+      422,
+      hubSpotErrorDetail || "HubSpot rejected the supplied contact properties.",
+      "HubSpot rejected one or more fields. Check the email, phone number, or website format and try again.",
+    );
   }
   if (status === 429) {
     throw new AppError("EXTERNAL_SERVICE_ERROR", 503, "HubSpot rate limit remained active after bounded retries.", "HubSpot is rate limiting synchronization. Wait briefly and retry.");
@@ -191,6 +218,64 @@ async function patchObject(connection: IntegrationConnection, objectType: "conta
     method: "PATCH",
     body: JSON.stringify({ properties: values }),
   });
+}
+
+export async function createHubSpotContact(
+  connection: IntegrationConnection,
+  contact: ContactWriteInput,
+  companyExternalId?: string,
+): Promise<{ id: string }> {
+  const token = await getValidHubSpotAccessToken(connection);
+  const values: Record<string, string> = {};
+  if (contact.firstName.trim()) values.firstname = contact.firstName.trim();
+  if (contact.lastName.trim()) values.lastname = contact.lastName.trim();
+  if (contact.email?.trim()) values.email = contact.email.trim();
+  if (contact.phone?.trim()) values.phone = contact.phone.trim();
+  if (contact.company?.trim()) values.company = contact.company.trim();
+  if (contact.jobTitle?.trim()) values.jobtitle = contact.jobTitle.trim();
+  if (contact.mobilePhone?.trim()) values.mobilephone = contact.mobilePhone.trim();
+  if (contact.website?.trim()) values.website = contact.website.trim();
+  if (contact.address?.trim()) values.address = contact.address.trim();
+
+  const payload: {
+    properties: Record<string, string>;
+    associations?: Array<{
+      to: { id: string };
+      types: Array<{ associationCategory: string; associationTypeId: number }>;
+    }>;
+  } = { properties: values };
+
+  if (companyExternalId) {
+    payload.associations = [
+      {
+        to: { id: companyExternalId },
+        types: [
+          {
+            associationCategory: "HUBSPOT_DEFINED",
+            associationTypeId: 1, // contact_to_company (primary)
+          },
+        ],
+      },
+    ];
+  }
+
+  try {
+    const response = await hubSpotRequest<{ id: string }>(token, "/crm/v3/objects/contacts", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return { id: response.id };
+  } catch (error) {
+    // If an existing company association failed (e.g. stale company ID in HubSpot), retry contact creation without it.
+    if (companyExternalId && error instanceof AppError && (error.code === "INVALID_CONTACT_INPUT" || error.status === 502)) {
+      const response = await hubSpotRequest<{ id: string }>(token, "/crm/v3/objects/contacts", {
+        method: "POST",
+        body: JSON.stringify({ properties: values }),
+      });
+      return { id: response.id };
+    }
+    throw error;
+  }
 }
 
 export function updateHubSpotContact(connection: IntegrationConnection, contactId: string, contact: ContactWriteInput) {

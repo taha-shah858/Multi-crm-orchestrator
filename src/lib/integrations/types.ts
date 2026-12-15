@@ -65,6 +65,10 @@ export interface ContactWriteInput {
   email: string | null;
   phone: string | null;
   company: string | null;
+  jobTitle?: string | null;
+  mobilePhone?: string | null;
+  website?: string | null;
+  address?: string | null;
 }
 
 export interface CompanyWriteInput {
@@ -98,6 +102,7 @@ export interface IntegrationAdapter {
   readonly capabilities: {
     oauth: boolean;
     listContacts: boolean;
+    createContact?: boolean;
     updateContact: boolean;
     salesCrm: boolean;
     updateCompany: boolean;
@@ -106,6 +111,7 @@ export interface IntegrationAdapter {
     disconnect: boolean;
   };
   listContacts?(connection: IntegrationConnection, options?: ContactListOptions): Promise<NormalizedContact[]>;
+  createContact?(connection: IntegrationConnection, contact: ContactWriteInput, companyExternalId?: string): Promise<{ id: string }>;
   updateContact?(connection: IntegrationConnection, externalId: string, contact: ContactWriteInput): Promise<void>;
   fetchSalesCrm?(connection: IntegrationConnection): Promise<SalesCrmSnapshot>;
   updateCompany?(connection: IntegrationConnection, externalId: string, company: CompanyWriteInput): Promise<void>;

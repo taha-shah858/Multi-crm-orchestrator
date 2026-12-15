@@ -1,7 +1,11 @@
 import type { NextRequest } from "next/server";
 import { requireRequestContext } from "@/lib/auth/request-context";
 import { withApiErrorHandling, success } from "@/lib/http/api-response";
-import { getActiveClientContacts, getActiveClientContactSummaries } from "@/lib/sync/contact-sync-service";
+import {
+  createAgencyContact,
+  getActiveClientContacts,
+  getActiveClientContactSummaries,
+} from "@/lib/sync/contact-sync-service";
 
 export const dynamic = "force-dynamic";
 
@@ -20,5 +24,13 @@ export async function GET(request: NextRequest) {
         ? await getActiveClientContactSummaries(context, options)
         : await getActiveClientContacts(context, options);
     return success({ contacts }, requestId);
+  });
+}
+
+export async function POST(request: NextRequest) {
+  return withApiErrorHandling(request, async (requestId) => {
+    const context = await requireRequestContext(request);
+    const result = await createAgencyContact(context, await request.json(), requestId);
+    return success(result, requestId, 201);
   });
 }

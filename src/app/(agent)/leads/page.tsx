@@ -627,7 +627,9 @@ export default function LeadsPage() {
     }
   };
 
-  // Expanded Create Lead State
+  // Create Lead State (persisted to Agency HubSpot CRM + local canonical Contact)
+  const [isCreatingLead, setIsCreatingLead] = useState(false);
+  const [createLeadError, setCreateLeadError] = useState("");
   const [newLead, setNewLead] = useState({
     name: "",
     title: "",
@@ -635,74 +637,76 @@ export default function LeadsPage() {
     email: "",
     phone: "",
     mobile: "",
-    leadSource: "Cold Call",
-    crmSource: "HubSpot" as Lead["crmSource"],
-    leadOwner: "Muhammad Kashif",
-    status: "Attempted to Contact",
-    rating: "Warm" as Lead["rating"],
-    industry: "Technology",
-    annualRevenue: "PKR 0.00",
-    website: "http://",
+    website: "",
     address: "",
     description: "",
   });
 
-  const handleCreateLead = (e: React.FormEvent) => {
+  const existingCompanyNames = Array.from(
+    new Set(
+      leads
+        .map((lead) => lead.companyDetails?.name || lead.company)
+        .filter((company): company is string => Boolean(company && company !== "Independent")),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
+
+  const handleCreateLead = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newLead.name) return;
+    if (!newLead.name.trim() || isCreatingLead) return;
 
-    const variantMap: Record<Lead["crmSource"], Lead["variant"]> = {
-      HubSpot: "neutral",
-      "Mock CRM": "magenta",
-      Zoho: "purple",
-      "Legacy CRM": "magenta",
-    };
+    setIsCreatingLead(true);
+    setCreateLeadError("");
 
-    const created: Lead = {
-      id: `LD-${Math.floor(9000 + Math.random() * 999)}`,
-      name: newLead.name,
-      title: newLead.title || "Key Prospect",
-      company: newLead.company || "Independent",
-      email: newLead.email || "noemail@crm.invalid",
-      phone: newLead.phone || "N/A",
-      mobile: newLead.mobile || "N/A",
-      leadSource: newLead.leadSource,
-      crmSource: newLead.crmSource,
-      pulledFrom: `Direct Manual Entry (${newLead.crmSource})`,
-      pulledAt: new Date().toLocaleString(),
-      syncStatus: "Synced",
-      leadOwner: newLead.leadOwner,
-      status: newLead.status,
-      rating: newLead.rating,
-      score: Math.floor(60 + Math.random() * 35),
-      industry: newLead.industry,
-      annualRevenue: newLead.annualRevenue,
-      website: newLead.website,
-      address: newLead.address || "Unspecified Location",
-      description: newLead.description || "Manually added unified record.",
-      variant: variantMap[newLead.crmSource],
-    };
+    try {
+      const response = await fetch("/api/contacts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newLead.name.trim(),
+          title: newLead.title.trim() || undefined,
+          company: newLead.company.trim() || undefined,
+          email: newLead.email.trim() || undefined,
+          phone: newLead.phone.trim() || undefined,
+          mobile: newLead.mobile.trim() || undefined,
+          website: newLead.website.trim() || undefined,
+          address: newLead.address.trim() || undefined,
+          description: newLead.description.trim() || undefined,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        const message =
+          typeof data.error === "string"
+            ? data.error
+            : data.error?.message || "Unable to create this lead in HubSpot.";
+        throw new Error(message);
+      }
 
-    setLeads([created, ...leads]);
-    setShowCreateModal(false);
-    setNewLead({
-      name: "",
-      title: "",
-      company: "",
-      email: "",
-      phone: "",
-      mobile: "",
-      leadSource: "Cold Call",
-      crmSource: "HubSpot",
-      leadOwner: "Muhammad Kashif",
-      status: "Attempted to Contact",
-      rating: "Warm",
-      industry: "Technology",
-      annualRevenue: "PKR 0.00",
-      website: "http://",
-      address: "",
-      description: "",
-    });
+      const createdName = newLead.name.trim();
+      setShowCreateModal(false);
+      setNewLead({
+        name: "",
+        title: "",
+        company: "",
+        email: "",
+        phone: "",
+        mobile: "",
+        website: "",
+        address: "",
+        description: "",
+      });
+      await loadPersistedContacts(false, false);
+      setImportFeedback({
+        type: "success",
+        message: `Created "${createdName}" in Agency HubSpot CRM and added to Unified Lead Directory.`,
+      });
+    } catch (error) {
+      setCreateLeadError(
+        error instanceof Error ? error.message : "Unable to create this lead in HubSpot.",
+      );
+    } finally {
+      setIsCreatingLead(false);
+    }
   };
 
   const filteredLeads = leads.filter((lead) => {
@@ -842,7 +846,10 @@ export default function LeadsPage() {
                 Export
               </button>
               <button
-                onClick={() => setShowCreateModal(true)}
+                onClick={() => {
+                  setCreateLeadError("");
+                  setShowCreateModal(true);
+                }}
                 className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0D0E11] px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -1602,10 +1609,11 @@ export default function LeadsPage() {
                   <Plus className="w-5 h-5 text-blue-600" /> Add New Lead Record
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Populate complete enterprise fields and map target CRM destination.
+                  Creates the contact in your Agency HubSpot CRM and syncs it into Unified Lead Directory.
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setShowCreateModal(false)}
                 className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
               >
@@ -1613,15 +1621,27 @@ export default function LeadsPage() {
               </button>
             </div>
 
+            {createLeadError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                {createLeadError}
+              </div>
+            )}
+
             <form
               onSubmit={handleCreateLead}
               className="space-y-4 text-xs font-sans"
             >
               {/* Basic Info Panel */}
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5 text-blue-600" /> Primary Information
-                </h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-blue-600" /> Primary Information
+                  </h3>
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                    <Database className="w-3 h-3 text-blue-600" />
+                    Target: Agency HubSpot CRM
+                  </span>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className="text-slate-700 font-medium block mb-1">
@@ -1658,23 +1678,32 @@ export default function LeadsPage() {
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Acme Corp"
+                      list="existing-hubspot-companies"
+                      placeholder="e.g. Indus Cloud Systems"
                       value={newLead.company}
                       onChange={(e) =>
                         setNewLead({ ...newLead, company: e.target.value })
                       }
                       className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs"
                     />
+                    {existingCompanyNames.length > 0 && (
+                      <datalist id="existing-hubspot-companies">
+                        {existingCompanyNames.map((companyName) => (
+                          <option key={companyName} value={companyName} />
+                        ))}
+                      </datalist>
+                    )}
                   </div>
                   <div>
                     <label className="text-slate-700 font-medium block mb-1">
-                      Lead Owner
+                      Website
                     </label>
                     <input
                       type="text"
-                      value={newLead.leadOwner}
+                      placeholder="https://example.com"
+                      value={newLead.website}
                       onChange={(e) =>
-                        setNewLead({ ...newLead, leadOwner: e.target.value })
+                        setNewLead({ ...newLead, website: e.target.value })
                       }
                       className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs"
                     />
@@ -1704,7 +1733,7 @@ export default function LeadsPage() {
                     <label className="text-slate-700 font-medium block mb-1">Phone</label>
                     <input
                       type="text"
-                      placeholder="+1 (555) 000-0000"
+                      placeholder="+92 300 0000000"
                       value={newLead.phone}
                       onChange={(e) =>
                         setNewLead({ ...newLead, phone: e.target.value })
@@ -1716,7 +1745,7 @@ export default function LeadsPage() {
                     <label className="text-slate-700 font-medium block mb-1">Mobile</label>
                     <input
                       type="text"
-                      placeholder="+1 (555) 000-0000"
+                      placeholder="+92 300 0000000"
                       value={newLead.mobile}
                       onChange={(e) =>
                         setNewLead({ ...newLead, mobile: e.target.value })
@@ -1741,102 +1770,6 @@ export default function LeadsPage() {
                 </div>
               </div>
 
-              {/* Source Mapping & Financials */}
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                  <Database className="w-3.5 h-3.5 text-blue-600" /> Target CRM & Financial Profile
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div>
-                    <label className="text-slate-700 font-medium block mb-1">
-                      CRM Platform
-                    </label>
-                    <select
-                      value={newLead.crmSource}
-                      onChange={(e) =>
-                        setNewLead({
-                          ...newLead,
-                          crmSource: e.target.value as Lead["crmSource"],
-                        })
-                      }
-                      className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs"
-                    >
-                      <option value="HubSpot">HubSpot</option>
-                      <option value="Zoho">Zoho</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-slate-700 font-medium block mb-1">
-                      Lead Source
-                    </label>
-                    <select
-                      value={newLead.leadSource}
-                      onChange={(e) =>
-                        setNewLead({ ...newLead, leadSource: e.target.value })
-                      }
-                      className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs"
-                    >
-                      <option value="Cold Call">Cold Call</option>
-                      <option value="Advertisement">Advertisement</option>
-                      <option value="Web Download">Web Download</option>
-                      <option value="Seminar Partner">Seminar Partner</option>
-                      <option value="Organic Search">Organic Search</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-slate-700 font-medium block mb-1">Rating</label>
-                    <select
-                      value={newLead.rating}
-                      onChange={(e) =>
-                        setNewLead({
-                          ...newLead,
-                          rating: e.target.value as Lead["rating"],
-                        })
-                      }
-                      className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs"
-                    >
-                      <option value="Hot">Hot</option>
-                      <option value="Warm">Warm</option>
-                      <option value="Cold">Cold</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-                  <div>
-                    <label className="text-slate-700 font-medium block mb-1">
-                      Industry
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Fintech"
-                      value={newLead.industry}
-                      onChange={(e) =>
-                        setNewLead({ ...newLead, industry: e.target.value })
-                      }
-                      className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-slate-700 font-medium block mb-1">
-                      Annual Revenue
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="PKR 1,000,000.00"
-                      value={newLead.annualRevenue}
-                      onChange={(e) =>
-                        setNewLead({
-                          ...newLead,
-                          annualRevenue: e.target.value,
-                        })
-                      }
-                      className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-2xs"
-                    />
-                  </div>
-                </div>
-              </div>
-
               {/* Description */}
               <div>
                 <label className="text-slate-700 font-medium block mb-1">
@@ -1857,16 +1790,18 @@ export default function LeadsPage() {
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
                 <button
                   type="button"
+                  disabled={isCreatingLead}
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium text-sm shadow-xs transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium text-sm shadow-xs transition-colors cursor-pointer disabled:opacity-45"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-[7px] bg-[#0D0E11] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] cursor-pointer"
+                  disabled={isCreatingLead}
+                  className="rounded-[7px] bg-[#0D0E11] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#23262F] cursor-pointer disabled:opacity-45"
                 >
-                  Save Lead Record
+                  {isCreatingLead ? "Creating in HubSpot…" : "Create & Sync to HubSpot"}
                 </button>
               </div>
             </form>

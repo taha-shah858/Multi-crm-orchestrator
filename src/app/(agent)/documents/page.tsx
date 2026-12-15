@@ -6,6 +6,7 @@ import {
   Download,
   FilePenLine,
   FileText,
+  Mail,
   Paperclip,
   Plus,
   Send,
@@ -56,6 +57,36 @@ const blankForm = (): FormState => ({ title: "", content: "", type: "MANUAL_NOTE
 const contactName = (contact: Contact | null) => (contact ? `${contact.firstName} ${contact.lastName}` : "Account-level");
 const stamp = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 const typeLabel = (type: DocumentType) => type.replaceAll("_", " ");
+const INVALID_EMAILS = new Set(["no-email@crm.invalid", "noemail@crm.invalid"]);
+
+function validRecipientEmail(email: string | null | undefined): string | null {
+  const trimmed = email?.trim();
+  if (!trimmed || INVALID_EMAILS.has(trimmed.toLowerCase())) return null;
+  return trimmed;
+}
+
+function buildGmailComposeUrl(
+  to: string | null | undefined,
+  title: string,
+  content: string,
+): string {
+  const params = new URLSearchParams({ view: "cm", fs: "1" });
+  const recipient = validRecipientEmail(to);
+  if (recipient) params.set("to", recipient);
+
+  const trimmedContent = content.trim();
+  const subjectMatch = trimmedContent.match(
+    /^(?:\*{0,2}subject\s*:\*{0,2}\s*)(.+?)(?:\*{0,2})(?:\r?\n|$)/i,
+  );
+  const subject = subjectMatch?.[1]?.trim() || title.trim();
+  const body = subjectMatch
+    ? trimmedContent.slice(subjectMatch[0].length).trimStart()
+    : trimmedContent;
+
+  if (subject) params.set("su", subject);
+  if (body) params.set("body", body);
+  return `https://mail.google.com/mail/?${params.toString()}`;
+}
 
 export default function DocumentsPage() {
   const { activeClientAccount, isClientAccountReady } = useClientAccount();
@@ -77,7 +108,7 @@ export default function DocumentsPage() {
   const [contactSearch, setContactSearch] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
-  const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: "success" | "error"; text: string; document?: DocumentRecord } | null>(null);
   const version = useRef(0);
   const currentClientId = useRef(activeClientAccount.id);
   useLayoutEffect(() => { currentClientId.current = activeClientAccount.id; }, [activeClientAccount.id]);
@@ -150,6 +181,22 @@ export default function DocumentsPage() {
   }, [activeClientAccount.id, isClientAccountReady]);
 
   const selectedContact = contacts.find((contact) => contact.id === form.contactId) ?? null;
+  const resolveDocumentRecipient = (document: DocumentRecord): Contact | null =>
+    document.contact ??
+    document.leadAnalysis?.contact ??
+    document.deal?.contact ??
+    null;
+  const modalRecipientContact =
+    modal === "edit"
+      ? selected?.contact ?? selectedContact ?? (selected ? resolveDocumentRecipient(selected) : null)
+      : selectedContact;
+  const modalRecipientEmail = validRecipientEmail(modalRecipientContact?.email);
+  const modalGmailUrl =
+    (modal === "edit" || modal === "manual") &&
+    form.type === "FOLLOW_UP_EMAIL" &&
+    form.content.trim().length > 0
+      ? buildGmailComposeUrl(modalRecipientEmail, form.title, form.content)
+      : null;
   const filteredContacts = useMemo(
     () =>
       contacts
@@ -251,7 +298,7 @@ export default function DocumentsPage() {
     if (!data) return;
     upsert(data.document);
     setModal(null);
-    setMessage({ tone: "success", text: generationMessage(data.document) });
+    setMessage({ tone: "success", text: generationMessage(data.document), document: data.document });
   };
 
   const submitManual = async (event: FormEvent) => {
@@ -269,7 +316,7 @@ export default function DocumentsPage() {
     if (!data) return;
     upsert(data.document);
     setModal(null);
-    setMessage({ tone: "success", text: "Manual document saved." });
+    setMessage({ tone: "success", text: "Manual document saved.", document: data.document });
   };
 
   const submitEdit = async (event: FormEvent) => {
@@ -330,7 +377,37 @@ export default function DocumentsPage() {
 
       {!modal && message && (
         <InlineAlert tone={message.tone === "success" ? "success" : "error"}>
-          {message.text}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{message.text}</span>
+            {message.tone === "success" &&
+              message.document?.type === "FOLLOW_UP_EMAIL" &&
+              message.document.content?.trim() && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(message.document!)}
+                    className={UI.btnSecondary}
+                  >
+                    <FilePenLine className="h-3.5 w-3.5" />Review draft
+                  </button>
+                  <a
+                    href={buildGmailComposeUrl(
+                      resolveDocumentRecipient(message.document)?.email,
+                      message.document.title,
+                      message.document.content,
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={UI.btnPrimary}
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    {validRecipientEmail(resolveDocumentRecipient(message.document)?.email)
+                      ? `Open in Gmail (${validRecipientEmail(resolveDocumentRecipient(message.document)?.email)})`
+                      : "Open in Gmail"}
+                  </a>
+                </div>
+              )}
+          </div>
         </InlineAlert>
       )}
 
@@ -431,10 +508,15 @@ export default function DocumentsPage() {
                           : document.content}
                       </p>
                       <p className="text-[11.5px] tabular-nums text-[#6E7485]">
-                        {contactName(document.contact)} · Updated {stamp(document.updatedAt)}
+                        {contactName(document.contact)}
+                        {validRecipientEmail(document.contact?.email)
+                          ? ` (${validRecipientEmail(document.contact?.email)})`
+                          : ""}
+                        {" · Updated "}
+                        {stamp(document.updatedAt)}
                       </p>
                     </div>
-                    <div className="shrink-0">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                       {document.source === "UPLOADED" ? (
                         <a
                           href={`/api/documents/${document.id}/download`}
@@ -443,13 +525,34 @@ export default function DocumentsPage() {
                           <Download className="h-3.5 w-3.5" />Download
                         </a>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => openEdit(document)}
-                          className={UI.btnSecondary}
-                        >
-                          <FilePenLine className="h-3.5 w-3.5" />Review
-                        </button>
+                        <>
+                          {document.type === "FOLLOW_UP_EMAIL" && document.content?.trim() && (
+                            <a
+                              href={buildGmailComposeUrl(
+                                resolveDocumentRecipient(document)?.email,
+                                document.title,
+                                document.content,
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={
+                                validRecipientEmail(resolveDocumentRecipient(document)?.email)
+                                  ? `Open exact draft in Gmail for ${validRecipientEmail(resolveDocumentRecipient(document)?.email)}`
+                                  : "Open exact draft in Gmail"
+                              }
+                              className={UI.btnSecondary}
+                            >
+                              <Mail className="h-3.5 w-3.5" />Open in Gmail
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openEdit(document)}
+                            className={UI.btnSecondary}
+                          >
+                            <FilePenLine className="h-3.5 w-3.5" />Review
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -610,6 +713,19 @@ export default function DocumentsPage() {
                     </select>
                   </label>
                 </div>
+                {(modal === "edit" || modal === "manual") && form.type === "FOLLOW_UP_EMAIL" && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8F9] px-3 py-2 text-xs text-[#4B5162]">
+                    <span className="flex items-center gap-1.5">
+                      <Mail className="h-3.5 w-3.5 text-[#4F46E5]" />
+                      <strong className="font-semibold text-[#0D0E11]">Gmail recipient:</strong>{" "}
+                      {modalRecipientEmail
+                        ? `${contactName(modalRecipientContact)} <${modalRecipientEmail}>`
+                        : modalRecipientContact
+                        ? `${contactName(modalRecipientContact)} (no email address saved on contact)`
+                        : "Select a contact to pre-fill the To address"}
+                    </span>
+                  </div>
+                )}
                 <label className="block space-y-1">
                   <span className={UI.label}>Content</span>
                   <textarea
@@ -794,7 +910,23 @@ export default function DocumentsPage() {
               </div>
             )}
 
-            <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-4">
+            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+              {modalGmailUrl && (
+                <a
+                  href={modalGmailUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={
+                    modalRecipientEmail
+                      ? `Open this exact draft in Gmail to ${modalRecipientEmail}`
+                      : "Open this exact draft in Gmail"
+                  }
+                  className="mr-auto inline-flex items-center gap-1.5 rounded-[7px] border border-[#D1D5DB] bg-white px-3 py-1.5 text-[13px] font-medium text-[#1F2329] transition-colors hover:bg-[#F7F8F9]"
+                >
+                  <Mail className="h-3.5 w-3.5 text-[#4F46E5]" />
+                  Open in Gmail
+                </a>
+              )}
               <button type="button" disabled={isWorking} onClick={() => setModal(null)} className={UI.btnSecondary}>
                 Cancel
               </button>

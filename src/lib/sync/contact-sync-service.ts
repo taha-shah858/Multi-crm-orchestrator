@@ -98,6 +98,21 @@ export interface ContactUpdateInput {
   company?: unknown;
 }
 
+export interface ContactCreateInput {
+  name?: unknown;
+  firstName?: unknown;
+  lastName?: unknown;
+  email?: unknown;
+  phone?: unknown;
+  mobile?: unknown;
+  company?: unknown;
+  title?: unknown;
+  jobTitle?: unknown;
+  website?: unknown;
+  address?: unknown;
+  description?: unknown;
+}
+
 export interface OutboundContactSyncResult {
   status: "COMPLETED" | "FAILED" | "NOT_MAPPED";
   provider?: "HUBSPOT";
@@ -574,6 +589,240 @@ async function syncContactToHubSpot(
       metadata: { provider: "HUBSPOT", direction: "OUTBOUND", externalId: mapping.externalId },
     });
     return { status: "FAILED", provider: "HUBSPOT", retryable: true, error: safeMessage };
+  }
+}
+
+function readOptionalText(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") {
+    throw new AppError("INVALID_CONTACT_INPUT", 422, "Contact fields must be valid text.", "Contact details must contain valid text.");
+  }
+  const trimmed = value.trim();
+  return trimmed || null;
+}
+
+function normalizeContactCreate(input: ContactCreateInput): {
+  writeInput: ContactWriteInput;
+  description: string | null;
+} {
+  let firstName = readOptionalText(input.firstName) ?? "";
+  let lastName = readOptionalText(input.lastName) ?? "";
+
+  if (!firstName) {
+    const fullName = readOptionalText(input.name);
+    if (fullName) {
+      const parts = fullName.split(/\s+/);
+      firstName = parts[0] ?? "";
+      lastName = parts.slice(1).join(" ");
+    }
+  }
+
+  if (!firstName) {
+    throw new AppError("INVALID_CONTACT_INPUT", 422, "Lead name is required.", "Enter the lead's name before saving.");
+  }
+
+  const email = readOptionalText(input.email);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new AppError("INVALID_CONTACT_INPUT", 422, "Email address format is invalid.", "Enter a valid email address or leave email blank.");
+  }
+
+  const rawPhone = readOptionalText(input.phone);
+  const mobilePhone = readOptionalText(input.mobile);
+  const phone = rawPhone ?? mobilePhone;
+  const company = readOptionalText(input.company);
+  const jobTitle = readOptionalText(input.jobTitle) ?? readOptionalText(input.title);
+  const rawWebsite = readOptionalText(input.website);
+  const website = rawWebsite && !/^https?:\/\/$/i.test(rawWebsite) ? rawWebsite : null;
+  const address = readOptionalText(input.address);
+  const description = readOptionalText(input.description);
+
+  return {
+    writeInput: {
+      firstName,
+      lastName,
+      email,
+      phone,
+      company,
+      jobTitle,
+      mobilePhone,
+      website,
+      address,
+    },
+    description,
+  };
+}
+
+/** Creates a new agency lead in HubSpot first, then persists the mapped canonical Contact locally. */
+export async function createAgencyContact(
+  context: RequestContext,
+  input: ContactCreateInput,
+  requestId: string,
+) {
+  await prepareActiveClientSync(context);
+  const { writeInput, description } = normalizeContactCreate(input);
+
+  const connection = await prisma.integrationConnection.findFirst({
+    where: agencyIntegrationWhere(context, "HUBSPOT"),
+    orderBy: { updatedAt: "desc" },
+  });
+  if (!connection) {
+    throw new AppError(
+      "SYNC_CONNECTION_NOT_FOUND",
+      409,
+      "No usable agency HubSpot connection was found.",
+      "Connect the agency HubSpot account in Admin Integrations before creating a lead in Unified Lead Directory.",
+    );
+  }
+
+  const adapter = getCrmAdapter("HUBSPOT");
+  if (!adapter.createContact) {
+    throw new AppError(
+      "CRM_PROVIDER_UNAVAILABLE",
+      422,
+      "HubSpot contact creation is unavailable.",
+      "HubSpot cannot create contacts right now.",
+    );
+  }
+
+  const [orgClients, matchedCompany] = await Promise.all([
+    prisma.clientAccount.findMany({
+      where: { organizationId: context.user.organizationId },
+      select: { id: true, name: true, brandName: true },
+    }),
+    writeInput.company
+      ? prisma.crmCompany.findFirst({
+          where: {
+            organizationId: context.user.organizationId,
+            name: { equals: writeInput.company, mode: "insensitive" },
+          },
+          include: {
+            externalRecords: {
+              where: { connectionId: connection.id, objectType: "COMPANY" },
+              select: { externalId: true },
+              take: 1,
+            },
+          },
+        })
+      : Promise.resolve(null),
+  ]);
+
+  const resolvedClientAccountId = matchClientAccountIdByCompany(
+    orgClients,
+    matchedCompany?.name ?? writeInput.company,
+    context.activeClientAccountId,
+    writeInput.email,
+  );
+  const companyExternalId = matchedCompany?.externalRecords[0]?.externalId;
+
+  const syncRun = await prisma.syncRun.create({
+    data: {
+      organizationId: context.user.organizationId,
+      clientAccountId: resolvedClientAccountId,
+      connectionId: connection.id,
+      userId: context.user.id,
+      provider: "HUBSPOT",
+      trigger: "MANUAL",
+      status: "RUNNING",
+    },
+  });
+
+  try {
+    const externalCreated = await adapter.createContact(connection, writeInput, companyExternalId);
+    const syncedAt = new Date();
+
+    const contact = await prisma.contact.create({
+      data: {
+        organizationId: context.user.organizationId,
+        clientAccountId: resolvedClientAccountId,
+        assignedAgentId: context.user.id,
+        firstName: writeInput.firstName,
+        lastName: writeInput.lastName,
+        email: writeInput.email,
+        phone: writeInput.phone,
+        company: matchedCompany?.name ?? writeInput.company,
+        crmCompanyId: matchedCompany?.id ?? null,
+        externalRecords: {
+          create: {
+            clientAccountId: resolvedClientAccountId,
+            connectionId: connection.id,
+            objectType: "CONTACT",
+            externalId: externalCreated.id,
+            lastSyncedAt: syncedAt,
+          },
+        },
+      },
+    });
+
+    if (description) {
+      await prisma.interaction.create({
+        data: {
+          organizationId: context.user.organizationId,
+          clientAccountId: resolvedClientAccountId,
+          contactId: contact.id,
+          userId: context.user.id,
+          type: "NOTE",
+          direction: "INTERNAL",
+          source: "MANUAL",
+          subject: "Lead creation note",
+          body: description,
+          occurredAt: syncedAt,
+        },
+      });
+    }
+
+    await prisma.$transaction([
+      prisma.syncRun.update({
+        where: { id: syncRun.id },
+        data: { status: "COMPLETED", recordsCreated: 1, completedAt: new Date() },
+      }),
+      prisma.integrationConnection.update({
+        where: { id: connection.id },
+        data: { status: "CONNECTED", lastError: null },
+      }),
+    ]);
+
+    await recordAuditEvent(context, {
+      action: "CONTACT_OUTBOUND_SYNC_COMPLETED",
+      entityType: "CONTACT",
+      entityId: contact.id,
+      requestId,
+      source: "HUBSPOT",
+      clientAccountId: resolvedClientAccountId,
+      metadata: {
+        provider: "HUBSPOT",
+        direction: "OUTBOUND",
+        operation: "CREATE",
+        externalId: externalCreated.id,
+      },
+    });
+
+    return {
+      contact,
+      externalId: externalCreated.id,
+      outboundSync: { status: "COMPLETED", provider: "HUBSPOT", retryable: false } as OutboundContactSyncResult,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "HubSpot contact creation failed.";
+    await prisma.syncRun.update({
+      where: { id: syncRun.id },
+      data: { status: "FAILED", recordsFailed: 1, errorMessage: message, completedAt: new Date() },
+    });
+    await recordAuditEvent(context, {
+      action: "CONTACT_OUTBOUND_SYNC_FAILED",
+      entityType: "CONTACT",
+      entityId: connection.id,
+      requestId,
+      source: "HUBSPOT",
+      clientAccountId: resolvedClientAccountId,
+      metadata: { provider: "HUBSPOT", direction: "OUTBOUND", operation: "CREATE" },
+    });
+    if (error instanceof AppError) throw error;
+    throw new AppError(
+      "EXTERNAL_SERVICE_ERROR",
+      502,
+      message,
+      "HubSpot could not create this contact. Check the HubSpot connection and try again.",
+    );
   }
 }
 

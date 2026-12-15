@@ -1,6 +1,7 @@
 import {
   fetchHubSpotContacts,
   fetchHubSpotSalesCrm,
+  createHubSpotContact,
   updateHubSpotCompany,
   updateHubSpotContact,
   updateHubSpotDeal,
@@ -15,6 +16,7 @@ export const hubSpotContactAdapter: CrmAdapter = {
   capabilities: {
     oauth: true,
     listContacts: true,
+    createContact: true,
     updateContact: true,
     salesCrm: true,
     updateCompany: true,
@@ -25,6 +27,9 @@ export const hubSpotContactAdapter: CrmAdapter = {
   async listContacts(connection, options) {
     const response = await fetchHubSpotContacts(connection, options?.limit);
     return response.results.map(mapHubSpotContactToNormalized);
+  },
+  createContact(connection, contact, companyExternalId) {
+    return createHubSpotContact(connection, contact, companyExternalId);
   },
   updateContact(connection, externalId, contact) {
     return updateHubSpotContact(connection, externalId, contact);
