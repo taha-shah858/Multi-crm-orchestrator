@@ -1,7 +1,12 @@
 import "server-only";
 
 export function stripJsonFences(raw: string) {
-  return raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
+  if (cleaned.startsWith("{") && cleaned.endsWith("}")) return cleaned;
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start !== -1 && end > start) return cleaned.slice(start, end + 1);
+  return cleaned;
 }
 
 export function resolveFallbackChatUrl(rawUrl: string | undefined) {
@@ -25,6 +30,21 @@ export function getFallbackLlmModel() {
 
 export function isFallbackLlmConfigured() {
   return Boolean(resolveFallbackChatUrl(process.env.FALLBACK_LLM_URL));
+}
+
+export function describeFallbackLlmError(error: unknown): string {
+  const status = (error as { status?: number } | null)?.status;
+  const name = error instanceof Error ? error.name : "";
+  const msg = error instanceof Error ? error.message : "";
+  if (status === 401 || status === 403) return "Our LLM rejected FALLBACK_LLM_API_KEY (HTTP 401/403).";
+  if (status === 404) return "Our LLM endpoint returned HTTP 404 — check FALLBACK_LLM_URL.";
+  if (status === 502 || status === 503 || status === 504) return `Our LLM tunnel/server returned HTTP ${status} (is Colab still running?).`;
+  if (["AbortError", "TimeoutError"].includes(name) || /aborted|timed out/i.test(msg)) return "Our LLM timed out (increase FALLBACK_LLM_TIMEOUT_MS or retry).";
+  if (/returned HTTP \d+/i.test(msg)) return msg;
+  if (/invalid|incomplete|sections|section|bounds|Unapproved|qualification|evidence|choices|empty|truncated/i.test(msg)) {
+    return `Our LLM returned unexpected output (${msg}).`;
+  }
+  return "Our LLM server could not be reached — check FALLBACK_LLM_URL and confirm Colab is running.";
 }
 
 function extractOpenAiContent(payload: unknown): string {

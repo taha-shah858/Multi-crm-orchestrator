@@ -1,6 +1,6 @@
 import "server-only";
 import { withGeminiCapacityRetry } from "./gemini-request";
-import { callFallbackLlmJson, resolveFallbackChatUrl, stripJsonFences } from "./fallback-llm";
+import { callFallbackLlmJson, describeFallbackLlmError, resolveFallbackChatUrl, stripJsonFences } from "./fallback-llm";
 import type { ThinkingLevel } from "@google/genai";
 import { AppError } from "@/lib/errors/app-error";
 
@@ -100,9 +100,10 @@ export async function generateGeminiContent(
     try {
       const { content, model } = await runFallbackLlm(kind, context);
       return { content, generation: { provider: "FALLBACK_LLM", model, reason: "Generated directly with Our LLM; review and edit before use." } };
-    } catch {
-      console.warn("[sales-content] Direct Our LLM request failed or output was incomplete.");
-      throw new AppError("EXTERNAL_SERVICE_ERROR", 502, "Our LLM generation failed.", "Our LLM could not complete this draft. Ensure your Colab/LLM server is running, retry, or switch to Auto/Template.");
+    } catch (error) {
+      const reason = describeFallbackLlmError(error);
+      console.warn("[sales-content] Direct Our LLM request failed:", reason);
+      throw new AppError("EXTERNAL_SERVICE_ERROR", 502, "Our LLM generation failed.", `${reason} Retry or switch to Auto/Template.`);
     }
   }
 

@@ -1,7 +1,7 @@
 import "server-only";
 import { GoogleGenAI } from "@google/genai";
 import { AppError } from "@/lib/errors/app-error";
-import { callFallbackLlmJson, resolveFallbackChatUrl, stripJsonFences } from "@/lib/ai/fallback-llm";
+import { callFallbackLlmJson, describeFallbackLlmError, resolveFallbackChatUrl, stripJsonFences } from "@/lib/ai/fallback-llm";
 
 export type SchedulingEngine = "AUTO" | "GEMINI" | "FALLBACK_LLM" | "RULES_ENGINE";
 
@@ -106,8 +106,9 @@ export async function analyzeSchedulingTranscript(
     }
     try {
       return { ...(await fallbackLlmSchedulingAnalyze(transcript, instructions)), provider: "FALLBACK_LLM" };
-    } catch {
-      throw new AppError("EXTERNAL_SERVICE_ERROR", 502, "Our LLM scheduling analysis failed.", "Our LLM could not analyze this script. Ensure your Colab/LLM server is running, retry, or switch to Auto/Basic Rules.");
+    } catch (error) {
+      const reason = describeFallbackLlmError(error);
+      throw new AppError("EXTERNAL_SERVICE_ERROR", 502, "Our LLM scheduling analysis failed.", `${reason} Retry or switch to Auto/Basic Rules.`);
     }
   }
 
