@@ -18,7 +18,11 @@ export async function POST(request: NextRequest) {
     try { new Intl.DateTimeFormat("en", { timeZone }).format(); } catch { throw new AppError("INVALID_SCRIPT_INPUT", 422, "Invalid timezone.", "Choose a valid timezone."); }
     const contactId = typeof input.contactId === "string" && input.contactId ? input.contactId : null;
     if (contactId && !await prisma.contact.findFirst({ where: { id: contactId, organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId } })) throw new AppError("CONTACT_NOT_FOUND", 404, "Contact outside client.", "Choose a contact from this client.");
-    const analysis = await analyzeSchedulingTranscript(transcript, timeZone);
+    const engine = input.engine ?? "GEMINI";
+    if (engine !== "AUTO" && engine !== "GEMINI" && engine !== "FALLBACK_LLM" && engine !== "RULES_ENGINE") {
+      throw new AppError("INVALID_SCRIPT_INPUT", 422, "Invalid analysis engine.", "Choose Auto, Gemini, Our LLM, or Basic Rules.");
+    }
+    const analysis = await analyzeSchedulingTranscript(transcript, timeZone, engine);
     if (!analysis.agreed) return success({ signal: null, message: "No prospect agreement to a meeting was detected." }, requestId);
     const interaction = await prisma.interaction.create({
       data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, userId: context.user.id, contactId, type: "NOTE", source: "MANUAL", subject: "AI meeting agreement", body: transcript, metadata: { schedulingAnalysis: { ...analysis, timeZone } } },

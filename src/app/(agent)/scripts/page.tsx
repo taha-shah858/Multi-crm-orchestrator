@@ -6,6 +6,7 @@ import { useClientAccount } from "@/context/ClientAccountContext";
 import { readApiJson } from "@/lib/http/client-api";
 import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
 import { generationLabel, generationMessage } from "@/lib/ai/content-provenance";
+import { AiEngineSelector, type AiEngineChoice } from "@/components/ai/AiEngineSelector";
 import {
   EmptyState,
   InlineAlert,
@@ -93,6 +94,7 @@ export default function ScriptsPage() {
   const [channel, setChannel] = useState<Channel>("EMAIL");
   const [purpose, setPurpose] = useState("Follow up after a discovery conversation");
   const [brief, setBrief] = useState("");
+  const [engine, setEngine] = useState<AiEngineChoice>("AUTO");
   const [selected, setSelected] = useState<Script | null>(null);
   const [draft, setDraft] = useState({ title: "", purpose: "", content: "", channel: "EMAIL" as Channel });
   const [isLoading, setIsLoading] = useState(false);
@@ -229,6 +231,7 @@ export default function ScriptsPage() {
           channel,
           purpose,
           brief,
+          engine,
         }),
       });
       const data = await readApiJson<{ success: true; script: Script }>(response);
@@ -514,6 +517,13 @@ export default function ScriptsPage() {
               />
             </label>
 
+            <AiEngineSelector
+              value={engine}
+              onChange={setEngine}
+              fallbackMode="TEMPLATE"
+              disabled={isWorking}
+            />
+
             <button
               type="button"
               onClick={() => void generate()}
@@ -521,7 +531,13 @@ export default function ScriptsPage() {
               className={`${UI.btnAccent} w-full py-2`}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {isWorking ? "Generating…" : "Generate & save script"}
+              {isWorking
+                ? "Generating…"
+                : engine === "FALLBACK_LLM"
+                ? "Generate with Our LLM"
+                : engine === "TEMPLATE"
+                ? "Generate from Template"
+                : "Generate & save script"}
             </button>
           </div>
         </section>

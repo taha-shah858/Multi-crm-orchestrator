@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "LeadAnalysisProvider" ADD VALUE IF NOT EXISTS 'FALLBACK_LLM';

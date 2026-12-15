@@ -88,6 +88,10 @@ export async function generateSalesScript(context: RequestContext, input: Script
   if (!purpose) throw new AppError("INVALID_SCRIPT_INPUT", 422, "Script purpose is required.", "Choose a template or enter the purpose for this script.");
   if (purpose.length > 1000) throw new AppError("INVALID_SCRIPT_INPUT", 422, "Script purpose is too long.", "Keep the script purpose under 1,000 characters.");
   const brief = writingBrief(input.brief);
+  const engine = input.engine ?? "AUTO";
+  if (engine !== "AUTO" && engine !== "GEMINI" && engine !== "FALLBACK_LLM" && engine !== "TEMPLATE") {
+    throw new AppError("INVALID_SCRIPT_INPUT", 422, "Invalid generation engine.", "Choose Auto, Gemini, Our LLM, or Template.");
+  }
   const data = await contextFor(context, input);
   const generated = await generateGeminiContent(selectedChannel, {
     client: data.account, purpose, brief,
@@ -107,7 +111,7 @@ export async function generateSalesScript(context: RequestContext, input: Script
       reviewedByAgent: data.analysis.isManualOverride,
     } : null,
     recentConversations: data.interactions.map(item => ({ ...item, body: item.body?.slice(0, 6000), excerpt: (item.body?.length ?? 0) > 6000 })),
-  });
+  }, { engine });
   const content = generated.content ?? generatedContent(selectedChannel, purpose, data);
   const script = await prisma.salesScript.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: data.contact?.id, leadAnalysisId: data.analysis?.id, userId: context.user.id, channel: selectedChannel, source: generated.content ? "GENERATED" : "TEMPLATE", templateKey: selectedTemplate?.key, title: `${selectedChannel} · ${data.contact ? `${data.contact.firstName} ${data.contact.lastName}` : data.account.brandName}`, purpose, content, contextSnapshot: { brand: data.account.brandName, interactionCount: data.interactions.length, analysisScore: data.analysis?.leadScore ?? null, analysisTemperature: data.analysis?.temperature ?? null, brief, generation: generated.generation } }, include: { contact: { select: { id: true, firstName: true, lastName: true, email: true, company: true } }, leadAnalysis: { select: { id: true, leadScore: true, temperature: true } } } });
   await recordAuditEvent(context, { action: "SCRIPT_CREATED", entityType: "SALES_SCRIPT", entityId: script.id, requestId, source: "PLATFORM", metadata: { channel: script.channel, source: script.source, templateKey: script.templateKey } });

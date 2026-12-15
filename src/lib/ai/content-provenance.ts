@@ -2,7 +2,9 @@ export function generationLabel(record: { source: string; contextSnapshot?: unkn
   if (record.source === "MANUAL") return "Manual";
   if (record.source === "UPLOADED") return "Uploaded PDF";
   const snapshot = record.contextSnapshot as { generation?: { provider?: string } } | null;
-  return snapshot?.generation?.provider === "GEMINI" ? "Gemini draft" : "Template draft";
+  if (snapshot?.generation?.provider === "GEMINI") return "Gemini draft";
+  if (snapshot?.generation?.provider === "FALLBACK_LLM") return "Our LLM draft";
+  return "Template draft";
 }
 
 export function generationMessage(record: { source: string; contextSnapshot?: unknown }) {

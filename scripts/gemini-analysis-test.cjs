@@ -12,6 +12,9 @@ const { prisma } = require("../src/lib/db/prisma.ts"), { createLeadAnalysis, upd
 global.fetch = async () => { throw Error("Live network is forbidden in this test."); };
 console.info = () => {};
 const marker = `gemini-${Date.now()}`;
+delete process.env.FALLBACK_LLM_URL;
+delete process.env.FALLBACK_LLM_API_KEY;
+delete process.env.FALLBACK_LLM_MODEL;
 async function main() {
   assert.match(leadAnalysisFailure(Object.assign(new Error("private-provider-body"), { status: 429 })).safeMessage, /quota limit/);
   assert.match(leadAnalysisFailure(Object.assign(new Error("private-provider-body"), { name: "TimeoutError" })).safeMessage, /too long/);
@@ -107,6 +110,36 @@ async function main() {
     const customRules = await createLeadAnalysis(customCtx, { transcript: "We have vip-signal today.", engine: "RULES_ENGINE" }, marker);
     assert.equal(customRules.intent, "vip-signal");
     assert.equal(customRules.temperature, "Cold");
+    // Direct Our LLM mode (skips Gemini) + AUTO 3-tier priority (Gemini -> Our LLM -> Rules)
+    const origFetch = global.fetch;
+    try {
+      process.env.FALLBACK_LLM_URL = "https://colab-demo.trycloudflare.com/v1";
+      process.env.FALLBACK_LLM_API_KEY = "test-secret";
+      process.env.FALLBACK_LLM_MODEL = "multicrm-script-writer";
+      let llmCalls = 0, llmOffline = false;
+      global.fetch = async () => {
+        llmCalls++;
+        if (llmOffline) throw new Error("Offline");
+        return { ok: true, status: 200, json: async () => ({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(valid) } }] }) };
+      };
+      const geminiBefore = calls;
+      const directLlm = await createLeadAnalysis(context, { ...input, engine: "FALLBACK_LLM" }, marker);
+      assert.equal(calls, geminiBefore);
+      assert.equal(llmCalls, 1);
+      assert.equal(directLlm.provider, "FALLBACK_LLM");
+      fail = true;
+      const autoTier2 = await createLeadAnalysis(context, { ...input, engine: "AUTO" }, marker);
+      assert.equal(autoTier2.provider, "FALLBACK_LLM");
+      llmOffline = true;
+      const autoTier3 = await createLeadAnalysis(context, { ...input, engine: "AUTO" }, marker);
+      assert.equal(autoTier3.provider, "RULES_ENGINE");
+      fail = false;
+    } finally {
+      global.fetch = origFetch;
+      delete process.env.FALLBACK_LLM_URL;
+      delete process.env.FALLBACK_LLM_API_KEY;
+      delete process.env.FALLBACK_LLM_MODEL;
+    }
     console.log("PASS Gemini persistence/provenance, manual correction, explicit basic mode, missing-key error, provider failure without saved fallback, invalid output and contact/interaction isolation.");
   } finally { await prisma.organization.deleteMany({ where: { id: marker } }); await prisma.$disconnect(); }
 }

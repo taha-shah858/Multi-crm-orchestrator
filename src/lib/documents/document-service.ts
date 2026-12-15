@@ -115,7 +115,7 @@ export async function generateDocument(context: RequestContext, input: Input, re
   await prepareActiveClientSync(context);
   const type = kind(input.type, ["PROPOSAL", "FOLLOW_UP_EMAIL", "FOLLOW_UP_MESSAGE"]) as "PROPOSAL" | "FOLLOW_UP_EMAIL" | "FOLLOW_UP_MESSAGE";
   const engine = input.engine ?? "GEMINI";
-  if (engine !== "GEMINI" && engine !== "TEMPLATE") throw new AppError("INVALID_DOCUMENT_INPUT", 422, "Invalid generation engine.", "Choose Gemini or template.");
+  if (engine !== "AUTO" && engine !== "GEMINI" && engine !== "FALLBACK_LLM" && engine !== "TEMPLATE") throw new AppError("INVALID_DOCUMENT_INPUT", 422, "Invalid generation engine.", "Choose Auto, Gemini, Our LLM, or template.");
   const brief = writingBrief(input.brief);
   const data = await documentContext(context, input);
   if (type !== "PROPOSAL" && !data.selectedInteraction && !data.leadAnalysis) throw new AppError("INVALID_DOCUMENT_INPUT", 422, "Call outcome required.", "Select a call or lead analysis for the follow-up draft.");
@@ -126,7 +126,7 @@ export async function generateDocument(context: RequestContext, input: Input, re
     deal: data.deal ? { title: data.deal.title, status: data.deal.status } : null,
     selectedCall: data.selectedInteraction,
     recentConversations: data.selectedInteraction ? [] : type === "PROPOSAL" ? data.interactions : [],
-  }, { strict: true });
+  }, { strict: engine !== "AUTO", engine });
   const content = generated.content ? generated.content + (type === "PROPOSAL" ? "\n\n## Commercial terms — review required\nPrice: [To confirm]\nPayment terms: [To confirm]\nDelivery dates: [To confirm]\nNo prospect budget or deal value has been treated as an approved quotation." : "") : draft.content;
   const document = await prisma.document.create({ data: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: data.contactId, leadAnalysisId: data.leadAnalysisId, dealId: data.dealId, userId: context.user.id, type, source: "GENERATED", title: draft.title, content, contextSnapshot: { brand: data.account.brandName, contact: data.contact ? `${data.contact.firstName} ${data.contact.lastName}` : null, analysisScore: data.leadAnalysis?.leadScore ?? null, dealId: data.deal?.id ?? null, interactionId: data.selectedInteraction?.id ?? null, brief, generation: generated.generation } }, select: documentSelect });
   await recordAuditEvent(context, { action: "DOCUMENT_GENERATED", entityType: "DOCUMENT", entityId: document.id, requestId, source: "PLATFORM", metadata: { type, provider: generated.generation.provider } });

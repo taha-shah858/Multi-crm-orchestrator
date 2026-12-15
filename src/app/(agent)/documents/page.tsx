@@ -18,6 +18,7 @@ import { readApiJson } from "@/lib/http/client-api";
 import { fetchCachedApiJson, getCachedApiValue, invalidateApiCache } from "@/lib/http/client-cache";
 import { generationLabel, generationMessage } from "@/lib/ai/content-provenance";
 import { EmptyState, InlineAlert, PageHeader, StatusBadge, UI } from "@/components/ui/DesignSystem";
+import { AiEngineSelector, type AiEngineChoice } from "@/components/ai/AiEngineSelector";
 
 type DocumentType = "PROPOSAL" | "FOLLOW_UP_EMAIL" | "FOLLOW_UP_MESSAGE" | "MANUAL_NOTE" | "FILE_UPLOAD";
 type DocumentSource = "GENERATED" | "MANUAL" | "UPLOADED";
@@ -70,6 +71,7 @@ export default function DocumentsPage() {
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
   const [form, setForm] = useState<FormState>(blankForm());
   const [generateType, setGenerateType] = useState<"PROPOSAL" | "FOLLOW_UP_EMAIL" | "FOLLOW_UP_MESSAGE">("PROPOSAL");
+  const [generateEngine, setGenerateEngine] = useState<AiEngineChoice>("AUTO");
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadTitle, setUploadTitle] = useState("");
   const [contactSearch, setContactSearch] = useState("");
@@ -239,7 +241,7 @@ export default function DocumentsPage() {
       JSON.stringify({
         type: generateType,
         brief,
-        engine: "GEMINI",
+        engine: generateEngine,
         interactionId: callId || undefined,
         contactId: form.contactId || undefined,
         leadAnalysisId: form.leadAnalysisId || undefined,
@@ -546,18 +548,27 @@ export default function DocumentsPage() {
             </div>
 
             {modal === "generate" && (
-              <label className="block space-y-1">
-                <span className={UI.label}>Draft type</span>
-                <select
-                  value={generateType}
-                  onChange={(event) => setGenerateType(event.target.value as typeof generateType)}
-                  className={UI.input}
-                >
-                  <option value="PROPOSAL">Proposal</option>
-                  <option value="FOLLOW_UP_EMAIL">Follow-up email</option>
-                  <option value="FOLLOW_UP_MESSAGE">Follow-up message</option>
-                </select>
-              </label>
+              <div className="space-y-3">
+                <label className="block space-y-1">
+                  <span className={UI.label}>Draft type</span>
+                  <select
+                    value={generateType}
+                    onChange={(event) => setGenerateType(event.target.value as typeof generateType)}
+                    className={UI.input}
+                  >
+                    <option value="PROPOSAL">Proposal</option>
+                    <option value="FOLLOW_UP_EMAIL">Follow-up email</option>
+                    <option value="FOLLOW_UP_MESSAGE">Follow-up message</option>
+                  </select>
+                </label>
+                <AiEngineSelector
+                  value={generateEngine}
+                  onChange={setGenerateEngine}
+                  fallbackMode="TEMPLATE"
+                  disabled={isWorking}
+                  compact
+                />
+              </div>
             )}
 
             {(modal === "manual" || modal === "edit") && (
@@ -791,7 +802,11 @@ export default function DocumentsPage() {
                 {isWorking
                   ? "Saving…"
                   : modal === "generate"
-                  ? "Generate draft"
+                  ? generateEngine === "FALLBACK_LLM"
+                    ? "Generate with Our LLM"
+                    : generateEngine === "TEMPLATE"
+                    ? "Generate from Template"
+                    : "Generate draft"
                   : modal === "upload"
                   ? "Upload PDF"
                   : modal === "edit"

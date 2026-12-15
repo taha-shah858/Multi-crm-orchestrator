@@ -4,6 +4,9 @@ const root=path.resolve(__dirname,'..');
 require('dotenv').config({path:path.join(root,'.env.local'),quiet:true});
 process.env.GEMINI_API_KEY='fixture-key';
 process.env.GEMINI_CONTENT_MODEL='fixture-model';
+delete process.env.FALLBACK_LLM_URL;
+delete process.env.FALLBACK_LLM_API_KEY;
+delete process.env.FALLBACK_LLM_MODEL;
 const resolve=Module._resolveFilename,load=Module._load;
 let mode='valid',calls=[];
 const sdk={GoogleGenAI:class{constructor(options){assert.equal(options.apiKey,'fixture-key');this.models={generateContent:async request=>{
@@ -123,6 +126,67 @@ async function main(){try{
   await assert.rejects(documents.uploadPdfDocument(context,{file:new File(['fake'],'fake.pdf',{type:'application/pdf'})},marker));
   await assert.rejects(documents.uploadPdfDocument(context,{file:new File([new Uint8Array(5*1024*1024+1)],'large.pdf',{type:'application/pdf'})},marker));
   pass('PDF byte round trip, client denial, invalid bytes/size and uploaded-file text-edit denial');
+  const {resolveFallbackChatUrl}=require('../src/lib/ai/gemini-content.ts');
+  const {generationLabel}=require('../src/lib/ai/content-provenance.ts');
+  assert.equal(resolveFallbackChatUrl('https://demo.trycloudflare.com'),'https://demo.trycloudflare.com/v1/chat/completions');
+  assert.equal(resolveFallbackChatUrl('https://demo.trycloudflare.com/v1/'),'https://demo.trycloudflare.com/v1/chat/completions');
+  assert.equal(resolveFallbackChatUrl('https://demo.trycloudflare.com/v1/chat/completions'),'https://demo.trycloudflare.com/v1/chat/completions');
+  assert.equal(resolveFallbackChatUrl('ftp://invalid.example.com'),null);
+  let fallbackCalls=[];
+  const origFetch=global.fetch;
+  try{
+    process.env.GEMINI_API_KEY='fixture-key';
+    process.env.FALLBACK_LLM_URL='https://colab-demo.trycloudflare.com/v1';
+    process.env.FALLBACK_LLM_API_KEY='colab-secret-token';
+    process.env.FALLBACK_LLM_MODEL='colab-script-v1';
+    let fallbackMode='valid';
+    global.fetch=async(url,init)=>{
+      fallbackCalls.push({url,init});
+      assert.equal(url,'https://colab-demo.trycloudflare.com/v1/chat/completions');
+      assert.equal(init.headers.Authorization,'Bearer colab-secret-token');
+      assert.equal(init.headers['ngrok-skip-browser-warning'],'1');
+      if(fallbackMode==='offline')throw Error('Connection refused');
+      const body=JSON.parse(init.body);
+      assert.equal(body.model,'colab-script-v1');
+      if(fallbackMode==='http503')return {ok:false,status:503,json:async()=>({})};
+      if(fallbackMode==='invalid')return {ok:true,status:200,json:async()=>({choices:[{finish_reason:'stop',message:{content:'not json'}}]})};
+      const smsContent=JSON.stringify({sections:[{heading:'Message',text:'Hi Morgan, this is [Your name] from Fixture Brand. Would a short call to review integration needs work for you?'}]});
+      return {ok:true,status:200,json:async()=>({choices:[{finish_reason:'stop',message:{content:'```json\n'+smsContent+'\n```'}}]})};
+    };
+    // Priority check: when Gemini succeeds, fallback LLM must NEVER be called.
+    mode='valid';
+    const geminiFirst=await scripts.generateSalesScript(context,{contactId:contact.id,channel:'SMS',purpose:'Priority test'},marker);
+    assert.equal(geminiFirst.contextSnapshot.generation.provider,'GEMINI');
+    assert.equal(fallbackCalls.length,0);
+    // Failover check: when Gemini fails, fallback LLM takes over with truthful provenance.
+    mode='failure';
+    const failover=await scripts.generateSalesScript(context,{contactId:contact.id,channel:'SMS',purpose:'Failover test'},marker);
+    assert.equal(fallbackCalls.length,1);
+    assert.equal(failover.source,'GENERATED');
+    assert.equal(failover.contextSnapshot.generation.provider,'FALLBACK_LLM');
+    assert.equal(failover.contextSnapshot.generation.model,'colab-script-v1');
+    assert.equal(generationLabel(failover),'Our LLM draft');
+    // Direct Our LLM mode: skips Gemini even when Gemini would succeed.
+    mode='valid';
+    const geminiBeforeDirect=calls.length;
+    const directOurLlm=await scripts.generateSalesScript(context,{contactId:contact.id,channel:'SMS',purpose:'Direct Our LLM test',engine:'FALLBACK_LLM'},marker);
+    assert.equal(calls.length,geminiBeforeDirect);
+    assert.equal(fallbackCalls.length,2);
+    assert.equal(directOurLlm.contextSnapshot.generation.provider,'FALLBACK_LLM');
+    mode='failure';
+    // Double failure: when fallback LLM is offline or invalid, scripts fall back to TEMPLATE and strict docs fail.
+    for(fallbackMode of ['offline','http503','invalid']){
+      const tpl=await scripts.generateSalesScript(context,{channel:'SMS',purpose:'Offline fallback'},marker);
+      assert.equal(tpl.contextSnapshot.generation.provider,'TEMPLATE');
+      await assert.rejects(generateGeminiContent('PROPOSAL',{},{strict:true}));
+    }
+    pass('Fallback LLM stays secondary to Gemini, activates on Gemini failure with truthful provenance, and degrades safely when offline');
+  }finally{
+    global.fetch=origFetch;
+    delete process.env.FALLBACK_LLM_URL;
+    delete process.env.FALLBACK_LLM_API_KEY;
+    delete process.env.FALLBACK_LLM_MODEL;
+  }
   console.log(checks+' content checks passed; no live AI calls.');
 }finally{await prisma.organization.deleteMany({where:{id:marker}});await prisma.$disconnect();}}
 main().catch(error=>{console.error(error);process.exitCode=1});

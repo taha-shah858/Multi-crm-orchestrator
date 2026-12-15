@@ -15,6 +15,7 @@ import { useClientAccount } from "@/context/ClientAccountContext";
 import { readApiJson } from "@/lib/http/client-api";
 import CalendarConnectionsPanel from "@/components/calendar/CalendarConnectionsPanel";
 import CalendarBookingFields from "@/components/calendar/CalendarBookingFields";
+import { AiEngineSelector, type AiEngineChoice } from "@/components/ai/AiEngineSelector";
 import {
   EmptyState,
   InlineAlert,
@@ -154,6 +155,7 @@ export default function CalendarPage() {
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [script, setScript] = useState("");
   const [scriptContact, setScriptContact] = useState("");
+  const [signalEngine, setSignalEngine] = useState<AiEngineChoice>("AUTO");
   const [analyzing, setAnalyzing] = useState(false);
   const [showAnalyzer, setShowAnalyzer] = useState(false);
   const [showConnections, setShowConnections] = useState(false);
@@ -359,6 +361,7 @@ export default function CalendarPage() {
           body: JSON.stringify({
             transcript: script,
             contactId: scriptContact,
+            engine: signalEngine,
             clientAccountId: clientId,
             timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           }),
@@ -565,7 +568,14 @@ export default function CalendarPage() {
             className={UI.input}
             placeholder="Agent: Would you like to meet? Prospect: Yes, October 15 at 2pm works for me…"
           />
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <AiEngineSelector
+              value={signalEngine}
+              onChange={setSignalEngine}
+              fallbackMode="RULES_ENGINE"
+              disabled={analyzing || isLoading}
+              compact
+            />
             <button
               type="button"
               disabled={analyzing || !script.trim() || !isClientAccountReady || isLoading}
@@ -573,7 +583,13 @@ export default function CalendarPage() {
               className={UI.btnAccent}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {analyzing ? "Analyzing…" : "Generate scheduling signal"}
+              {analyzing
+                ? "Analyzing…"
+                : signalEngine === "FALLBACK_LLM"
+                ? "Detect with Our LLM"
+                : signalEngine === "RULES_ENGINE"
+                ? "Detect with Basic Rules"
+                : "Generate scheduling signal"}
             </button>
           </div>
         </section>

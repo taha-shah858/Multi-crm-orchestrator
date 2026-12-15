@@ -21,6 +21,7 @@ import {
   TemperatureBadge,
   UI,
 } from "@/components/ui/DesignSystem";
+import { AiEngineSelector, type AiEngineChoice } from "@/components/ai/AiEngineSelector";
 
 interface Contact {
   id: string;
@@ -39,7 +40,7 @@ interface Interaction {
 interface Analysis {
   contactId: string | null;
   id: string;
-  provider: "GEMINI" | "RULES_ENGINE";
+  provider: "GEMINI" | "FALLBACK_LLM" | "RULES_ENGINE";
   transcript: string;
   summary: string;
   budget: string | null;
@@ -81,6 +82,7 @@ export default function CopilotPage() {
   const [contactId, setContactId] = useState("");
   const [interactionId, setInteractionId] = useState("");
   const [transcript, setTranscript] = useState("");
+  const [engine, setEngine] = useState<AiEngineChoice>("AUTO");
   const [selectedAnalysis, setSelectedAnalysis] = useState<Analysis | null>(null);
   const [edit, setEdit] = useState<EditableAnalysis | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -252,7 +254,7 @@ export default function CopilotPage() {
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
         body: JSON.stringify({
-          engine: "GEMINI",
+          engine,
           transcript,
           contactId: contactId || undefined,
           interactionId: interactionId || undefined,
@@ -270,7 +272,9 @@ export default function CopilotPage() {
         text:
           created.provider === "GEMINI"
             ? "Gemini analysis saved. Review the extracted fields."
-            : "Basic rule-based analysis saved at your request. Review its limitations before use.",
+            : created.provider === "FALLBACK_LLM"
+            ? "Our LLM analysis saved. Review the extracted fields."
+            : "Basic rule-based analysis saved (fallback or selected). Review its limitations before use.",
       });
     } catch (error) {
       if (version === requestVersion.current && currentClientAccountId.current === clientAccountId) {
@@ -423,6 +427,13 @@ export default function CopilotPage() {
               />
             </label>
 
+            <AiEngineSelector
+              value={engine}
+              onChange={setEngine}
+              fallbackMode="RULES_ENGINE"
+              disabled={isLoading || isAnalyzing}
+            />
+
             <button
               type="button"
               onClick={() => void analyze()}
@@ -430,7 +441,13 @@ export default function CopilotPage() {
               className={`${UI.btnAccent} w-full py-2`}
             >
               <Sparkles className={`h-3.5 w-3.5 ${isAnalyzing ? "animate-spin" : ""}`} />
-              {isAnalyzing ? "Analyzing transcript…" : "Analyze with Gemini"}
+              {isAnalyzing
+                ? "Analyzing transcript…"
+                : engine === "FALLBACK_LLM"
+                ? "Analyze with Our LLM"
+                : engine === "RULES_ENGINE"
+                ? "Analyze with Basic Rules"
+                : "Analyze transcript (Auto)"}
             </button>
           </div>
         </section>
@@ -451,6 +468,8 @@ export default function CopilotPage() {
                     ? "Manually edited"
                     : selectedAnalysis.provider === "GEMINI"
                     ? "Gemini AI"
+                    : selectedAnalysis.provider === "FALLBACK_LLM"
+                    ? "Our LLM"
                     : "Rules engine"
                 }
               />
