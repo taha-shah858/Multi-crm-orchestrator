@@ -5,6 +5,7 @@ import type { RequestContext } from "@/lib/models/canonical";
 import { prepareActiveClientSync } from "@/lib/sync/contact-sync-service";
 import { generateGeminiContent, writingBrief } from "@/lib/ai/gemini-content";
 import { listAiClientContacts, requireAiClientContact } from "@/lib/ai/client-contacts";
+import { resolveCallBodyWithTranscript } from "@/lib/communications/call-transcripts";
 
 type ScriptInput = Record<string, unknown>;
 type Channel = "CALL" | "SMS" | "EMAIL";
@@ -38,7 +39,7 @@ async function contextFor(context: RequestContext, input: ScriptInput) {
     ? await requireAiClientContact(context, analysis.contactId)
     : null);
   // An account-level draft must not borrow an unrelated prospect's conversation.
-  const interactions = contact
+  const rawInteractions = contact
     ? await prisma.interaction.findMany({
         where: {
           organizationId: context.user.organizationId,
@@ -46,9 +47,19 @@ async function contextFor(context: RequestContext, input: ScriptInput) {
         },
         orderBy: { occurredAt: "desc" },
         take: 5,
-        select: { type: true, subject: true, body: true, occurredAt: true },
+        select: { id: true, type: true, subject: true, body: true, occurredAt: true },
       })
     : [];
+  const interactions = rawInteractions.map((item) => ({
+    ...item,
+    body: resolveCallBodyWithTranscript({
+      id: item.id,
+      type: item.type,
+      body: item.body,
+      subject: item.subject,
+      contact,
+    }),
+  }));
   return { account, contact, analysis, interactions };
 }
 

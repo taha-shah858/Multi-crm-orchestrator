@@ -4,6 +4,7 @@ import { AppError } from "@/lib/errors/app-error";
 import type { RequestContext } from "@/lib/models/canonical";
 import { prepareActiveClientSync } from "@/lib/sync/contact-sync-service";
 import { normalizeRichTextToPlainText } from "@/lib/text/plain-text";
+import { resolveCallBodyWithTranscript } from "@/lib/communications/call-transcripts";
 
 const types = ["CALL", "SMS", "EMAIL", "MEETING", "NOTE", "TASK", "CRM_ACTIVITY"] as const;
 const directions = ["INBOUND", "OUTBOUND", "INTERNAL"] as const;
@@ -20,14 +21,23 @@ export async function listInteractions(context: RequestContext) {
     orderBy: { occurredAt: "desc" },
     take: 100,
   });
-  return interactions.map((interaction) => ({
-    ...interaction,
-    body: interaction.source === "HUBSPOT"
+  return interactions.map((interaction) => {
+    const normalizedBody = interaction.source === "HUBSPOT"
       ? normalizeRichTextToPlainText(interaction.body) ?? "Activity logged in HubSpot"
       : interaction.source === "TWILIO" && interaction.type === "SMS" && interaction.metadata && typeof interaction.metadata === "object" && !Array.isArray(interaction.metadata) && typeof interaction.metadata.status === "string"
         ? `${interaction.body}\nDelivery status: ${interaction.metadata.status}`
-        : interaction.body,
-  }));
+        : interaction.body;
+    return {
+      ...interaction,
+      body: resolveCallBodyWithTranscript({
+        id: interaction.id,
+        type: interaction.type,
+        body: normalizedBody,
+        subject: interaction.subject,
+        contact: interaction.contact,
+      }),
+    };
+  });
 }
 
 export async function createManualInteraction(context: RequestContext, input: Record<string, unknown>, requestId: string) {

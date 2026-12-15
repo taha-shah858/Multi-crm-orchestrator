@@ -14,6 +14,7 @@ import {
   hubspotConnectionWhere,
 } from "@/lib/integrations/connection-resolution";
 import { normalizeRichTextToPlainText } from "@/lib/text/plain-text";
+import { resolveCallBodyWithTranscript } from "@/lib/communications/call-transcripts";
 
 export interface ContactSyncSummary {
   contacts: NormalizedContact[];
@@ -824,12 +825,21 @@ export async function getActiveClientContacts(
     const recentActivities = [...mergedActivityMap.values()]
       .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())
       .slice(0, 10)
-      .map((interaction) => ({
-        ...interaction,
-        body: interaction.source === "HUBSPOT"
+      .map((interaction) => {
+        const normalized = interaction.source === "HUBSPOT"
           ? normalizeRichTextToPlainText(interaction.body) ?? "Activity logged in HubSpot"
-          : interaction.body,
-      }));
+          : interaction.body;
+        return {
+          ...interaction,
+          body: resolveCallBodyWithTranscript({
+            id: interaction.id,
+            type: interaction.type,
+            body: normalized,
+            subject: interaction.subject,
+            contact: { firstName: contact.firstName, lastName: contact.lastName, company: contact.company },
+          }),
+        };
+      });
 
     const companyDetails = contact.crmCompany
       ? {

@@ -5,6 +5,7 @@ import type { RequestContext } from "@/lib/models/canonical";
 import { prepareActiveClientSync } from "@/lib/sync/contact-sync-service";
 import { generateGeminiContent, writingBrief } from "@/lib/ai/gemini-content";
 import { listAiClientContacts, requireAiClientContact } from "@/lib/ai/client-contacts";
+import { resolveCallBodyWithTranscript } from "@/lib/communications/call-transcripts";
 
 type Input = Record<string, unknown>;
 type DocumentKind = "PROPOSAL" | "FOLLOW_UP_EMAIL" | "FOLLOW_UP_MESSAGE" | "MANUAL_NOTE" | "FILE_UPLOAD";
@@ -66,8 +67,34 @@ async function documentContext(context: RequestContext, input: Input) {
   const contact = requestedContact ?? (canonicalContactId
     ? await requireAiClientContact(context, canonicalContactId)
     : null);
-  const interactions = selectedInteraction ? [selectedInteraction] : contact ? await prisma.interaction.findMany({ where: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: contact.id }, orderBy: { occurredAt: "desc" }, take: 5, select: { type: true, body: true, occurredAt: true } }) : [];
-  return { account, contact, leadAnalysis, deal, interactions, contactId: canonicalContactId, leadAnalysisId, dealId, selectedInteraction };
+  const rawInteractions = selectedInteraction
+    ? [selectedInteraction]
+    : contact
+      ? await prisma.interaction.findMany({ where: { organizationId: context.user.organizationId, clientAccountId: context.activeClientAccountId, contactId: contact.id }, orderBy: { occurredAt: "desc" }, take: 5, select: { id: true, type: true, subject: true, body: true, occurredAt: true } })
+      : [];
+  const enrichedSelectedInteraction = selectedInteraction
+    ? {
+        ...selectedInteraction,
+        body: resolveCallBodyWithTranscript({
+          id: selectedInteraction.id,
+          type: selectedInteraction.type,
+          body: selectedInteraction.body,
+          subject: selectedInteraction.subject,
+          contact,
+        }),
+      }
+    : null;
+  const interactions = rawInteractions.map((item) => ({
+    ...item,
+    body: resolveCallBodyWithTranscript({
+      id: item.id,
+      type: item.type,
+      body: item.body,
+      subject: "subject" in item ? item.subject : null,
+      contact,
+    }),
+  }));
+  return { account, contact, leadAnalysis, deal, interactions, contactId: canonicalContactId, leadAnalysisId, dealId, selectedInteraction: enrichedSelectedInteraction };
 }
 
 function generatedDocument(type: Exclude<DocumentKind, "MANUAL_NOTE" | "FILE_UPLOAD">, data: Awaited<ReturnType<typeof documentContext>>) {

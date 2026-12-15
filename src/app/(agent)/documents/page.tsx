@@ -59,7 +59,6 @@ const typeLabel = (type: DocumentType) => type.replaceAll("_", " ");
 export default function DocumentsPage() {
   const { activeClientAccount, isClientAccountReady } = useClientAccount();
   const [callId, setCallId] = useState("");
-  const [engine, setEngine] = useState<"GEMINI" | "TEMPLATE">("GEMINI");
   const [calls, setCalls] = useState<CallContext[]>([]);
   const activeRequest = useRef<AbortController | null>(null);
   const [brief, setBrief] = useState("");
@@ -164,7 +163,6 @@ export default function DocumentsPage() {
   const openGenerate = (type: typeof generateType = "PROPOSAL") => {
     setGenerateType(type);
     setCallId("");
-    setEngine("GEMINI");
     setForm(blankForm());
     setBrief("");
     setContactSearch("");
@@ -241,7 +239,7 @@ export default function DocumentsPage() {
       JSON.stringify({
         type: generateType,
         brief,
-        engine,
+        engine: "GEMINI",
         interactionId: callId || undefined,
         contactId: form.contactId || undefined,
         leadAnalysisId: form.leadAnalysisId || undefined,
@@ -548,31 +546,18 @@ export default function DocumentsPage() {
             </div>
 
             {modal === "generate" && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="block space-y-1">
-                  <span className={UI.label}>Draft type</span>
-                  <select
-                    value={generateType}
-                    onChange={(event) => setGenerateType(event.target.value as typeof generateType)}
-                    className={UI.input}
-                  >
-                    <option value="PROPOSAL">Proposal</option>
-                    <option value="FOLLOW_UP_EMAIL">Follow-up email</option>
-                    <option value="FOLLOW_UP_MESSAGE">Follow-up message</option>
-                  </select>
-                </label>
-                <label className="block space-y-1">
-                  <span className={UI.label}>Draft engine</span>
-                  <select
-                    value={engine}
-                    onChange={(event) => setEngine(event.target.value as typeof engine)}
-                    className={UI.input}
-                  >
-                    <option value="GEMINI">Gemini AI</option>
-                    <option value="TEMPLATE">Basic template (manual choice)</option>
-                  </select>
-                </label>
-              </div>
+              <label className="block space-y-1">
+                <span className={UI.label}>Draft type</span>
+                <select
+                  value={generateType}
+                  onChange={(event) => setGenerateType(event.target.value as typeof generateType)}
+                  className={UI.input}
+                >
+                  <option value="PROPOSAL">Proposal</option>
+                  <option value="FOLLOW_UP_EMAIL">Follow-up email</option>
+                  <option value="FOLLOW_UP_MESSAGE">Follow-up message</option>
+                </select>
+              </label>
             )}
 
             {(modal === "manual" || modal === "edit") && (
@@ -662,7 +647,14 @@ export default function DocumentsPage() {
                   <span className={UI.label}>Specific call outcome</span>
                   <select
                     value={callId}
-                    onChange={(event) => setCallId(event.target.value)}
+                    onChange={(event) => {
+                      const nextId = event.target.value;
+                      setCallId(nextId);
+                      const chosen = calls.find((item) => item.id === nextId);
+                      if (chosen?.contact?.id && !form.contactId) {
+                        setForm((prev) => ({ ...prev, contactId: chosen.contact!.id }));
+                      }
+                    }}
                     className={UI.input}
                   >
                     <option value="">Use selected analysis, or no call</option>
@@ -675,6 +667,20 @@ export default function DocumentsPage() {
                       ))}
                   </select>
                 </label>
+                {(() => {
+                  const activeCall = calls.find((item) => item.id === callId);
+                  if (!activeCall?.body) return null;
+                  return (
+                    <div className="rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] p-3 space-y-1.5">
+                      <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#606673]">
+                        Call transcript
+                      </span>
+                      <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap font-sans text-[12px] leading-relaxed text-[#1F2329]">
+                        {activeCall.body}
+                      </pre>
+                    </div>
+                  );
+                })()}
                 <p className="text-xs leading-relaxed text-slate-500">
                   For follow-ups, select a call or lead analysis. A selected call excludes unrelated conversations.
                 </p>
